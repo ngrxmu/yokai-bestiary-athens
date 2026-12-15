@@ -1,0 +1,608 @@
+/* The button keeps its original play area. Only the illustration clips to the
+   inside edge of the metal, so crowns can project beyond the card. */
+.card {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 0.693;
+  isolation: isolate;
+  container-type: inline-size;
+  flex-shrink: 0;
+  overflow: visible;
+  transition: transform 0.25s, scale 0.25s, translate 0.25s;
+  --rim: -1.75% -2.45%;
+  --window: 1.35% 1.5%;
+  --corners: 3%;
+  --badge: 4.6%;
+  --tone: #e0e5ed;
+  --ink: #121d2e;
+  --stone: #afbcca;
+}
+.card[data-rarity="N"] {
+  --trim: url(/art/frame-n.webp);
+}
+.card[data-rarity="R"] {
+  --trim: url(/art/frame-r.webp);
+  --tone: #acebff;
+  --ink: #062b4e;
+  --stone: #138bff;
+}
+.card[data-rarity="SR"] {
+  --trim: url(/art/frame-sr.webp);
+  --rim: -5% -5.2% -1.6%;
+  --window: 4.45% 1.6% 1.2%;
+  --corners: 11% 11% 6% 6% / 7% 7% 4% 4%;
+  --badge: 7.6%;
+  --tone: #efccff;
+  --ink: #31134f;
+  --stone: #be50ff;
+}
+.card[data-rarity="SSR"] {
+  --trim: url(/art/frame-ssr.webp);
+  --rim: -7.3% -3% -2.7%;
+  --window: 5% 2.1% 1.85%;
+  --corners: 11% 11% 6% 6% / 8% 8% 4% 4%;
+  --badge: 8.5%;
+  --tone: #ffe18a;
+  --ink: #162a60;
+  --stone: #1c7aff;
+  --halo: #ffb7396e;
+}
+.card[data-rarity="SP"] {
+  --trim: url(/art/frame-sp.webp);
+  --rim: -8.4% -3.4% -2.3%;
+  --window: 7.8% 3.9% 2.3%;
+  --corners: 8% / 6%;
+  --badge: 10%;
+  --tone: #ffc697;
+  --ink: #601329;
+  --stone: #ff2548;
+  --halo: #f219386e;
+}
+.card[data-rarity="地"] {
+  --trim: url(/art/frame-earth.webp);
+  --rim: -1.5% -2.5%;
+  --window: 2.5% 3%;
+  --tone: #efd9a5;
+  --ink: #253625;
+  --stone: #92c68c;
+}
+.card[data-rarity="天"] {
+  --trim: url(/art/frame-heaven.webp);
+  --rim: -6.7% -5.4% -1.4%;
+  --window: 6.7% 4.7% 1.7%;
+  --badge: 9.2%;
+  --tone: #ffe19e;
+  --ink: #513514;
+  --stone: #fff4cc;
+}
+.card[data-rarity="专属"] {
+  --trim: url(/art/frame-oath.webp);
+  --rim: -2.7% -2.7% -2%;
+  --window: 3.4% 3% 2.1%;
+  --badge: 7%;
+  --tone: #ffebb1;
+  --ink: #03473f;
+  --stone: #10ebbb;
+}
+.card-surface,
+.filigree,
+.shade,
+.glint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.card-surface {
+  inset: var(--window);
+  border-radius: var(--corners);
+  overflow: hidden;
+  background: #061125;
+  box-shadow: 0 5px 14px #000b, 0 0 7cqw var(--halo, transparent);
+  transition: box-shadow 0.24s;
+}
+.card .illustration {
+  height: 91%;
+}
+.card:hover {
+  transform: translateY(-4px);
+}
+.card:hover .card-surface {
+  box-shadow: 0 0 18px color-mix(in srgb, var(--tone), transparent 50%), 0 9px 22px #010812;
+}
+.card.back {
+  border-radius: 5.6%/4%;
+  background: #0a1728 url(/art/back.webp) center/100% 100%;
+  box-shadow: 0 5px 10px #000a;
+  overflow: hidden;
+}
+.card.back:after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: linear-gradient(115deg, transparent 36%, #fff4 47%, transparent 58%);
+  background-size: 300%;
+  animation: glimmer 4s ease-in-out infinite;
+}
+.shade {
+  background:
+    radial-gradient(ellipse 88% 34% at 50% 106%, var(--ink), transparent 92%),
+    linear-gradient(#03081454, transparent 24% 46%, #03091588 60%, #020816f5 75%, #020817 88%);
+  box-shadow: inset 0 0 9cqw #040b11;
+}
+.filigree {
+  inset: var(--rim);
+  background: var(--trim) center / 100% 100% no-repeat;
+}
+.rarity,
+.element,
+.cardname,
+.card .stats {
+  position: absolute;
+}
+.rarity,
+.element {
+  top: var(--badge);
+  color: var(--tone);
+  display: grid;
+  place-items: center;
+  height: 16cqw;
+}
+.rarity {
+  left: 6.5%;
+  padding: 0 2.8cqw;
+  min-width: 16cqw;
+  font: italic bold 11.8cqw/1 Georgia, serif;
+  text-shadow: 0 1px 2px #000, 0 0 4px #000;
+  letter-spacing: -0.04em;
+  isolation: isolate;
+}
+.rarity:before,
+.rarity:after {
+  position: absolute;
+  content: '';
+  inset: 0 0 -2.9cqw;
+  z-index: -1;
+  clip-path: polygon(0 0, 100% 0, 100% 78%, 50% 100%, 0 78%);
+  background: linear-gradient(120deg, var(--tone), var(--ink) 47%, var(--tone) 72%, var(--ink));
+}
+.rarity:after {
+  inset: .8cqw .8cqw -1.9cqw;
+  background: linear-gradient(180deg, var(--ink), #03081af5);
+}
+.card:is([data-rarity="地"], [data-rarity="天"], [data-rarity="专属"]) .rarity {
+  font: bold 9.5cqw/1 var(--serif);
+  left: 9%;
+}
+.element {
+  right: 6.5%;
+  width: 16cqw;
+  border-radius: 50%;
+  background: radial-gradient(#030c1ff5 48%, var(--ink));
+  box-shadow: inset 0 0 0 .8cqw var(--tone), 0 1cqw 2cqw #010515a6;
+}
+.card[data-rarity="天"] .element {
+  right: 10%;
+}
+.element svg {
+  width: 10.5cqw;
+  height: 10.5cqw;
+}
+.cardname {
+  top: 73.5%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: #fff2d5;
+  font: 700 max(8px, 9.8cqw)/1.2 var(--serif);
+  letter-spacing: .03em;
+  text-shadow: 0 1px 3px #000, 0 0 5px #000;
+  white-space: nowrap;
+}
+.stats,
+.stats span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.stats {
+  gap: 1em;
+  font: 600 20px Georgia, serif;
+  color: #ffbb87;
+}
+.stats span {
+  gap: .25em;
+}
+.stats span + span {
+  color: #a6daff;
+}
+.card .stats {
+  top: 80%;
+  height: 15.7%;
+  left: 10%;
+  right: 10%;
+  font: bold 12.6cqw/1 Georgia, serif;
+  font-variant-numeric: lining-nums;
+  text-shadow: 0 1px 3px #000;
+  gap: 0;
+}
+.card .stats span {
+  flex: 1;
+  gap: .19em;
+}
+.card .stats:before,
+.card .stats:after {
+  content: '';
+  position: absolute;
+  top: 0;
+}
+.card .stats:before {
+  width: 100%;
+  height: max(1px, .65cqw);
+  background: linear-gradient(90deg, transparent, var(--tone) 40% 60%, transparent);
+}
+.card .stats:after {
+  width: 4cqw;
+  height: 4cqw;
+  left: 50%;
+  transform: translate(-50%,-50%) rotate(45deg);
+  background: linear-gradient(135deg, white, var(--stone) 46%, var(--ink));
+  box-shadow: 0 0 0 .6cqw var(--tone), 0 0 3cqw var(--stone);
+}
+.card .stats .ic {
+  height: 10.5cqw;
+  width: 10.5cqw;
+}
+.glint {
+  background: linear-gradient(117deg, transparent 39%, #f4d49e26 44%, #fff5 49%, #9ddaff22 53%, transparent 58%);
+  background-size: 350% 100%;
+  background-position: 120%;
+  mix-blend-mode: screen;
+}
+.foil .glint {
+  animation: glimmer 6s ease-in-out infinite;
+}
+.card:hover .glint {
+  animation: glimmer 2.2s ease-out infinite;
+}
+@keyframes glimmer {
+  0%, 50% { background-position: 130%; }
+  90%, 100% { background-position: -45%; }
+}
+
+/* Engraved divider and jewel under the character's name. */
+.card:is([data-rarity="SSR"], [data-rarity="SP"]) .stats:before {
+  height: 4.5cqw;
+  transform: translateY(-50%);
+  background: linear-gradient(180deg, #b06230 10%, var(--tone) 39%, #fff4c0 47%, #cb7836 62%, #71350b);
+}
+.card[data-rarity="SSR"] .stats:before {
+  clip-path: polygon(0 50%, 34% 38%, 42% 50%, 37% 0, 49% 44%, 51% 44%, 63% 0, 58% 50%, 66% 38%, 100% 50%, 60% 63%, 52% 100%, 48% 100%, 40% 63%);
+}
+.card[data-rarity="SSR"] .stats:after {
+  width: 5.3cqw;
+  height: 5.3cqw;
+  border-radius: 50%;
+  background: radial-gradient(circle at 28% 38%, white, #62adff 18%, #134cc1 39%, #061462 63%, #4595ff);
+}
+.card[data-rarity="SP"] .stats:before {
+  clip-path: polygon(0 50%, 34% 40%, 42% 58%, 38% 0, 50% 44%, 62% 0, 58% 58%, 66% 40%, 100% 50%, 64% 65%, 53% 100%, 50% 72%, 47% 100%, 36% 65%);
+}
+.card[data-rarity="SP"] .stats:after {
+  width: 6.6cqw;
+  height: 6.6cqw;
+  transform: translate(-50%,-50%) scaleX(.65) rotate(45deg);
+  background: conic-gradient(from 45deg, #ff3453, #8c061c, #ff4848, #ffb298, #d90b2b, #ff3453);
+}
+.card[data-rarity="SP"] .rarity:before,
+.card[data-rarity="SP"] .rarity:after {
+  clip-path: polygon(0 0, 100% 0, 100% 90%, 77% 75%, 50% 100%, 23% 75%, 0 90%);
+}
+.card:is([data-rarity="SSR"], [data-rarity="SP"]) .rarity:before {
+  background: linear-gradient(135deg, #fffac1, #ab6321 28%, var(--tone) 54%, #ffebbd 62%, #773813);
+}
+/* Light travels along the transparent rim only, leaving the card face readable. */
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.still) .card:is([data-rarity="SSR"], [data-rarity="SP"]):is(.foil, :hover) .filigree:after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    mask: var(--trim) center / 100% 100% no-repeat;
+    background: linear-gradient(118deg, transparent 42%, var(--tone) 48%, white 50%, transparent 56%);
+    background-size: 330% 100%;
+    mix-blend-mode: screen;
+    opacity: .85;
+    background-position: 130%;
+    animation: glimmer 4.8s ease-in-out infinite;
+  }
+  body:not(.still) .card[data-rarity="SSR"]:is(.foil, :hover) .filigree:before {
+    content: '';
+    position: absolute;
+    top: 7%;
+    left: 52%;
+    width: 17cqw;
+    aspect-ratio: 1;
+    background: white;
+    clip-path: polygon(50% 0, 56% 44%, 100% 50%, 56% 56%, 50% 100%, 44% 56%, 0 50%, 44% 44%);
+    opacity: 0;
+    animation: sapphire 3.6s ease-in-out infinite;
+  }
+  body:not(.still) .card[data-rarity="SP"] .filigree:before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 17% 15% at 50% 10%, #ffbaa6, #ff5f54aa 22%, transparent 73%);
+    mix-blend-mode: screen;
+    opacity: .15;
+    animation: ruby 2.8s ease-in-out infinite;
+  }
+}
+@keyframes sapphire {
+  0%, 40%, 78%, 100% { transform: translate(-50%,-50%) scale(0); opacity: 0; }
+  55% { transform: translate(-50%,-50%) scale(1) rotate(90deg); opacity: .95; }
+}
+@keyframes ruby {
+  0%, 100% { opacity: .08; }
+  50% { opacity: .66; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card:is(.foil, :hover) .glint,
+  .card.back:after {
+    animation: none;
+  }
+}
+
+/* The same breakdown is used by the arena, the hover preview and card details. */
+.buff-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 7px;
+  min-height: 28px;
+  white-space: nowrap;
+  border-radius: 4px;
+  border: 1px solid #cda969ab;
+  background: linear-gradient(110deg, #2b2c35, #0a1b30 70%);
+  color: #ffe1a0;
+  font-size: 13px;
+  box-shadow: inset 0 0 8px #d3ad6016, 0 2px 5px #0004;
+}
+.buff-badge span {
+  max-width: 9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.buff-badge:hover,
+.buff-badge:focus-visible {
+  border-color: #ffd997;
+  box-shadow: 0 0 14px #d6b45955;
+}
+.buff-badge b,
+.buff-table {
+  font-variant-numeric: tabular-nums;
+  color: #c4d1e4;
+}
+.buff-table {
+  width: 100%;
+  table-layout: fixed;
+  font-size: 14px;
+  line-height: 1.5;
+  margin-top: 10px;
+  background: #06122570;
+  border-block: 1px solid var(--line);
+}
+.buff-table th,
+.buff-table td {
+  font-weight: 400;
+  text-align: left;
+  padding: 4px 9px;
+  overflow-wrap: anywhere;
+}
+.buff-table thead {
+  color: var(--gold);
+  background: #23344d9c;
+  font-size: 13px;
+  letter-spacing: .05em;
+}
+.buff-table th:not(:first-child),
+.buff-table td {
+  width: 4em;
+  text-align: center;
+}
+.buff-table td {
+  color: #8b9db7;
+  font-weight: 600;
+}
+.buff-table tbody tr + tr {
+  border-top: 1px solid #b0c6e314;
+}
+.buff-table .buff-base td,
+.buff-table tfoot td {
+  color: var(--light);
+}
+.buff-table :is(.def-changes, tfoot) {
+  border-top: 1px solid var(--line);
+}
+.buff-table tfoot {
+  color: var(--gold);
+  background: #23344d80;
+}
+.buff-table th span {
+  color: #adbed6;
+  background: #7798cb20;
+  border-radius: 3px;
+  margin-right: 7px;
+  font-size: 12px;
+  padding: 2px 5px;
+  white-space: nowrap;
+}
+.buff-table .gain,
+.buff-badge .gain {
+  color: #8ae7bc;
+}
+.buff-table .loss,
+.buff-badge .loss {
+  color: #ff998c;
+}
+#cardPreview .buff-table,
+.buff-more {
+  font-size: 13px;
+  margin-top: 7px;
+}
+#cardPreview .buff-table :is(th, td) {
+  padding: 3px 6px;
+}
+.buff-more {
+  color: var(--gold);
+}
+@media (max-width: 680px) {
+  .buff-badge {
+    gap: 4px;
+    min-height: 24px;
+    padding: 2px 4px;
+    font-size: 11px;
+  }
+  .buff-badge span {
+    max-width: 5em;
+  }
+  .buff-badge .star {
+    display: none;
+  }
+  .buff-table {
+    font-size: 13px;
+  }
+  .buff-table :is(th, td) {
+    padding: 5px;
+  }
+  .buff-table th:not(:first-child),
+  .buff-table td {
+    width: 3.3em;
+  }
+}
+
+/* Outside the scrolling shelves and modal panels so those can't clip it. */
+#cardPreview {
+  position: fixed;
+  z-index: 50;
+  width: min(356px, 100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow: hidden;
+  pointer-events: none;
+  padding: 16px 20px;
+  background:
+    radial-gradient(ellipse at top right, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%),
+    linear-gradient(140deg, #182d48, #0a172b 66%, #071223);
+  color: #e0e8f4;
+  border: 1px solid color-mix(in srgb, var(--accent) 72%, #55452f);
+  outline: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  outline-offset: -5px;
+  box-shadow: 0 14px 40px #010717bf, 0 2px 8px #0008;
+  font-size: 14px;
+  line-height: 1.7;
+}
+#cardPreview header,
+.preview-values,
+.preview-values span {
+  display: flex;
+  align-items: center;
+}
+#cardPreview header {
+  justify-content: space-between;
+}
+#cardPreview header small {
+  color: #c0d0e3;
+  letter-spacing: 0.1em;
+}
+#cardPreview header strong {
+  color: var(--accent);
+  font: 700 16px var(--serif);
+  letter-spacing: 0.08em;
+}
+#cardPreview h3 {
+  font-size: 21px;
+  line-height: 1.4;
+  margin: 3px 0 11px;
+  color: var(--light);
+  letter-spacing: 0.035em;
+}
+#cardPreview section {
+  background: #050e1e80;
+  border-block: 1px solid var(--line);
+  padding: 5px 10px;
+}
+.preview-values {
+  gap: 12px;
+}
+.preview-values span {
+  flex: 1;
+  gap: 4px;
+  white-space: nowrap;
+  font-size: 13px;
+  color: #ffc093;
+}
+.preview-values span:last-child {
+  color: #a6daff;
+}
+.preview-values b {
+  font: 600 19px/1.5 Georgia, serif;
+  margin-left: 2px;
+}
+.preview-state {
+  margin-top: 8px;
+  color: var(--gold);
+}
+#cardPreview h4 {
+  font-size: 15px;
+  color: var(--gold);
+  margin-top: 10px;
+  margin-bottom: 2px;
+}
+#cardPreview footer {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+  color: #afc2da;
+  font-size: 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #cardPreview:not([hidden]) {
+    animation: appear 0.13s ease-out;
+  }
+}
+@media (max-height: 580px) {
+  #cardPreview {
+    width: min(425px, 100vw - 24px);
+    padding: 11px 15px;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  #cardPreview h3 {
+    font-size: 18px;
+    margin: 0 0 5px;
+  }
+  #cardPreview h4 {
+    margin: 5px 0 0;
+  }
+  #cardPreview footer {
+    display: none;
+  }
+}
+@media (max-height: 410px) {
+  #cardPreview {
+    padding: 9px 13px;
+    line-height: 1.4;
+  }
+  #cardPreview section {
+    padding-block: 2px;
+  }
+  .preview-values b {
+    font-size: 16px;
+    line-height: 1.25;
+  }
+  .preview-state {
+    margin-top: 3px;
+  }
+  #cardPreview h4 {
+    font-size: 13px;
+    margin-top: 3px;
+  }
+}

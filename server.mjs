@@ -1,0 +1,182 @@
+import { createServer } from 'node:http'
+import { randomBytes, randomInt } from 'node:crypto'
+import { readFileSync, writeFileSync, renameSync, mkdirSync, readdirSync, unlinkSync, existsSync } from 'node:fs'
+import { join, extname, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { networkInterfaces } from 'node:os'
+import { catalog, check } from './engine/catalog.mjs'
+import { createGame, seatPlayer, view, action, tick } from './engine/game.mjs'
+
+const root = dirname(fileURLToPath(import.meta.url))
+const port = Number(process.env.PORT || 4173)
+const lan = Object.values(networkInterfaces())
+  .flat()
+  .find((info) => info.family === 'IPv4' && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(info.address))
+const dir = process.env.ROOMS_DIR || join(root, '.rooms')
+mkdirSync(dir, { recursive: true, mode: 0o700 })
+const rooms = new Map(),
+  online = new Map()
+const file = (code) => join(dir, code + '.json')
+function save(room) {
+  const { game: g } = room
+  if (!g.players.some((p) => !p.bot)) {
+    rooms.delete(g.code)
+    if (existsSync(file(g.code))) unlinkSync(file(g.code))
+    return
+  }
+  g.version++
+  room.updated = Date.now()
+  writeFileSync(file(g.code) + '.tmp', JSON.stringify(room), { mode: 0o600 })
+  renameSync(file(g.code) + '.tmp', file(g.code))
+  rooms.set(g.code, room)
+}
+for (const f of readdirSync(dir).filter((x) => /^\d{6}\.json$/.test(x))) {
+  const room = JSON.parse(readFileSync(join(dir, f)))
+  rooms.set(room.game.code, room)
+}
+function recent(token) {
+  return (online.get(token) || 0) > Date.now() - 20000
+}
+setInterval(() => {
+  for (const room of rooms.values()) {
+    const g = room.game
+    if (g.phase !== 'battle' || !Object.values(room.tokens).some(recent)) continue
+    if (
+      !g.matches.some(
+        (m) => m.state.prompt?.actor === 6 || g.players.some((p) => p.bot && p.id === m.state.prompt?.actor),
+      )
+    )
+      continue
+    try {
+      const copy = structuredClone(room)
+      if (tick(copy.game)) save(copy)
+    } catch (e) {
+      console.error('对局结算错误', e)
+    }
+  }
+}, 850).unref()
+setInterval(() => {
+  for (const [key, room] of rooms)
+    if (Date.now() - room.updated > 7 * 86400000) {
+      rooms.delete(key)
+      unlinkSync(file(key))
+    }
+  for (const t of online.keys()) if (!recent(t)) online.delete(t)
+}, 60000).unref()
+const json = (res, data, code = 200) => {
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
+  res.end(JSON.stringify(data))
+}
+function handle(res, a) {
+  const creating = a.route === 'create',
+    enter = creating || a.route === 'join'
+  let room,
+    token = a.token,
+    id
+  if (creating) {
+    let code
+    do code = String(randomInt(100000, 1000000))
+    while (rooms.has(code))
+    const mode = ['quick', 'solo'].includes(a.mode) ? a.mode : 'online'
+    room = { game: createGame(code, mode), tokens: {}, chat: [] }
+  } else {
+    check(typeof a.code === 'string' && rooms.has(a.code), '找不到房间，请核对房间号')
+    room = rooms.get(a.code)
+    if (a.route !== 'state') room = structuredClone(room)
+  }
+  const g = room.game
+  if (enter) {
+    check(creating || g.mode === 'online', '此房间为单人试炼')
+    check(
+      typeof a.name === 'string' && a.name.trim().length > 0 && a.name.trim().length <= 16,
+      '请输入 1 至 16 字的昵称',
+    )
+    id = seatPlayer(g, a.name.trim(), a.hero).id
+    token = randomBytes(24).toString('hex')
+    room.tokens[id] = token
+    if (g.mode !== 'online') action(g, id, { type: 'start', fill: true, rival: a.rival })
+    save(room)
+  } else {
+    id = Number(Object.keys(room.tokens).find((i) => room.tokens[i] === token))
+    check(Number.isInteger(id), '席位已失效')
+    if (a.route === 'action') {
+      const p = g.players.find((p) => p.id === id)
+      if (a.move.type === 'chat') {
+        const content = String(a.move.text ?? '')
+          .trim()
+          .slice(0, 120)
+        check(content.length > 0)
+        room.chat.push({ name: p.name, text: content, id: g.version })
+        if (room.chat.length > 60) room.chat.shift()
+      } else {
+        check(a.revision === p.revision, '操作已更新，请重新选择')
+        action(g, id, a.move)
+        p.revision++
+        if (a.move.type === 'leave') {
+          delete room.tokens[id]
+          online.delete(token)
+          save(room)
+          return json(res, { left: true })
+        }
+      }
+      save(room)
+    } else check(a.route === 'state')
+  }
+  online.set(token, Date.now())
+  const live = g.players
+    .filter((p) => !p.bot && recent(room.tokens[p.id]))
+    .map((p) => p.id)
+    .join(',')
+  if (a.route === 'state' && g.version === a.version && live === a.live) return json(res, { same: true })
+  const state = view(g, id)
+  json(res, { state, token, live, chat: room.chat })
+}
+const mime = {
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css',
+  '.webp': 'image/webp',
+  '.html': 'text/html; charset=utf-8',
+  '.svg': 'image/svg+xml',
+}
+const server = createServer(async (req, res) => {
+  try {
+    const path = new URL(req.url, 'http://local').pathname
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    if (req.method === 'POST' && path === '/api') {
+      check(req.headers['content-type']?.startsWith('application/json'))
+      let body = ''
+      req.setEncoding('utf8')
+      for await (const chunk of req) {
+        body += chunk
+        check(body.length < 8192)
+      }
+      return handle(res, JSON.parse(body))
+    }
+    if (path === '/catalog') return json(res, catalog)
+    if (path === '/invite') {
+      const local = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host)
+      const suggested = local && lan ? 'http://' + lan.address + ':' + port : ''
+      return json(res, { origin: process.env.PUBLIC_URL || suggested })
+    }
+    if (path === '/rules') {
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+      return res.end(readFileSync(join(root, '雅典篇规则手册.md')))
+    }
+    const f = path === '/' ? '/index.html' : path
+    if (!/^\/(art\/)?[\w-]+\.(js|css|html|webp|svg)$/.test(f) || !existsSync(join(root, 'public', f)))
+      return json(res, { error: '资源不存在' }, 404)
+    res.writeHead(200, {
+      'Content-Type': mime[extname(f)],
+      'Cache-Control': f.startsWith('/art/') ? 'public,max-age=86400' : 'no-cache',
+    })
+    res.end(readFileSync(join(root, 'public', f)))
+  } catch (e) {
+    if (e instanceof TypeError || e.code) console.error(e)
+    json(res, { error: e.code ? '房间存档异常' : e.message }, 400)
+  }
+})
+server.listen(port, process.env.HOST || '0.0.0.0', () => {
+  console.log('妖怪图鉴 · 雅典篇  http://localhost:' + server.address().port)
+  if (lan && process.env.HOST !== '127.0.0.1')
+    console.log('局域网  http://' + lan.address + ':' + server.address().port)
+})

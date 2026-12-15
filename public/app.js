@@ -1,0 +1,839 @@
+import { beforeImpact, combatMotion } from './motion.js'
+import {
+  esc,
+  data,
+  art,
+  card,
+  stats,
+  fieldTags,
+  back,
+  icon,
+  button as btn,
+  simple,
+  crest,
+  star,
+  avatar,
+  portrait,
+  heading,
+  money,
+  symbol,
+} from './ui.js'
+import { fmt, setReferences, showKeyword } from './keywords.js'
+import { installCardPreview } from './preview.js'
+import { buffTable } from './buffs.js'
+import { fx, audio, clearEffects, positionEffects, preferences as pref, savePreferences } from './fx.js'
+import { battleSpeeds } from './combat-timing.js'
+import { stage, heroData, perks, playPanel, playAction, ui } from './play.js'
+const $ = (s) => document.querySelector(s)
+const root = $('#root'),
+  layer = $('#layer'),
+  keywordDialog = $('#keywordDialog')
+let catalog,
+  game = null,
+  auth = null,
+  panels = [],
+  chat = [],
+  live = '',
+  busy = false,
+  online = true,
+  manual = '',
+  lastSeen = 0,
+  lastError = 0
+const preview = installCardPreview($('#cardPreview'), () => ({ cards: catalog.cards, battle: game?.battle }))
+const profile = JSON.parse(localStorage.athensProfile || 'null') || {
+  name: '旅行者' + Math.floor(1000 + Math.random() * 9000),
+  avatar: 122,
+  hero: 0,
+}
+localStorage.athensProfile = JSON.stringify(profile)
+const args = new URLSearchParams(location.search)
+let inviteBase = location.origin
+function copyText(value) {
+  const box = document.createElement('textarea')
+  box.value = value
+  box.style.position = 'fixed'
+  box.style.top = '-200px'
+  document.body.append(box)
+  box.select()
+  let copied = false
+  try {
+    copied = document.execCommand('copy')
+  } finally {
+    box.remove()
+  }
+  return copied
+}
+async function copyLink(url) {
+  try {
+    await navigator.clipboard.writeText(url)
+    return true
+  } catch {
+    return copyText(url)
+  }
+}
+const saved = () => JSON.parse(localStorage.athensResume || 'null')
+const current = () => panels.at(-1)
+let toastTimer
+function toast(msg) {
+  $('#toast').textContent = msg
+  $('#toast').classList.add('show')
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => $('#toast').classList.remove('show'), 2800)
+}
+function nav(type, arg = '', extra = {}) {
+  if (current()) current().scroll = $('.modalbody')?.scrollTop
+  panels.push({ type, arg, ...extra })
+  drawLayer()
+}
+function close(all = false) {
+  if (all) panels = []
+  else panels.pop()
+  drawLayer()
+}
+function setOnline(flag) {
+  if (online === flag) return
+  online = flag
+  document.body.classList.toggle('offline', !flag)
+  if (!game) render()
+  else toast(flag ? '已恢复连接' : '连接中断，正在重连…')
+}
+async function api(body) {
+  let res
+  try {
+    res = await fetch('/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(8000),
+    })
+  } catch {
+    setOnline(false)
+    throw Error('无法连接到房间服务器')
+  }
+  const data = await res.json()
+  setOnline(true)
+  if (data.error) throw Error(data.error)
+  return data
+}
+function update(r) {
+  if (r.same) return
+  const old = game
+  if (old && old.version > r.state.version) return
+  const changedDuel = r.state.battle && old?.phase === 'battle' && old.battle.step !== r.state.battle.step
+  const previous = changedDuel ? beforeImpact() : {}
+  live = r.live
+  game = r.state
+  chat = r.chat
+  const p = game.me,
+    pr = game.battle?.prompt
+  const stageChange = !old || old.phase !== game.phase || old.me.stage !== p.stage
+  if (stageChange || old.playoff !== game.playoff) clearEffects()
+  if (stageChange) {
+    panels = panels.filter((x) => ['atlas', 'detail', 'rules', 'chat', 'heroInfo', 'hexInfo'].includes(x.type))
+    ui.tab = 'shop'
+    ui.skip = null
+    ui.refund = false
+    ui.flip = -1
+    ui.order = []
+    ui.sink = -1
+    window.scrollTo(0, 0)
+  }
+  if (pr && (game.battle.step !== old?.battle?.step || old?.playoff !== game.playoff)) {
+    ui.order = []
+    ui.sink = -1
+    ui.points = Math.floor((pr.points || 0) / 2)
+    ui.keep = pr.maxKeep
+  }
+  if (game.phase === 'end') {
+    const history = JSON.parse(localStorage.athensHistory || '[]')
+    if (!history.some((h) => h.code === game.code)) {
+      history.unshift({
+        code: game.code,
+        date: new Date().toLocaleDateString(),
+        mode: game.mode,
+        hero: p.hero,
+        rank: game.ranking.indexOf(p.id) + 1,
+        wins: p.wins,
+        score: p.score,
+      })
+      localStorage.athensHistory = JSON.stringify(history.slice(0, 25))
+    }
+    if (saved()?.code === game.code) localStorage.removeItem('athensResume')
+  }
+  if (
+    !old ||
+    game.phase !== 'battle' ||
+    stageChange ||
+    changedDuel ||
+    game.playoff !== old.playoff ||
+    (chat.length && chat.at(-1).id >= old.version)
+  )
+    render()
+  if (
+    stageChange ||
+    (changedDuel && current()?.type === 'detail') ||
+    ['chat', 'rank', 'forge', 'vault', 'manage', 'log', 'zone', 'settings'].includes(current()?.type)
+  )
+    drawLayer(true)
+  if (changedDuel) {
+    const events = game.battle.events.filter((e) => e.id > old.battle.seq)
+    fx(events, p.id)
+    combatMotion(events, p.id, previous)
+  }
+  if (p.notice && p.notice !== old?.me.notice) toast(p.notice)
+}
+async function enter(route, mode = 'online', code = '', rival) {
+  if (busy) return
+  busy = true
+  try {
+    const r = await api({ route, code, name: profile.name, hero: profile.hero, mode, rival })
+    auth = { token: r.token, code: r.state.code }
+    localStorage.athensResume = sessionStorage.athensRoom = JSON.stringify(auth)
+    history.replaceState({}, '', '/')
+    panels = []
+    game = null
+    update(r)
+  } catch (e) {
+    toast(e.message)
+  } finally {
+    busy = false
+  }
+}
+async function resume(key) {
+  if (!key) return
+  try {
+    const r = await api({ route: 'state', ...key })
+    auth = key
+    sessionStorage.athensRoom = JSON.stringify(auth)
+    panels = []
+    update(r)
+  } catch (e) {
+    toast(e.message)
+    if (online) {
+      sessionStorage.removeItem('athensRoom')
+      if (saved()?.code === key.code) localStorage.removeItem('athensResume')
+    } else {
+      auth = key
+    }
+    render()
+  }
+}
+function home(clear = false) {
+  clearEffects()
+  if (clear && auth?.code === saved()?.code) localStorage.removeItem('athensResume')
+  sessionStorage.removeItem('athensRoom')
+  auth = game = null
+  panels = []
+  history.replaceState({}, '', '/')
+  render()
+  drawLayer()
+}
+async function move(type, extra = {}, dismiss = false) {
+  if (busy || !game) return
+  busy = true
+  try {
+    const r = await api({ route: 'action', ...auth, revision: game.me.revision, move: { type, ...extra } })
+    if (r.left) {
+      home(true)
+      return
+    }
+    if (dismiss) close(true)
+    update(r)
+  } catch (e) {
+    toast(e.message)
+  } finally {
+    busy = false
+  }
+}
+async function poll() {
+  const target = auth
+  try {
+    if (target && !busy) {
+      const r = await api({ route: 'state', ...target, version: game?.version, live })
+      if (target === auth && !busy) update(r)
+    }
+  } catch (e) {
+    if (target === auth && online) {
+      toast(e.message)
+      home(true)
+    } else if (Date.now() - lastError > 10000) {
+      toast('连接暂时中断，正在重试')
+      lastError = Date.now()
+    }
+  } finally {
+    setTimeout(poll, game?.phase === 'battle' ? 410 : 1050)
+  }
+}
+function controls() {
+  return `<div class="controls">${simple('sound', pref.sound ? 'volume' : 'mute', pref.sound ? '关闭声音' : '开启声音')}${simple('full', 'full', '切换全屏')}${simple('settings', 'settings', '游戏设置')}</div>`
+}
+const gem = `<svg class="endcap" viewBox="0 0 40 48" fill="none" stroke="currentColor"><path d="M39 2H25l-9 12L3 24l13 10 9 12h14M27 7 12 24l15 17M8 16l-7 8 7 8M18 24l5-6 5 6-5 6Z"/><path fill="currentColor" d="m19 24 4-4 4 4-4 4Z"/></svg>`
+function mainButton(action, sign, label) {
+  return `<button class="mainbtn ${action}" ${data(action)}><i></i>${gem}<span>${icon(sign, 25)}${label}</span>${gem}</button>`
+}
+function menu() {
+  const save = saved()
+  return `<main class="menu">
+    <header><button class="profile" ${data('profile')}>${avatar(profile.avatar)}<span><b>${esc(profile.name)} ${icon('edit', 14)}</b><small><i class="led"></i>${online ? '在线' : '离线'}</small></span></button>${controls()}</header>
+    <section class="mainmenu">
+      <div class="brand">${crest}<h1><img src="/art/title.webp" alt="妖怪图鉴"></h1>
+      <div class="chapter"><b></b>雅典篇<b></b></div></div>
+      <div class="mainchoices">${mainButton('create', 'temple', '创建房间')}${mainButton('join', 'join', '加入房间')}
+      <button class="trial" ${data('trial')}><b></b>${icon('fight', 21)}单人试炼<b></b></button>
+      ${save ? `<button class="resume" ${data('resume')}>${icon('history', 16)} 返回对局 · ${esc(save.code)} ${icon('next', 14)}</button>` : ''}</div>
+    </section>
+    <nav class="library"><button ${data('rules')}>${icon('book', 23)}规则手册</button><i></i><button ${data('history')}>${icon('history', 22)}对局记录</button></nav>
+    <div class="featured"><div class="fan">${[35, 90, 79].map((n) => card(catalog.cards[n], 'detail', n, 'foil')).join('')}</div>
+      <button ${data('atlas')} class="collection"><b></b>${icon('cards', 22)} 卡牌图鉴 ${icon('next', 16)}<b></b></button>
+    </div>
+  </main>`
+}
+function topbar() {
+  const p = game.me,
+    lobby = game.phase === 'lobby'
+  const unread = chat.filter((m) => m.id >= lastSeen && m.name !== p.name).length
+  return `<header class="topbar">
+    ${simple('settings', 'back', '返回与设置')}
+    <button class="roomcode" ${data('copy')} title="复制邀请链接"><small>${game.mode === 'quick' ? '单人试炼' : game.mode === 'solo' ? '人机联赛' : '房间号'}</small>${game.code} ${game.mode === 'online' ? icon('copy', 14) : ''}</button>
+    <div class="status">${lobby ? '契约大厅' : game.playoff ? '神王加赛' : game.mode === 'quick' ? '擂台对决' : `第 ${game.round} 大轮 <i>◆</i> 第 ${game.sub} 战`}</div>
+    <nav>${!lobby ? `<button ${data('rank')}>${icon('crown')}<span>排行</span></button>` : ''}
+      ${game.mode === 'online' ? `<button ${data('chat')}>${icon('chat')}<span>聊天</span>${unread ? '<b>' + unread + '</b>' : ''}</button>` : ''}
+      <button ${data('atlas')}>${icon('cards')}<span>图鉴</span></button>
+      <button ${data('rules')}>${icon('book')}<span>规则</span></button>${simple('settings', 'settings', '游戏设置')}</nav>
+  </header>`
+}
+function render() {
+  preview.clear(root)
+  document.body.classList.toggle('ingame', !!game)
+  document.body.classList.toggle('fighting', game?.phase === 'battle')
+  const offsets = [...document.querySelectorAll('#root [data-scroll]')].map((el) => [
+    el.dataset.scroll,
+    el.scrollLeft,
+    el.scrollTop,
+  ])
+  root.innerHTML = game ? topbar() + stage(game, catalog, live) : menu()
+  positionEffects()
+  for (const [k, x, y] of offsets) document.querySelector('[data-scroll="' + k + '"]')?.scrollTo(x, y)
+}
+function modal(title, html, cls = '') {
+  return `<div class="veil"><section class="modal ${cls}" role="dialog" aria-modal="true" aria-label="${title}"><div class="modalhead">${panels.length > 1 ? simple('close', 'back', '返回') : star}<h2>${title}</h2>${simple('close', 'close', '关闭')}</div><div class="modalbody">${html}</div></section></div>`
+}
+const tab = (a, b, c, t) => `<button ${data(a, b)} class="tab ${b === c ? 'selected' : ''}">${t}</button>`
+const book = ['角色卡', '神器', '神谕', '契约者', '史诗羁绊']
+function atlas(p) {
+  p.page ??= 0
+  p.category ??= ''
+  p.rarity ??= ''
+  p.q ??= ''
+  const cats = [catalog.domains.map((d) => d.name), ['地', '天', '专属'], ['白银', '黄金', '棱彩']][p.page] || []
+  return modal(
+    '卡牌图鉴',
+    `<div class="bookhead"><div class="tabs">${book.map((t, i) => tab('page', i, p.page, t)).join('')}</div><label class="search">${icon('search', 18)}<input id="search" value="${esc(p.q)}" placeholder="搜索名称、技能或关键词" autocomplete="off"></label></div>
+  <div class="filters">${cats.length ? ['', ...cats].map((t) => tab('filter', t, p.category, (p.page === 0 && t ? symbol(t) : '') + (t || '全部'))).join('') : ''}
+    ${p.page === 0 ? `<select id="rarity">${['', 'N', 'R', 'SR', 'SSR', 'SP'].map((r) => `<option value="${r}" ${p.rarity === r ? 'selected' : ''}>${r || '全部稀有度'}</option>`).join('')}</select>` : ''}<small id="count"></small></div><div id="entries" class="entries"></div>`,
+    'wide codex',
+  )
+}
+function listEntries() {
+  preview.clear(layer)
+  const p = current(),
+    idx = p.page
+  const items = [
+    catalog.cards.slice(0, 100),
+    catalog.cards.slice(100),
+    catalog.hex,
+    catalog.heroes,
+    catalog.rules.crossDomainBonds,
+  ][idx]
+  const filtered = items.filter(
+    (c) =>
+      (!p.category || [c.category, c.grade, c.tier].includes(p.category)) &&
+      (!p.rarity || c.rarity === p.rarity) &&
+      [
+        c.name,
+        c.category,
+        c.skill,
+        c.spirit?.returnSkill,
+        c.codename,
+        c.effect,
+        c.fullName,
+        c.contractPower?.description,
+        c.summary,
+        c.members,
+        c.element,
+        c.rarity,
+        c.synergyTags,
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(p.q.trim().toLowerCase()),
+  )
+  $('#count').textContent = filtered.length + ' 项'
+  $('#entries').innerHTML = filtered.length
+    ? idx < 2
+      ? `<div class="gridcards">${filtered.map((c) => card(c)).join('')}</div>`
+      : idx === 3
+        ? `<div class="gridcards">${filtered.map((h) => `<button class="heroitem" ${data('heroInfo', items.indexOf(h))}>${portrait(h.art)}${h.codename}</button>`).join('')}</div>`
+        : `<div class="records">${filtered.map((x) => `<article><h3>${x.name}<small>${x.tier || '史诗羁绊'} · ${x.category || x.members.join(' × ')}</small></h3>${fmt(x.effect || x.summary)}</article>`).join('')}</div>`
+    : '<p class="empty">没有找到匹配的条目</p>'
+}
+function detail(n, side) {
+  const c = catalog.cards[n]
+  const live = game?.battle?.sides.filter((s) => s.field?.n === n) ?? []
+  if (side != null) live.sort((a, b) => Number(b.id === side) - Number(a.id === side))
+  const currentStats = live
+    .map((s) => {
+      const f = s.field
+      return `<section class="livecard"><em>${s.id === game.me.id ? '我方' : '对方'}场上属性</em> ${stats(f.atk, Math.max(0, f.def))}<small>　防御上限 ${f.max}</small>
+      <p>${fmt(fieldTags(f))}</p>${f.gear.map((k) => btn('detail', catalog.cards[k].name, k, 'tiny')).join('')}
+      ${f.skill >= 0 && f.skill !== f.n ? btn('detail', '复制 · ' + catalog.cards[f.skill].name, f.skill, 'tiny') : ''}
+      ${buffTable(f, catalog)}</section>`
+    })
+    .join('')
+  const bonds = catalog.rules.crossDomainBonds.filter((b) =>
+    b.members.some((m) => m.includes(c.name.split('·').at(-1))),
+  )
+  const links = catalog.cards.filter(
+    (x) =>
+      x.n !== n &&
+      (c.skill.includes(x.name) ||
+        bonds.some((b) => b.members.some((m) => m.includes(x.name.split('·').at(-1)))) ||
+        (c.grade === '地' && x.grade === '天' && c.domain === x.domain)),
+  )
+  return modal(
+    '卡牌详情',
+    `<div class="detail"><div>${card(c, 'zoom', n, 'foil')}</div><article>
+    <small>${symbol(c.category)} ${c.category}　/　${c.grade ? '神器' : '角色'}　/　${c.rarity}　 Nº ${String(n + 1).padStart(3, '0')}</small>
+    <h2>${c.name}</h2>
+    <div class="attributes">${c.grade ? fmt('器灵') + ' ' : ''}${stats(c.attack, c.defense)} ${c.grade ? '装备 ' + stats('+' + c.equip.attack, '+' + c.equip.defense) : ''}</div>
+    ${currentStats}<h4 class="skill-title">${c.grade ? '装备技能' : '角色技能'}<small>点击下划线词条查看说明</small></h4><p>${fmt(c.skill)}</p>
+    ${c.spirit ? '<h4>' + fmt('器灵归手') + '</h4><p>' + fmt(c.spirit.returnSkill.replace('归手技：', '')) + '</p>' : ''}
+    ${n === 97 ? '<p>本局潮汐态基础面板按 6/6 结算。</p>' : ''}
+    <p class="muted">公共库存 ${c.publicCopies}　储备 ${c.reserveCopies} ${c.buyCostGold != null ? '　买入 ' + c.buyCostGold + ' 金' : ''}${c.sellRefundGold != null ? '　卖出 ' + c.sellRefundGold + ' 金' : ''}</p>
+    ${bonds.length ? '<h4>羁绊</h4>' + bonds.map((b) => '<p>' + fmt(b.summary) + '</p>').join('') : ''}
+    <div class="row">${links.map((x) => btn('detail', x.name, x.n, 'tiny')).join('')}${btn('atlas', icon('cards', 17) + ' 进入图鉴', '', 'tiny')}${btn('cardLink', icon('copy', 16) + ' 卡牌链接', n, 'tiny')}</div>
+  </article></div>`,
+    'medium',
+  )
+}
+function rules(p) {
+  const parts = manual.split(/^## /m).slice(1)
+  parts.unshift(`快速上手
+### 01　进入雅典
+在主界面点左上角的头像可以改名。房主创建房间后点击「邀请好友」复制链接。其他玩家也可输入同一服务器上的六位房间号。选定契约者，等客人确认准备后，由房主开始游戏。
+在「单人试炼」中切换契约者可预览对应流派，点「完整牌组」查看神器、器灵与神谕。快速对决可指定或随机匹配另一套成型牌组，直接打一场擂台战。六人联赛仍从启程包开始。
+### 02　从启程包到备战
+选择一项神谕，逐张点击启程包的牌背，再指定要退回的 R 卡。第 5 张 N 卡可换 1 金。商店里的卡面可以点开查阅，点下方的购买按钮才会花费金币。
+起手至少 8 张。点击「我的神器」可将神器改为器灵，洗入牌库并计入张数。牌库里的角色可以卖出或进化。每场战斗开始前可调整配置，锁定的商店槽位会跨轮保留。
+### 03　手动翻牌
+点数较高的一方选择先攻或先守。守擂者先翻牌登场。轮到你时，点发光的牌库或「翻开卡牌」。结算接力与登场效果后，你可以装备神器。攻方确认攻击后才会对比数值。
+伤害达到剩余防御则击破，攻方留场转为守方。否则守方扣除伤害继续守擂，攻方换下一张。每次穿透也要由守方亲自翻牌。
+### 04　查看场面
+点击卡牌查看详情，点击「结界」「退场」「神器」查看区域。点「擂台战报」可追溯最近的效果。图鉴支持输入名称或关键词，关闭后回到当前操作。
+### 05　胜负与重连
+需要翻牌时牌库为空、结界超席或冥府退场超限都会判负。六个大轮各有两场对战。总荣誉分决定排名。刷新页面会恢复席位，在设置中返回主界面可以保留对局。主动退出联机房间会由人机接管。
+`)
+  const i = p.chapter || 0
+  const content = parts[i]
+    .replace(/^`{3}[\s\S]*?^`{3}/gm, (s) =>
+      s.includes('S1[')
+        ? '翻牌登场 → 沉默判定 → 接力、光环、神谕和契约 → 角色技能与抉择 → 装备神器 → 伤害结算 → 成功技与离场技 → 穿透追击或交换攻守。每一步均检查结界与冥府上限。'
+        : '',
+    )
+    .split('\n')
+    .slice(1)
+  let html = '',
+    table = false
+  for (const line of content) {
+    if (!line.trim() || line.includes('[!IMPORTANT]')) continue
+    const s = esc(line)
+      .replace(/\*\*(.*?)\*\*/g, '<em>$1</em>')
+      .replace(/`/g, '')
+      .replace(/^&gt; /, '')
+    if (line.startsWith('|')) {
+      if (!table) {
+        html += '<div class="table"><table>'
+        table = true
+      }
+      if (!line.includes('---'))
+        html +=
+          '<tr>' +
+          s
+            .split('|')
+            .slice(1, -1)
+            .map((t) => '<td>' + t + '</td>')
+            .join('') +
+          '</tr>'
+      continue
+    }
+    if (table) {
+      html += '</table></div>'
+      table = false
+    }
+    if (line.startsWith('###')) html += '<h3>' + s.replace(/^#+ /, '') + '</h3>'
+    else if (!line.startsWith('---')) html += '<p>' + s + '</p>'
+  }
+  if (table) html += '</table></div>'
+  return modal(
+    '规则手册',
+    `<div class="handbook"><aside>${parts.map((part, j) => tab('chapter', j, i, part.split('\n')[0].split('：')[0])).join('')}</aside><article><h2>${parts[i].split('\n')[0]}</h2>${html}</article></div>`,
+    'wide',
+  )
+}
+function trial(p) {
+  const { heroes, quickDecks, cards } = catalog
+  const hero = profile.hero, build = quickDecks[hero]
+  const choices = heroes.map((h, i) =>
+    `<button class="${i === hero ? 'chosen' : ''}" aria-label="${h.name} · ${quickDecks[i].name}" aria-pressed="${i === hero}" ${data('trialHero', i)}>
+      ${portrait(h.art)}<b>${h.name.split('·')[0]}</b><small>${quickDecks[i].name}</small>
+    </button>`,
+  )
+  const rivals = quickDecks.map((b, i) => i === hero ? '' :
+    `<option value="${i}" ${p.rival === i ? 'selected' : ''}>${b.name} · ${heroes[i].name.split('·')[0]}</option>`)
+  return modal(
+    '单人试炼',
+    `<div class="trialheroes">${choices.join('')}</div>
+    <section class="quick-preview">
+      <div class="quick-intro">
+        <button class="contract-link" ${data('heroInfo', hero)}>${heroes[hero].codename} · ${heroes[hero].contractPower.name} ${icon('next', 14)}</button>
+        <div class="row"><h2>${build.name}</h2>${btn('quickInfo', icon('cards', 15) + ' 完整牌组', hero, 'tiny')}</div>
+        <p>${fmt(build.tip)}</p>
+        <div class="passives">${perks(build, catalog)}</div>
+      </div>
+      <div class="quick-cards">${[1, 0, 2].map((j) => card(cards[build.deck[j]])).join('')}</div>
+    </section>
+    <div class="quick-controls">
+      <label>对手<select id="trialRival"><option value="">随机流派</option>${rivals.join('')}</select></label>
+      ${btn('quick', icon('fight') + ' 快速对决', '', 'gold big')}
+    </div>
+    <button class="league-link" ${data('solo')}>${icon('people')} 六人联赛 <small>从启程包开始 · 五名人机陪练</small>${icon('next', 16)}</button>`,
+    'medium trial-panel',
+  )
+}
+function quickInfo(i) {
+  const h = catalog.heroes[i], build = catalog.quickDecks[i]
+  const section = (title, ids) =>
+    `<h3>${title}<small>　${ids.length} 张</small></h3><div class="gridcards">${ids.map((n) => card(catalog.cards[n])).join('')}</div>`
+  return modal(
+    build.name,
+    `<div class="quick-list">
+      <div class="row">${btn('heroInfo', h.codename, i, 'tiny')}${money(build.gold, build.grace)}
+      <small>结界 ${build.barrierSlots} 席 · 牌库 ${build.deck.length + build.spirits.length} 张</small></div>
+      <div class="passives">${perks(build, catalog)}</div>
+      <p>${fmt(build.tip)}</p>
+      ${section('角色牌', build.deck)}
+      ${section('入库器灵', build.spirits)}
+      ${section('起手神器', [h.relic, ...build.hand])}
+    </div>`,
+    'medium',
+  )
+}
+function panelContent(p) {
+  const i = Number(p.arg)
+  switch (p.type) {
+    case 'profile':
+      return modal(
+        '旅行者档案',
+        `<div class="avatarlist">${[122, 123, 124, 125, 126, 127, 79, 23, 35, 68, 90, 55].map((n) => `<button class="${(p.image ?? profile.avatar) === n ? 'chosen' : ''}" ${data('avatar', n)}>${avatar(n)}</button>`).join('')}</div><label>昵称<input id="name" maxlength="16" value="${esc(p.name ?? profile.name)}"></label>${btn('saveName', '保存档案', '', 'gold widebtn')}`,
+      )
+    case 'join':
+      return modal(
+        '加入房间',
+        `<p>输入房主分享的 6 位房间号</p><input id="code" autocomplete="off" maxlength="6" inputmode="numeric" placeholder="000000" value="${esc(p.arg)}">${btn('connect', '加入房间', '', 'gold widebtn')}`,
+      )
+    case 'trial':
+      return trial(p)
+    case 'quickInfo':
+      return quickInfo(i)
+    case 'hexInfo':
+      return modal(catalog.hex[i].name, '<p>' + fmt(catalog.hex[i].effect) + '</p>')
+    case 'settings':
+      return modal(
+        '游戏设置',
+        `<div class="settinglist">${[
+          ['sound', '游戏声音'],
+          ['music', '背景音乐'],
+          ['fx', '动态特效'],
+        ]
+          .map(
+            ([k, t]) => `<button ${data('toggle', k)}>${t}<i class="switch ${pref[k] ? 'on' : ''}"></i></button>`,
+          )
+          .join(
+            '',
+          )}<label>战斗播放速度<select id="battleSpeed">${Object.entries(battleSpeeds)
+            .map(([key, speed]) => `<option value="${key}" ${key === pref.battleSpeed ? 'selected' : ''}>${speed.label}</option>`)
+            .join('')}</select></label>
+          <label>音量<input type="range" min="0" max="100" id="loud" value="${pref.volume}"></label><button ${data('full')}>切换全屏 ${icon('full')}</button></div>
+    ${game ? btn('home', '返回主界面 · 保留席位', '', 'widebtn gold') + btn('leave', '退出房间', '', 'widebtn') : ''}<center class="muted">妖怪图鉴 · 雅典篇　v2.2.0</center>`,
+      )
+    case 'leave':
+      return modal(
+        '退出房间',
+        `<p>${game.phase === 'lobby' ? '将释放你的房间席位。' : game.mode === 'online' ? '你的席位将交由人机接管，无法再返回本局。' : '退出后将无法恢复当前进度。'}</p>${btn('quit', '确认退出', '', 'widebtn gold')}`,
+      )
+    case 'history': {
+      const records = JSON.parse(localStorage.athensHistory || '[]')
+      return modal(
+        '对局记录',
+        records.length
+          ? records
+              .map(
+                (h) =>
+                  `<div class="record">${avatar(122 + h.hero)}<span>${h.mode === 'quick' ? '快速对决' : '六人联赛'}<small>${h.date}</small></span><em>${h.mode === 'quick' ? (h.wins ? '胜利' : '落败') : '第 ' + h.rank + ' 名 · ' + h.score + ' VP'}</em></div>`,
+              )
+              .join('')
+          : '<p class="empty">尚无战绩，完成一场试炼或联赛后可在这里回顾。</p>',
+      )
+    }
+    case 'chat':
+      lastSeen = game.version
+      return modal(
+        '房间聊天',
+        `<div class="chat">${chat.map((m) => `<p><em>${esc(m.name)}</em>　${esc(m.text)}</p>`).join('') || '<center class="muted">暂无消息</center>'}</div><div class="row"><input id="message" placeholder="发送消息…" maxlength="120">${btn('send', '发送', '', 'gold')}</div>`,
+      )
+    case 'atlas':
+      return atlas(p)
+    case 'rules':
+      return rules(p)
+    case 'detail':
+      return detail(i, p.side)
+    case 'heroInfo': {
+      const h = catalog.heroes[i]
+      const build = (game?.me.quick || panels.some((panel) => panel.type === 'trial')) && catalog.quickDecks[i]
+      return modal(
+        '契约者',
+        `<div class="detail">${portrait(h.art)}<article>${heroData(h, build)}<p>${h.occupation}</p>
+          ${build ? '<h4>' + build.name + '</h4><p>' + fmt(build.tip) + '</p>' : ''}</article></div>`,
+        'medium',
+      )
+    }
+    case 'zoom':
+      return modal(catalog.cards[i].name, portrait(i, 'zoom'))
+    default:
+      return playPanel(game, catalog, p, modal)
+  }
+}
+function drawLayer(keep = false) {
+  preview.clear()
+  const p = current()
+  const scroll = keep ? $('.modalbody')?.scrollTop : p?.scroll
+  const typed = $('#message')?.value
+  layer.innerHTML = p ? panelContent(p) : ''
+  document.body.classList.toggle('obscured', !!p)
+  if (!p) return
+  $('.modalbody').scrollTop = scroll || 0
+  if (p.type === 'atlas') listEntries()
+  if (p.type === 'chat') {
+    $('#message').value = typed || ''
+    $('.chat').scrollTop = 100000
+  }
+  if (p.type === 'join') $('#code').focus()
+  if (p.type === 'chat') $('#message').focus()
+}
+async function click(act, arg, el) {
+  const p = current(),
+    i = Number(arg)
+  if (act === 'detail' && keywordDialog.open) keywordDialog.close()
+  switch (act) {
+    case 'keyword':
+      return showKeyword(keywordDialog, arg)
+    case 'dismissKeyword':
+      return keywordDialog.close()
+    case 'profile':
+    case 'join':
+    case 'trial':
+    case 'quickInfo':
+    case 'hexInfo':
+    case 'history':
+    case 'atlas':
+    case 'rules':
+    case 'settings':
+    case 'detail':
+    case 'heroInfo':
+    case 'zoom':
+    case 'chat':
+    case 'rank':
+    case 'leave':
+      if (act === 'atlas' && panels.some((x) => x.type === 'atlas')) {
+        while (current().type !== 'atlas') panels.pop()
+        drawLayer()
+        return
+      }
+      if (p?.type === 'atlas') p.y = $('#entries').scrollTop
+      const field = act === 'detail' && el?.closest('[data-field]')
+      if (field) {
+        nav(act, arg, { side: Number(field.dataset.field) })
+        if (el.matches('.buff-badge')) $('.livecard .buff-table')?.scrollIntoView({ block: 'nearest' })
+      } else nav(act, arg)
+      return
+    case 'close':
+      close()
+      if (current()?.type === 'atlas') $('#entries').scrollTop = current().y || 0
+      return
+    case 'avatar':
+      p.name = $('#name').value
+      p.image = i
+      drawLayer()
+      return
+    case 'saveName':
+      if (!$('#name').value.trim()) return toast('请输入昵称')
+      profile.name = $('#name').value.trim()
+      profile.avatar = p.image ?? profile.avatar
+      localStorage.athensProfile = JSON.stringify(profile)
+      close()
+      render()
+      return
+    case 'sound':
+    case 'toggle': {
+      const key = act === 'sound' ? 'sound' : arg
+      pref[key] = !pref[key]
+      savePreferences()
+      render()
+      drawLayer()
+      return
+    }
+    case 'full':
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen()
+        else await document.documentElement.requestFullscreen()
+      } catch {
+        toast('当前窗口不支持全屏')
+      }
+      return
+    case 'create':
+      return enter('create')
+    case 'connect': {
+      const code = $('#code').value.trim()
+      if (!/^\d{6}$/.test(code)) return toast('请输入 6 位房间号')
+      if (code === saved()?.code) return resume(saved())
+      return enter('join', 'online', code)
+    }
+    case 'trialHero':
+      profile.hero = i
+      if (p.rival === i) p.rival = undefined
+      localStorage.athensProfile = JSON.stringify(profile)
+      drawLayer()
+      return
+    case 'quick':
+      return enter('create', act, '', p.rival)
+    case 'newTrial':
+      profile.hero = game.me.hero
+      home()
+      return nav('trial')
+    case 'solo':
+      return enter('create', act)
+    case 'cardLink':
+      return toast(
+        (await copyLink(inviteBase + '/?card=' + catalog.cards[i].id)) ? '已复制图鉴链接' : '未能复制链接',
+      )
+    case 'copy':
+      if (game.mode !== 'online') return toast('单人试炼 · ' + game.code)
+      toast((await copyLink(inviteBase + '/?room=' + game.code)) ? '邀请链接已复制' : '房间号 ' + game.code)
+      return
+    case 'send': {
+      const text = $('#message').value.trim()
+      if (text) {
+        $('#message').value = ''
+        await move('chat', { text })
+      }
+      return
+    }
+    case 'home':
+      return home()
+    case 'resume':
+      return resume(saved())
+    case 'quit':
+      return move('leave')
+    case 'page':
+      p.page = i
+      p.category = p.rarity = p.q = ''
+      drawLayer()
+      return
+    case 'filter':
+      p.category = arg
+      drawLayer()
+      return
+    case 'chapter':
+      p.chapter = i
+      drawLayer()
+      return
+    default:
+      return playAction(act, arg, { game, catalog, p, move, nav, render, toast, close, drawLayer, el })
+  }
+}
+document.addEventListener('click', (e) => {
+  preview.clear()
+  if (e.target === keywordDialog) return keywordDialog.close()
+  const el = e.target.closest('[data-do]')
+  if (!el) {
+    if (e.target.classList.contains('veil')) close()
+    return
+  }
+  audio()
+  click(el.dataset.do, el.dataset.arg, el)
+})
+document.addEventListener('input', (e) => {
+  const { id, value } = e.target,
+    p = current()
+  if (id === 'search' || id === 'rarity') {
+    p[id === 'search' ? 'q' : 'rarity'] = value
+    listEntries()
+    $('#entries').scrollTop = 0
+  }
+  if (id === 'loud') {
+    pref.volume = Number(value)
+    savePreferences()
+  }
+  if (id === 'battleSpeed') {
+    pref.battleSpeed = value
+    savePreferences()
+  }
+  if (id === 'code') e.target.value = value.replace(/\D/g, '')
+  if (id === 'trialRival') p.rival = value === '' ? undefined : Number(value)
+  if (id === 'alloc') {
+    ui.points = Number(value)
+    $('#points').innerHTML = stats(ui.points, game.battle.prompt.points - ui.points)
+  }
+})
+document.addEventListener('keydown', (e) => {
+  if (keywordDialog.open) return
+  if (e.key === 'Escape') {
+    if (preview.clear()) return
+    if (current()) close()
+    else nav('settings')
+  }
+  if (e.key === 'Enter' && !e.isComposing) {
+    const act = { code: 'connect', name: 'saveName', message: 'send' }[e.target.id]
+    if (act) click(act, '')
+  }
+})
+async function setup() {
+  savePreferences()
+  catalog = await fetch('/catalog').then((r) => r.json())
+  setReferences(catalog)
+  fetch('/invite')
+    .then((r) => r.json())
+    .then((info) => {
+      if (info.origin) inviteBase = info.origin.replace(/\/$/, '')
+    })
+    .catch(() => {})
+  fetch('/rules')
+    .then((r) => r.text())
+    .then((s) => {
+      manual = s
+      if (current()?.type === 'rules') drawLayer()
+    })
+  const code = args.get('room')
+  if (code && /^\d{6}$/.test(code)) {
+    render()
+    nav('join', code)
+  } else if (sessionStorage.athensRoom) await resume(JSON.parse(sessionStorage.athensRoom))
+  else render()
+  const linked = catalog.cards.find((c) => c.id === args.get('card'))
+  if (linked) {
+    nav('detail', linked.n)
+    history.replaceState({}, '', '/')
+  }
+  poll()
+}
+setup().catch(() => toast('资源载入失败，请刷新页面'))

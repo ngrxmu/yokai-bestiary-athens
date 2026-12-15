@@ -1,0 +1,270 @@
+{
+  "meta": {
+    "game": "妖怪图鉴·雅典篇（诸神织命版）",
+    "version": "2.2.0",
+    "playerCount": 6,
+    "genderConfig": "4男2女（支持全员自由反串）",
+    "linkedFiles": {
+      "cards": "athens_cards.json",
+      "hextech": "athens_hextech.json"
+    }
+  },
+  "players": [
+    {
+      "id": "player_01_alex",
+      "name": "亚历克斯·尼科斯",
+      "codename": "卫城执矛人",
+      "gender": "男",
+      "occupation": "雅典卫城文物修复师",
+      "playstyle": "前期强势 / 控顶接力 / 觉醒穿透爆发",
+      "recommendedArchetypes": ["雷霆经济穿透流", "人地雷斩妖特洛伊流", "凡人进化神器流"],
+      "startingResources": {
+        "gold": 4,
+        "grace": 0,
+        "barrierSlots": 8,
+        "hextechRerollsPerStage": 1
+      },
+      "contractPower": {
+        "name": "猫头鹰之瞳",
+        "type": "战前控顶 + 低费接力",
+        "description": "每场对战开始前（洗牌后），检视你牌库顶部的2张卡牌并以任意顺序放回顶部；每场对战中，你前2张攻擂且基础攻防总和≤6的角色额外获得+1攻击力，并在本次攻擂结束后给下一棒挂【+1/0接力】。",
+        "notes": [
+          "将前期低费平滑过渡升级为控顶+接力双链，既稳节奏又高联动"
+        ]
+      },
+      "exclusiveArtifact": {
+        "linkedArtifactId": "artifact_exclusive_01",
+        "upgradedArtifactId": "artifact_exclusive_02",
+        "name": "雅典娜的猫头鹰",
+        "fullName": "雅典娜的猫头鹰·专属",
+        "cardType": "神器",
+        "domain": "专属",
+        "grade": "专属",
+        "equip": { "attack": 0, "defense": 0 },
+        "spirit": {
+          "name": "雅典娜的猫头鹰·器灵",
+          "attack": 3,
+          "defense": 3,
+          "returnSkill": "归手技：检视牌库顶2张排序，并给下一棒挂【+2/0接力】"
+        },
+        "skill": "装备时：提供4点可分配的自由属性",
+        "upgradeCondition": "累计赢得2场对战后，在备战阶段自动觉醒为【神佑·胜利女神矛·专属】（装备1/1，器灵6/6，装备提供7点自由属性，归手技检视3张排序+挂穿透与+2/0接力）",
+        "upgradedForm": {
+          "name": "神佑·胜利女神矛",
+          "fullName": "神佑·胜利女神矛·专属",
+          "equip": { "attack": 1, "defense": 1 },
+          "spirit": {
+            "name": "神佑·胜利女神矛·器灵",
+            "attack": 6,
+            "defense": 6,
+            "returnSkill": "归手技：检视牌库顶3张排序，并给下一棒挂【穿透】与【+2/0接力】"
+          },
+          "skill": "装备时：提供7点可分配的自由属性"
+        }
+      }
+    },
+    {
+      "id": "player_02_cassandra",
+      "name": "卡珊德拉",
+      "codename": "德尔斐星语者",
+      "gender": "女",
+      "occupation": "普拉卡老城占星与民俗研究者",
+      "playstyle": "席位优势 / 海克斯大师 / 顶底双向织命",
+      "recommendedArchetypes": ["神明拼多多流", "三巨头神王混搭流", "自然退场循环流"],
+      "startingResources": {
+        "gold": 6,
+        "grace": 1,
+        "barrierSlots": 9,
+        "hextechRerollsPerStage": 2
+      },
+      "contractPower": {
+        "name": "神殿织命与双倍启示",
+        "type": "永久被动 + 单战逆流",
+        "description": "你的初始结界区席位上限为9（比常人多1席）；每次神谕海克斯选秀额外拥有+1次独立刷新机会（共2次刷新）；每场对战限1次，当你有角色触发控顶或检视牌库时，可额外触发1次【逆流】（将牌库底1张卡牌抽至牌库顶并赋予+1/1）。",
+        "notes": [
+          "与【结界扩建】/【无尽神殿】叠加时席位上限可达10~11席",
+          "单战免费【逆流】令卡珊德拉成为天生的顶底双向编排大师"
+        ]
+      },
+      "exclusiveArtifact": {
+        "linkedArtifactId": null,
+        "name": "命运纺锤",
+        "fullName": "命运纺锤·专属",
+        "cardType": "神器",
+        "domain": "专属",
+        "grade": "专属",
+        "equip": { "attack": 1, "defense": 2 },
+        "spirit": {
+          "name": "命运纺锤·器灵",
+          "attack": 4,
+          "defense": 4,
+          "returnSkill": "归手技：检视牌库顶2张排序，并给下一棒挂【+1/1接力】"
+        },
+        "skill": "装备时【抉择】：① 织顶：检视牌库顶3张，选1张直接放入结界区（提前启动光环；若为神器卡则直接回手并触发其【器灵归手技】），其余排序放回顶部；② 织底：检视牌库顶3张，选1张置于牌库底并赋予【+2/2沉底蓄力】，其余排序放回顶部",
+        "notes": [
+          "兼具提前点火光环、引爆器灵归手技与沉底蓄力三种高阶路线"
+        ]
+      }
+    },
+    {
+      "id": "player_03_nikos",
+      "name": "尼古拉斯医生",
+      "codename": "冥河摆渡医",
+      "gender": "男",
+      "occupation": "雅典综合医院法医外科医生",
+      "playstyle": "精准退场 / 结界退场换血 / 冥府与四季专精",
+      "recommendedArchetypes": ["冥府死神爆破流", "冥木四季轮回流", "自然退场循环流"],
+      "startingResources": {
+        "gold": 4,
+        "grace": 1,
+        "barrierSlots": 8,
+        "hextechRerollsPerStage": 1
+      },
+      "contractPower": {
+        "name": "冥河手术刀",
+        "type": "单战限次抉择主动",
+        "description": "每场对战至多2次，触发时【抉择】：① 切离：当你的角色战败即将进入结界区时，改为直接移入退场区（若为冥府卡且退场区已有≥8张冥府卡，改为【本战移除】防止暴毙）；② 移植：在己方角色登场前，将你结界区1张卡牌与退场区1张卡牌互换位置。",
+        "notes": [
+          "② 移植可将退场区核心光环（如火神、阿波罗、哈迪斯）精准拉回结界区，或将冥府卡移出退场区救命"
+        ]
+      },
+      "exclusiveArtifact": {
+        "linkedArtifactId": "artifact_exclusive_03",
+        "name": "冥王隐身盔",
+        "fullName": "冥王隐身盔·专属",
+        "cardType": "神器",
+        "domain": "专属",
+        "grade": "专属",
+        "equip": { "attack": 2, "defense": 2 },
+        "spirit": {
+          "name": "冥王隐身盔·器灵",
+          "attack": 3,
+          "defense": 3,
+          "returnSkill": "归手技：将你结界区中1张卡牌移入退场区"
+        },
+        "skill": "守擂失败时：该角色不进入结界区而是直接进入退场区，并给下一棒挂【+1/1接力】",
+        "notes": []
+      }
+    },
+    {
+      "id": "player_04_leon",
+      "name": "莱昂",
+      "codename": "斯巴达铁壁",
+      "gender": "男",
+      "occupation": "退役格斗家 / 拳馆馆主",
+      "playstyle": "跨局成长 / 矛盾双态抉择 / 铁壁反打",
+      "recommendedArchetypes": ["大地铁壁封技流", "造物巨像塔罗斯流", "人地雷斩妖特洛伊流"],
+      "startingResources": {
+        "gold": 4,
+        "grace": 0,
+        "barrierSlots": 8,
+        "hextechRerollsPerStage": 1
+      },
+      "contractPower": {
+        "name": "百战淬炼",
+        "type": "跨局成长 + 姿态抉择",
+        "description": "每完成1场对战获得1层【战意】（获胜额外+1层，最高叠加至4层）；每场对战中，你的第1张与第4张登场角色【抉择】战意姿态：① 矛阵态：获得+(N+1)/+(N-1)（N≥3时附带【穿透】）；② 盾阵态：获得+(N-1)/+(N+1)（N≥2时额外给下一棒挂【+0/2接力】）。",
+        "notes": [
+          "保持与旧版相同的2N总面板预算，但赋予莱昂攻防转换与穿透/接力的极高临场思考量"
+        ]
+      },
+      "exclusiveArtifact": {
+        "linkedArtifactId": null,
+        "name": "斯巴达血盾",
+        "fullName": "斯巴达血盾·专属",
+        "cardType": "神器",
+        "domain": "专属",
+        "grade": "专属",
+        "equip": { "attack": 1, "defense": 2 },
+        "spirit": {
+          "name": "斯巴达血盾·器灵",
+          "attack": 4,
+          "defense": 5,
+          "returnSkill": "归手技：给你的下一棒角色挂载【+0/3接力】"
+        },
+        "skill": "守擂时：每次受到伤害减免1点（最低为1）；每次成功守擂后该角色额外获得+1/0，且守擂失败离场时若本战成功守擂≥1次，给下一棒挂【+1/1接力】",
+        "notes": []
+      }
+    },
+    {
+      "id": "player_05_elena",
+      "name": "伊莲娜",
+      "codename": "金苹果拍卖师",
+      "gender": "女",
+      "occupation": "比雷埃夫斯港神秘古董拍卖师",
+      "playstyle": "经济滚雪球 / 跨区效仿 / 混搭羁绊大师",
+      "recommendedArchetypes": ["雷霆经济穿透流", "神明拼多多流", "三巨头神王混搭流"],
+      "startingResources": {
+        "gold": 7,
+        "grace": 0,
+        "barrierSlots": 8,
+        "hextechRerollsPerStage": 1
+      },
+      "contractPower": {
+        "name": "金苹果竞拍",
+        "type": "经济 + 跨区免费效仿",
+        "description": "每场对战结束时，若你当前持有≥10金币则额外获得2金币；每场对战限1次，角色登场时可免费令该角色触发【效仿】，复制你结界区或退场区中任意1张非【效仿】角色的技能并获得+2/2（若复制的为跨神域羁绊成员技能，额外给下一棒挂【+1/1接力】）。",
+        "notes": [
+          "支持跨结界区与退场区双区选技复制，让伊莲娜成为跨神域羁绊复读机"
+        ]
+      },
+      "exclusiveArtifact": {
+        "linkedArtifactId": null,
+        "name": "黄金天平",
+        "fullName": "黄金天平·专属",
+        "cardType": "神器",
+        "domain": "专属",
+        "grade": "专属",
+        "equip": { "attack": 2, "defense": 2 },
+        "spirit": {
+          "name": "黄金天平·器灵",
+          "attack": 4,
+          "defense": 4,
+          "returnSkill": "归手技：获得1金币，并给下一棒挂【+1/1接力】"
+        },
+        "skill": "攻擂成功时：获得1金币；若你当前持有的金币数≥对手，登场【抉择】：① 黄金强攻 +3/1；② 黄金铁壁 +1/3",
+        "notes": []
+      }
+    },
+    {
+      "id": "player_06_theodoros",
+      "name": "狄奥多罗斯",
+      "codename": "黑市锻造匠",
+      "gender": "男",
+      "occupation": "蒙纳斯提拉奇跳蚤市场铁匠",
+      "playstyle": "神器大师 / 双重器灵归手技 / 装备连环",
+      "recommendedArchetypes": ["凡人进化神器流", "火木日月锻造流", "烈焰高攻锻造流"],
+      "startingResources": {
+        "gold": 5,
+        "grace": 2,
+        "barrierSlots": 8,
+        "hextechRerollsPerStage": 1
+      },
+      "contractPower": {
+        "name": "赫菲斯托斯契约",
+        "type": "经济 + 器灵归手回响",
+        "description": "备战阶段购买或合成神器时花费-1金币（最低1金币）；每场对战中，你首次有【器灵】离场返回手牌时，立刻获得1金币并令该神器的【器灵归手技】触发2次。",
+        "notes": [
+          "招牌三连戏法：天级器灵送掉回手→双重归手技（如双次逆流拉2张大怪/双次挂穿透）→强化+1/1立刻装备到下一棒！"
+        ]
+      },
+      "exclusiveArtifact": {
+        "linkedArtifactId": null,
+        "name": "锻造神锤",
+        "fullName": "锻造神锤·专属",
+        "cardType": "神器",
+        "domain": "专属",
+        "grade": "专属",
+        "equip": { "attack": 2, "defense": 2 },
+        "spirit": {
+          "name": "锻造神锤·器灵",
+          "attack": 4,
+          "defense": 4,
+          "returnSkill": "归手技：给你的下一棒角色挂【+2/0接力】，且本战你下1件装备的神器额外+1/1"
+        },
+        "skill": "装备时：若所装备角色为凡人、烈焰或自然属性，额外获得+2/1",
+        "notes": []
+      }
+    }
+  ]
+}
