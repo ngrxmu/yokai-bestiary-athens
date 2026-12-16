@@ -2,7 +2,24 @@
 
 基于 [诸神轮转版规则手册](雅典篇规则手册.md) 和 [v3.1.0 设计数据](design/) 的多人卡牌游戏。游戏由一个 Node.js 进程提供，浏览器无需安装插件。网页、卡图、规则和音效均在本地提供。
 
+## 实机宣传片《最后一张》
+
+冥王倒下，对面的海妖只剩 1 防，身后还有 3 张牌。你只剩最后一次翻牌的机会。手里的金币，现在要花吗？
+
+https://github.com/user-attachments/assets/5e05b5cd-4e0d-4cee-92eb-bc673246a760
+
+**3 分 36 秒** · 普通话配音 · 中文字幕　[下载 720p 完整版](https://github.com/ngrxmu/yokai-bestiary-athens/raw/refs/heads/main/trailer/output/video-share.mp4) · [独立字幕](trailer/output/video.zh-CN.srt) · [实机记录与制作工程](trailer/)
+
+- **00:51**　从六人联赛的商店里挑牌，让凡人珀尔修斯与雷霆天马共席。
+- **01:21**　同样从潜航起手，选海妖打双连击，还是让凡人水手捞回克拉肯？
+- **02:48**　第 22 回合，翻开最后一张牌。
+
+<details>
+<summary>查看游戏主菜单</summary>
+
 ![主菜单](docs/menu.jpg)
+
+</details>
 
 ## 开始游玩
 
