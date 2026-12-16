@@ -10,14 +10,17 @@ import av
 import imageio_ffmpeg
 from PIL import Image
 
-from timeline import DURATION, FPS, FRAMES
+from timeline import DURATION, FPS
 
 root = Path("output")
 ff = os.environ.get("FF") or imageio_ffmpeg.get_ffmpeg_exe()
 
 
 def checkvideo(filename, dims):
-    path = root / filename
+    inline = filename == "athens-trailer.mp4"
+    path = (Path("work") if inline else root) / filename
+    rate = 15 if inline else FPS
+    frames = DURATION * rate
     with av.open(path) as f:
         v = f.streams.video[0]
         a = f.streams.audio[0]
@@ -32,7 +35,9 @@ def checkvideo(filename, dims):
         assert int(expected[-1][1]) == DURATION * 1000
         if filename == "video-share.mp4":
             assert path.stat().st_size < 50 * 1024 * 1024
-        assert v.frames == FRAMES and v.average_rate == FPS and dur == DURATION
+        if inline:
+            assert path.stat().st_size < 10_000_000
+        assert v.frames == frames and v.average_rate == rate and dur == DURATION
         assert abs(float(a.duration * a.time_base) - DURATION) < 0.05
         assert v.codec_context.name == "h264" and v.cctx.pix_fmt == "yuv420p"
         assert (
@@ -63,7 +68,7 @@ def checkvideo(filename, dims):
         check=True,
     )
     Path("work/" + filename + ".qa").write_text(out.stderr)
-    assert f"frame={FRAMES}" in out.stdout and "progress=end" in out.stdout
+    assert f"frame={frames}" in out.stdout and "progress=end" in out.stdout
     summary = out.stderr.split("Summary:")[-1]
     loud = float(re.findall(r"I:\s*(-?[\d.]+) LUFS", summary)[-1])
     peak = float(re.findall(r"Peak:\s*(-?[\d.]+) dBFS", summary)[-1])
@@ -75,11 +80,17 @@ def checkvideo(filename, dims):
         chapters=len(chapters),
         dimensions=dims,
         duration=dur,
-        frame_rate=FPS,
+        frame_rate=rate,
         lufs=loud,
         true_peak=peak,
         flags=black,
     )
+
+
+def timestamp(seconds):
+    minutes, remainder = divmod(round(seconds * 1000), 60000)
+    second, millisecond = divmod(remainder, 1000)
+    return f"{minutes // 60:02d}:{minutes % 60:02d}:{second:02d},{millisecond:03d}"
 
 
 def sha(p):
@@ -92,11 +103,16 @@ def sha(p):
 
 if __name__ == "__main__":
     result = []
-    for name, d in [("video.mp4", (1920, 1080)), ("video-share.mp4", (1280, 720))]:
+    for name, d in [
+        ("video.mp4", (1920, 1080)),
+        ("video-share.mp4", (1280, 720)),
+        ("athens-trailer.mp4", (704, 396)),
+    ]:
         if len(sys.argv) > 1 and name != sys.argv[1]:
             continue
         result.append(checkvideo(name, d))
         print(result[-1], flush=True)
+    assert result, "Unknown video filename"
     for stem, d in [("16x9", (1920, 1080)), ("4x3", (1600, 1200)), ("xiaohongshu", (1080, 1440))]:
         im = Image.open(root / ("cover-" + stem + ".png"))
         assert im.size == d
@@ -111,6 +127,8 @@ if __name__ == "__main__":
         assert t.splitlines()[-1] == q["text"]
         start, stop = q["sub"]
         assert end <= start < stop <= DURATION
+        assert start == q["cue"]["start"] < q["cue"]["end"] <= stop
+        assert t.splitlines()[1] == " --> ".join(timestamp(x) for x in (start, stop))
         end = stop
     assert (root / "narration.wav").stat().st_size >= 48000 * DURATION * 3
     if len(sys.argv) > 1:
@@ -120,6 +138,7 @@ if __name__ == "__main__":
         for p in root.glob("*")
         if p.is_file() and p.suffix not in [".json", ".DS_Store"] and not p.name.startswith(".")
     ]
+    files.append(Path("work/athens-trailer.mp4"))
     files += (
         list(Path("src").glob("*.*"))
         + [Path("project.json"), Path("work/cues.json")]

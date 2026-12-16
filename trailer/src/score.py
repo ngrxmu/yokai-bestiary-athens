@@ -1,4 +1,4 @@
-"""Original 108-bar score and picture-locked effects. All instruments generated
+"""Original 145-bar score and picture-locked effects. All instruments generated
 locally. Unlike a MIDI export, timbre, velocity and stereo position vary by hit."""
 
 from functools import lru_cache
@@ -429,11 +429,13 @@ def finales():
         [(73, 1.5), (69, 0.5)],
     ]
     anthem(104, [Dm, Bb, C, A], answer, 0.72)
-    anthem(136, [Dm, Bb, C, A], answer, 0.65)
-    anthem(150, [Dm, Bb, C, A], answer, 0.77)
+    anthem(142, [Dm, Bb, C, A], answer, 0.79)
+    anthem(186, [Dm, Bb, C, A], answer, 0.69)
+    anthem(202, [Dm, Bb, Dm, Eb], [*answer[:2], [(77, 1), (74, 1)], [(75, 2)]], 0.66)
+    anthem(224, [Dm, Bb, C, A], answer, 0.77)
     # Zeus's entrance: octave above the opening theme, then a new rising answer.
     fanfare = [*answer[:2], [(77, 1), (76, 0.5), (72, 0.5)], [(74, 2)]]
-    anthem(168, [Dm, Bb, F, C], fanfare, 0.94)
+    anthem(242, [Dm, Bb, F, C], fanfare, 0.94)
     call = [
         [(69, 0.5), (74, 1), (77, 0.5)],
         [(81, 1.5), (77, 0.5)],
@@ -441,16 +443,173 @@ def finales():
         [(79, 1.5), (74, 0.5)],
         [(76, 1), (73, 0.75), (69, 0.25)],
     ]
-    anthem(176, [Dm, Dm, Bb, G, A], call, 0.95)
+    anthem(250, [Dm, Dm, Bb, G, A], call, 0.95)
     # Two beats of near-silence before the decisive attack.
-    cym(191.65, 1.46, 0.19, True)
-    anthem(192, [Dm, Bb, C, A], answer, 1.03)
-    for t in [192, 193.54, 197.26, 201.7, 204.0]:
+    cym(265.65, 1.46, 0.19, True)
+    anthem(266, [Dm, Bb, C, A], answer, 1.03)
+    for t in [266, 267.54, 271.26, 275.7, 278.0]:
         drum(t, 0.68, 68)
         cym(t, 2.4, 0.24)
     for n in [50, 57, 62, 65, 69]:
-        inst(201.64, n, 2.38, 0.188, "brass", U(-0.54, 0.55), 0.62)
-    anthem(204, [Dm, Bb, C, Dm], [*answer[:3], [(74, 2)]], 0.81)
+        inst(275.64, n, 2.38, 0.188, "brass", U(-0.54, 0.55), 0.62)
+    anthem(278, [Dm, Bb, C, Dm], [*answer[:3], [(74, 2)]], 0.81)
+
+
+def rotations():
+    # 51 bars. Hammer on beats 1 & 3, lyre in the grove, warm horns for
+    # the two seats, a sub-pulse and a reversed cymbal between the two choices.
+    forged = [Dm, Bb, C, A, Dm, Eb, A, Dm, Bb, G, A, Dm, Bb, C, A]
+    for i, c in enumerate(forged):
+        at = 120 + 2 * i
+        chord(at, c, 2, 0.81, 0.55)
+        pulse(at, c, 1.0, True)
+        beat(at, 0.77 if i < 11 else 0.91, i > 7)
+        for j in [0, 1, 1.75]:
+            f = hz(c[2] + 12)
+            t = sec(0.83)
+            metal = sn(t * f) + 0.56 * sn(t * f * 2.01) + 0.41 * sn(t * f * 3.28) + 0.19 * sn(t * f * 6.74)
+            metal = norm(
+                (metal * np.exp(-t * 9) + 1.76 * noise(t, 1481, 9680) * np.exp(-t * 65))
+                * env(t, 0.0009, 0.09)
+            )
+            put(at + j, metal, 0.145 if j == 0 else 0.088, 0.44 if j else -0.55, 0.61)
+        if i % 2 == 0:
+            inst(at, c[2], 1.49, 0.175, "brass", 0.34, 0.49)
+    theme(120, 0.8)
+    theme(142, 0.97)
+    # Three woody offbeat plucks echo the three stacked oaks.
+    for i, c in enumerate([F, C, Dm, Bb, G, Bb, C, Dm, G, C, Bb, Dm, C, A]):
+        at = 150 + i * 2
+        chord(at, c, 2, 0.56 if i < 9 else 0.81, 0.45)
+        for j, n in enumerate([2, 4, 5, 4, 2, 3, 4, 5]):
+            inst(at + j / 4, c[n] + 12, 1.35, 0.106, "lyre", 0.61 * sinPan(j), 0.57, j % 2)
+        if i > 2:
+            beat(at, 0.4 if i < 9 else 0.77, i > 10)
+            pulse(at, c, 0.68 if i < 9 else 0.9)
+        if i in [0, 1, 4, 8, 10]:
+            inst(at, c[5] + 12, 2.75, 0.096, "bell", 0.42, 0.7)
+    phrase(150, [69, 72, 69, 65, 67, 0, 64, 60, 62, 65, 69, 74, 70, 69, 65, 62], 0.16)
+    phrase(158, [67, 70, 74, 79, 77, 74, 70, 65, 64, 67, 72, 76, 77, 74, 69, 65], 0.15)
+    for i, at in enumerate([160.99, 162.46, 165.92, 169.62]):
+        for j, n in enumerate([62, 65, 69, 74]):
+            inst(at + j * 0.087, n, 1.11, 0.105, "lyre", -0.51 + j * 0.33, 0.62)
+        swoosh(at, 1.29, 0.31, 1, 1.26)
+    theme(170, 0.83)
+    for i, c in enumerate([Dm, Bb, C, A, Dm, Bb, C, A, Dm]):
+        at = 178 + 2 * i
+        chord(at, c, 2, 0.79, 0.67)
+        beat(at, 0.8, i > 3)
+        pulse(at, c, 1, True)
+        inst(at, c[0], 1.31, 0.22, "brass", -0.36, 0.5)
+        for j in [0, 0.75, 1.5]:
+            inst(at + j, c[3], 0.71, 0.16, "horn", 0.43, 0.51)
+    theme(178, 0.9)
+    theme(186, 0.82)
+    breath(196, 6, 0.16)
+    for i, c in enumerate([Dm, Eb, A, Dm, Bb, Dm, Eb, A, Bb, C, A]):
+        at = 196 + 2 * i
+        chord(at, c, 2, 0.63 if i < 3 else 0.81, 0.81)
+        if i < 3:
+            heart(at, 0.77)
+            inst(at, c[4] + 12, 1.94, 0.128, "bell", -0.45, 0.88)
+        else:
+            pulse(at, c, 1.06, True)
+            beat(at, 0.83, True)
+            inst(at, c[2], 1.92, 0.16, "brass", 0.34, 0.45)
+    # A quick backwards sweep makes the branch point audible.
+    roll(201.9, 1.43, 0.93)
+    cym(207.52, 1.02, 0.39, True)
+    swoosh(207.46, 0.96, 0.54, -1, 0.52)
+    for j, n in enumerate([81, 76, 72, 69, 64, 60]):
+        inst(207.08 + j * 0.083, n, 0.81, 0.142, "lyre", 0.52 - j * 0.16, 0.41)
+    for at in [
+        121,
+        124,
+        126.02,
+        127.3,
+        130.8,
+        132.86,
+        135.07,
+        136.85,
+        138.06,
+        139.6,
+        140.64,
+        141.58,
+        142.9,
+        145.43,
+        146.76,
+        148.67,
+        150,
+        153.12,
+        156.42,
+        159.61,
+        163.79,
+        169.9,
+        172.77,
+        174.96,
+        176.42,
+        178,
+        181.24,
+        185,
+        187.84,
+        189.56,
+        192.58,
+        194.16,
+        196.28,
+        199.08,
+        200.86,
+        201.37,
+        203.86,
+        206.12,
+        208.88,
+        210.24,
+        212.64,
+        213.81,
+        214.99,
+        216.99,
+    ]:
+        hard = at in (
+            126.02,
+            132.86,
+            136.85,
+            142.9,
+            145.43,
+            148.67,
+            174.96,
+            181.24,
+            189.56,
+            192.58,
+            203.86,
+            206.12,
+            216.99,
+        )
+        swoosh(at, 0.82 if hard else 0.54, 0.35 if hard else 0.19)
+        slam(at, 0.84 if hard else 0.32, hard)
+    for at in [
+        123.92,
+        130.65,
+        132.78,
+        135.04,
+        140.61,
+        141.57,
+        146.8,
+        159.59,
+        164.92,
+        172.93,
+        176.43,
+        182.36,
+        184.02,
+        189.6,
+        201.12,
+        203.92,
+        210.21,
+    ]:
+        ring(at, 0.53)
+    for at in [120, 134, 142, 150, 170, 178, 186, 192.54, 196, 202, 210]:
+        cym(at, 1.63, 0.21, True)
+        cym(at, 2.42, 0.25)
+    for at in [131, 142.84, 148.68, 169.8, 177.89, 187.76, 192.54, 203.82, 216.8]:
+        roll(at, 0.68, 0.73)
 
 
 def score():
@@ -535,80 +694,74 @@ def score():
         ],
         0.144,
     )
-    for i, c in enumerate([Dm, Bb, C, A, Dm, Bb, G, A, Dm, Eb, C, A, Dm, Bb, C, A]):
+    for i, c in enumerate([Dm, Bb, C, A]):
         t = 112 + 2 * i
-        chord(t, c, 2, 0.81, 0.82 if i < 5 or i >= 12 else 0.46)
+        chord(t, c, 2, 0.81, 0.82)
         pulse(t, c, 1.11, True)
-        beat(t, 0.89 if i != 11 else 0.3, i > 1)
-        if i % 2 == 0:
-            inst(t, c[0], 1.6, 0.18, "brass", 0.44, 0.64)
+        beat(t, 0.89, i > 1)
     theme(112, 0.87)
-    theme(136, 0.72)
-    for i, n in enumerate([62, 65, 70, 69, 67, 62, 61, 64, 62, 65, 67, 70, 67, 64, 61, 57]):
-        inst(120 + i, n, 1.21, 0.115, "horn", 0.47, 0.51)
-    chord(144, Dm, 3.48, 0.58, 0.56)
-    chord(147.5, Eb, 2.39, 0.49, 0.72)
-    breath(144, 6.2, 0.153)
-    for t in [144.5, 146, 147.46, 148.65, 149.52]:
+    rotations()
+    chord(218, Dm, 3.48, 0.58, 0.56)
+    chord(221.5, Eb, 2.39, 0.49, 0.72)
+    breath(218, 6.2, 0.153)
+    for t in [218.5, 220, 221.46, 222.65, 223.52]:
         heart(t, 0.61)
     for i, c in enumerate([Dm, Bb, C, A, G, Eb]):
-        t = 150 + 2 * i
+        t = 224 + 2 * i
         chord(t, c, 2, 0.75, 0.79)
         pulse(t, c, 1.02, True)
         beat(t, 1, i > 1)
         inst(t, c[0], 1.14, 0.214, "brass", -0.39, 0.6)
-    for t in [161.95, 163.43, 165.2]:
+    for t in [235.95, 237.43, 239.2]:
         heart(t, 0.82)
-    breath(161.5, 5.79, 0.125)
+    breath(235.5, 5.79, 0.125)
     for j in [0, 1, 2]:
-        inst(162 + j, 74 - j * 5, 2.6, 0.077, "bell", 0.39, 0.9)
+        inst(236 + j, 74 - j * 5, 2.6, 0.077, "bell", 0.39, 0.9)
     for i, c in enumerate([Dm, Bb, F, C, Dm, Dm, Bb, G, A]):
-        t = 168 + i * 2
+        t = 242 + i * 2
         chord(t, c, 2, 0.95, 0.94)
         if i < 4 or i >= 5:
             pulse(t, c, 1.02, True)
             beat(t, 0.9, i >= 5)
-    theme(168, 1.03)
-    chord(186, Eb, 3, 0.58, 0.59)
-    for t in [186, 187.55, 188.63, 189.52, 190.29, 190.98]:
+    theme(242, 1.03)
+    chord(260, Eb, 3, 0.58, 0.59)
+    for t in [260, 261.55, 262.63, 263.52, 264.29, 264.98]:
         heart(t, 0.64)
     for i, c in enumerate([Dm, Bb, C, A]):
-        t = 192 + 2 * i
+        t = 266 + 2 * i
         chord(t, c, 2, 0.94, 0.8)
         pulse(t, c, 1.21, True)
         beat(t, 0.91, True)
         inst(t, c[0], 1.7, 0.22, "brass", 0.4, 0.52)
-    chord(200, Dm, 3.62, 0.48, 0.58)
-    ring(201.6, 1.25)
+    chord(274, Dm, 3.62, 0.48, 0.58)
+    ring(275.6, 1.25)
     for i, c in enumerate([Dm, Bb, C, Dm, G, Dm]):
-        t = 204 + i * 2
+        t = 278 + i * 2
         chord(t, c, 2, 0.98, 1.0)
         if i < 4:
             beat(t, 0.86, True)
             pulse(t, c, 1.1)
-    theme(204, 1.16)
+    theme(278, 1.16)
     for n in [50, 57, 62]:
-        inst(212, n, 3.2, 0.166, "horn", U(-0.46, 0.46), 0.77)
-    ring(213, 0.92)
+        inst(286, n, 3.2, 0.166, "horn", U(-0.46, 0.46), 0.77)
+    ring(287, 0.92)
     for s in [
         11.96,
         31.86,
         51.48,
         76.43,
-        124.91,
-        134.89,
-        149.91,
-        160.96,
-        167.65,
-        177.37,
-        191.43,
-        203.82,
-        209.92,
+        223.91,
+        234.96,
+        241.65,
+        251.37,
+        265.43,
+        277.82,
+        283.92,
     ]:
         cym(s, 1.84, 0.28, True)
-    for s in [12, 52, 76.5, 150, 168, 192, 204, 210]:
+    for s in [12, 52, 76.5, 224, 242, 266, 278, 284]:
         cym(s, 3.4, 0.24)
-    for s in [11.52, 31.94, 51.48, 75.96, 125.36, 132.95, 149.99, 161.74, 177.38, 199.75, 209.97]:
+    for s in [11.52, 31.94, 51.48, 75.96, 223.99, 235.74, 251.38, 273.75, 283.97]:
         roll(s, 0.75, 0.86)
 
 
@@ -630,31 +783,23 @@ def effects():
         74,
         76.5,
         117,
-        118.1,
-        121.3,
-        125.4,
-        129.42,
-        133,
-        135.5,
-        139.54,
-        142.17,
-        144.5,
-        150,
-        152.54,
-        155.49,
-        160.97,
-        166.29,
-        168,
-        173,
-        177.5,
-        181.4,
-        186.3,
-        192.23,
-        194.55,
-        197.26,
-        201.7,
-        205.6,
-        210,
+        218.5,
+        224,
+        226.54,
+        229.49,
+        234.97,
+        240.29,
+        242,
+        247,
+        251.5,
+        255.4,
+        260.3,
+        266.23,
+        268.55,
+        271.26,
+        275.7,
+        279.6,
+        284,
     ]:
         big = s in [
             2.19,
@@ -664,22 +809,18 @@ def effects():
             49.23,
             51.5,
             76.5,
-            118.1,
-            129.42,
-            135.5,
-            142.17,
-            150,
-            152.54,
-            155.49,
-            160.97,
-            168,
-            192.23,
-            197.26,
-            205.6,
-            210,
+            224,
+            226.54,
+            229.49,
+            234.97,
+            242,
+            266.23,
+            271.26,
+            279.6,
+            284,
         ]
-        if s in [168, 177.5, 181.4, 186.3]:
-            bolt(s, 1.16 if s == 168 else 0.98)
+        if s in [242, 251.5, 255.4, 260.3]:
+            bolt(s, 1.16 if s == 242 else 0.98)
         else:
             slam(s, 0.94 if big else 0.43, big)
         swoosh(s, 1.08 if big else 0.64, 0.428 if big else 0.246, -1 if int(s) % 2 else 1)
@@ -694,16 +835,13 @@ def effects():
         67.5,
         72.94,
         74,
-        119.74,
-        126.68,
-        138,
-        152.49,
-        166.35,
-        168.1,
-        177.51,
-        192.38,
-        205.62,
-        210,
+        226.49,
+        240.35,
+        242.1,
+        251.51,
+        266.38,
+        279.62,
+        284,
     ]:
         ring(s, 0.69)
     for s in [
@@ -724,27 +862,22 @@ def effects():
         71.94,
         72.83,
         73.77,
-        121.32,
-        126.06,
-        133.25,
-        133.6,
-        139.45,
-        150.82,
-        153.8,
-        158.56,
-        166.27,
-        180.04,
-        183.24,
-        194.53,
-        206.1,
-        206.32,
+        224.82,
+        227.8,
+        232.56,
+        240.27,
+        254.04,
+        257.24,
+        268.53,
+        280.1,
+        280.32,
     ]:
         swoosh(s, 0.37, 0.22, pitch=1.26)
         inst(s, 81, 1.12, 0.063, "lyre", 0.42, 0.71)
-    for s in [26.2, 27.04, 67.44, 68.98, 70.4, 71.93, 72.82, 73.74, 138.01, 177.41]:
+    for s in [26.2, 27.04, 67.44, 68.98, 70.4, 71.93, 72.82, 73.74, 251.41]:
         for n in range(4):
             crack(s + 0.029 * n, 0.12, 0.13)
-    for s in [12, 51.5, 133, 144.5, 168, 177.5, 192, 210]:
+    for s in [12, 51.5, 187.8, 218.5, 242, 251.5, 266, 284]:
         swoosh(s, 2.72, 0.367, pitch=0.65)
 
 

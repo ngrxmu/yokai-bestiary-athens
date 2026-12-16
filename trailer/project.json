@@ -1,14 +1,14 @@
 {
-  "version": 2,
+  "version": 3,
   "topic": "妖怪图鉴·雅典篇，诸神轮转版实机宣传片",
   "audience": "喜欢希腊神话、策略卡牌与好友对战的观众",
   "title": "只剩 1 张牌，怎么打穿对面 4 张？《妖怪图鉴·雅典篇》实机宣传片",
   "alternative_titles": [
     "3 枚金币，3 道天雷。《妖怪图鉴·雅典篇》的第 22 回合",
-    "巨兽沉到了牌底，救场的却是个凡人｜《妖怪图鉴·雅典篇》"
+    "一把雷刃能上场几次？《妖怪图鉴·雅典篇》五区连招实录"
   ],
-  "target_minutes": 3.6,
-  "description": "冥王倒下，海妖只剩 1 防。你还可以押上 3 枚金币，牌库只剩最后 1 张。回到第 22 回合之前，先来组一套自己的牌。让雷霆天马和凡人共席，或是派一名水手，去牌底捞回一头巨兽。换上海妖，下一击又会怎样？",
+  "target_minutes": 4.833333333333333,
+  "description": "冥王倒下，海妖只剩 1 防，身后还排着 3 张牌。你只剩最后一次翻牌的机会。先看看手里的牌还能去哪儿。凡人水手能把巨兽从牌底拉上来，独眼巨人能让失灵过的雷刃再战一轮。退场区攒够 9 张冥府牌，你会立刻合体，还是把机会留给判官？最后回到第 22 回合，押上 3 枚金币，翻开底牌。",
   "tags": [
     "妖怪图鉴",
     "雅典篇",
@@ -89,9 +89,15 @@
       "accessed": "2026-12-16 至 2026-12-17"
     },
     {
-      "id": "tide",
-      "title": "潜航与逆流实机牌序",
-      "url": "src/tide.mjs",
+      "id": "examples",
+      "title": "手册五组演示牌序",
+      "url": "src/examples.mjs",
+      "accessed": "2026-12-16 至 2026-12-17"
+    },
+    {
+      "id": "steps",
+      "title": "实机操作与区域变化",
+      "url": "rotations.md",
       "accessed": "2026-12-16 至 2026-12-17"
     },
     {
@@ -170,41 +176,65 @@
         "manual",
         "cards",
         "test",
-        "tide",
+        "examples",
         "play",
-        "log"
+        "log",
+        "steps"
       ],
       "locator": "手册 2.3 ①，角色 5、28、32、33，主局动作 111 至 112",
       "kind": "fact"
     },
     {
-      "id": "hammer",
-      "text": "失灵的神器可借助神匠回炉术铸灵。",
+      "id": "forge",
+      "text": "雷刃两次归手为独眼巨人累计 +6 攻。巨人二次铸灵后，雷刃以 9/6 攻擂。",
       "source_ids": [
+        "manual",
+        "cards",
+        "oracle",
         "play",
-        "oracle"
+        "examples",
+        "steps"
       ],
-      "locator": "日月锻炉，回放 3 的动作 11 至 15",
+      "locator": "手册 2.3 ② 加入神匠回炉术，角色 39、41，神器 105",
       "kind": "fact"
     },
     {
-      "id": "stone",
-      "text": "美杜莎沉默对手，落败者变石像独占一席。",
+      "id": "forest",
+      "text": "林地精灵先救新兵，宁芙后救猎手。三棵树精驻场，猎手与新兵分别以 10/8 和 5/5 登场。",
       "source_ids": [
+        "manual",
+        "cards",
         "play",
-        "cards"
+        "examples",
+        "steps"
       ],
-      "locator": "角色 68，戈耳工石阵回放 3",
+      "locator": "手册 2.3 ③，角色 0、47、48、50、54",
       "kind": "fact"
     },
     {
-      "id": "bone",
-      "text": "退场区凑齐 3 张冥界骸骨兵可合体为 7/3 穿透骨魔。",
+      "id": "swap",
+      "text": "莱昂让雏鹰换出美杜莎。姐姐们留在原席，美杜莎以 7/15 出战，击败的巨龙成为独占一席的石像。",
       "source_ids": [
+        "manual",
+        "cards",
         "play",
-        "cards"
+        "examples",
+        "steps"
       ],
-      "locator": "角色 81，冥界四季回放 7",
+      "locator": "手册 2.3 ④，角色 14、24、60、61、68",
+      "kind": "fact"
+    },
+    {
+      "id": "crypt",
+      "text": "同一局面，先合体可翻出 7/3 的穿透骨魔。跳过合体可翻出 8/7 的米诺斯，选择三张冥府牌回顶。",
+      "source_ids": [
+        "manual",
+        "cards",
+        "play",
+        "examples",
+        "steps"
+      ],
+      "locator": "手册 2.3 ⑤，角色 81、82、87。两次录制开始时均已走完 43 步。",
       "kind": "fact"
     },
     {
@@ -1288,988 +1318,1664 @@
     },
     {
       "i": 41,
-      "at": 116.64,
-      "rate": 2,
-      "pitch": 0,
-      "text": "换一套，日月锻炉！",
-      "spoken": "换一套，日月锻炉！",
-      "file": "work/voice/cc5c67be52d380.mp3",
+      "at": 117.1,
+      "rate": 0,
+      "pitch": -3,
+      "text": "还记得那把星穹雷刃吗？",
+      "spoken": "还记得那把星穹雷刃吗？",
+      "file": "work/voice/871a7908b71e79.mp3",
       "cue": {
-        "start": 116.64,
-        "end": 118.7121
+        "start": 117.1,
+        "end": 119.4056
       },
       "sub": [
-        116.64,
-        118.8671
+        117.1,
+        119.5606
       ],
       "id": "voice-41",
-      "chapter": "日月锻炉",
-      "spoken_text": "换一套，日月锻炉！",
-      "visual_note": "锻造神锤失灵，神匠回炉术铸灵置顶，接着以 8/8 翻出。",
+      "chapter": "同一把雷刃，两种打法",
+      "spoken_text": "还记得那把星穹雷刃吗？",
+      "visual_note": "从贪金狮鹫的装备切到烈焰。太阳信徒召回牌顶雷刃，当场装上，从 2/2 变为 7/2。",
       "visual": "output/video.mp4",
-      "visual_start": 116.64,
+      "visual_start": 117.1,
       "claim_ids": [
-        "hammer"
+        "forge"
       ]
     },
     {
       "i": 42,
-      "at": 119.02,
+      "at": 119.84,
       "rate": 3,
       "pitch": 1,
-      "text": "失灵的神锤，重新铸成器灵。",
-      "spoken": "失灵的神锤，重新铸成器灵。",
-      "file": "work/voice/8c24250a8b739f.mp3",
+      "text": "这次，把它交给烈焰。",
+      "spoken": "这次，把它交给烈焰。",
+      "file": "work/voice/cfccdf2f5d3d20.mp3",
       "cue": {
-        "start": 119.02,
-        "end": 121.7544
+        "start": 119.84,
+        "end": 121.6882
       },
       "sub": [
-        119.02,
-        121.9094
+        119.84,
+        121.8432
       ],
       "id": "voice-42",
-      "chapter": "日月锻炉",
-      "spoken_text": "失灵的神锤，重新铸成器灵。",
-      "visual_note": "锻造神锤失灵，神匠回炉术铸灵置顶，接着以 8/8 翻出。",
+      "chapter": "同一把雷刃，两种打法",
+      "spoken_text": "这次，把它交给烈焰。",
+      "visual_note": "从贪金狮鹫的装备切到烈焰。太阳信徒召回牌顶雷刃，当场装上，从 2/2 变为 7/2。",
       "visual": "output/video.mp4",
-      "visual_start": 119.02,
+      "visual_start": 119.84,
       "claim_ids": [
-        "hammer"
+        "forge"
       ]
     },
     {
       "i": 43,
-      "at": 122.1,
-      "rate": 1,
-      "pitch": 3,
-      "text": "现在，它能亲自上场！",
-      "spoken": "现在，它能亲自上场！",
-      "file": "work/voice/f844726be705d6.mp3",
+      "at": 122.24,
+      "rate": 5,
+      "pitch": 1,
+      "text": "太阳信徒从牌顶召回雷刃，当场装备。",
+      "spoken": "太阳信徒从牌顶召回雷刃，当场装备。",
+      "file": "work/voice/f0f47375d1cf63.mp3",
       "cue": {
-        "start": 122.1,
-        "end": 124.3054
+        "start": 122.24,
+        "end": 125.571
       },
       "sub": [
-        122.1,
-        124.4604
+        122.24,
+        125.726
       ],
       "id": "voice-43",
-      "chapter": "日月锻炉",
-      "spoken_text": "现在，它能亲自上场！",
-      "visual_note": "锻造神锤失灵，神匠回炉术铸灵置顶，接着以 8/8 翻出。",
+      "chapter": "同一把雷刃，两种打法",
+      "spoken_text": "太阳信徒从牌顶召回雷刃，当场装备。",
+      "visual_note": "从贪金狮鹫的装备切到烈焰。太阳信徒召回牌顶雷刃，当场装上，从 2/2 变为 7/2。",
       "visual": "output/video.mp4",
-      "visual_start": 122.1,
+      "visual_start": 122.24,
       "claim_ids": [
-        "hammer"
+        "forge"
       ]
     },
     {
       "i": 44,
-      "at": 125.57,
-      "rate": 1,
-      "pitch": -4,
-      "text": "或者，放出美杜莎。",
-      "spoken": "或者，放出美杜莎。",
-      "file": "work/voice/70a0699a380631.mp3",
+      "at": 125.94,
+      "rate": 0,
+      "pitch": -2,
+      "text": "信徒战败，雷刃失灵。",
+      "spoken": "信徒战败，雷刃失灵。",
+      "file": "work/voice/a0054a4327ce74.mp3",
       "cue": {
-        "start": 125.57,
-        "end": 127.3106
+        "start": 125.94,
+        "end": 128.2804
       },
       "sub": [
-        125.57,
-        127.4656
+        125.94,
+        128.4354
       ],
       "id": "voice-44",
-      "chapter": "戈耳工石阵",
-      "spoken_text": "或者，放出美杜莎。",
-      "visual_note": "美杜莎让巨龙沉默，击破后对方结界出现独占新席。",
+      "chapter": "神器失灵",
+      "spoken_text": "信徒战败，雷刃失灵。",
+      "visual_note": "信徒落败。镜头推进神器面板，锻造匠用神匠回炉术把失灵的雷刃铸成器灵送回牌顶。锻打声落在回炉点。",
       "visual": "output/video.mp4",
-      "visual_start": 125.57,
+      "visual_start": 125.94,
       "claim_ids": [
-        "stone"
+        "forge"
       ]
     },
     {
       "i": 45,
-      "at": 128.08,
-      "rate": 3,
-      "pitch": 0,
-      "text": "一眼沉默。",
-      "spoken": "一眼沉默。",
-      "file": "work/voice/aad0afd59d6f0c.mp3",
+      "at": 128.87,
+      "rate": 4,
+      "pitch": 3,
+      "text": "正好，轮到锻造匠了。",
+      "spoken": "正好，轮到锻造匠了。",
+      "file": "work/voice/76ca5cce80b902.mp3",
       "cue": {
-        "start": 128.08,
-        "end": 129.0854
+        "start": 128.87,
+        "end": 130.9516
       },
       "sub": [
-        128.08,
-        129.2404
+        128.87,
+        131.1066
       ],
       "id": "voice-45",
-      "chapter": "戈耳工石阵",
-      "spoken_text": "一眼沉默。",
-      "visual_note": "美杜莎让巨龙沉默，击破后对方结界出现独占新席。",
+      "chapter": "神器失灵",
+      "spoken_text": "正好，轮到锻造匠了。",
+      "visual_note": "信徒落败。镜头推进神器面板，锻造匠用神匠回炉术把失灵的雷刃铸成器灵送回牌顶。锻打声落在回炉点。",
       "visual": "output/video.mp4",
-      "visual_start": 128.08,
+      "visual_start": 128.87,
       "claim_ids": [
-        "stone"
+        "forge"
       ]
     },
     {
       "i": 46,
-      "at": 129.84,
-      "rate": 0,
-      "pitch": 3,
-      "text": "把败将，化成石像！",
-      "spoken": "把败将，化成石像！",
-      "file": "work/voice/229c18b548e95b.mp3",
+      "at": 131.39,
+      "rate": 5,
+      "pitch": 5,
+      "text": "回炉铸灵，送回牌顶！",
+      "spoken": "回炉铸灵，送回牌顶！",
+      "file": "work/voice/27e2ebc5815e7c.mp3",
       "cue": {
-        "start": 129.84,
-        "end": 131.7525
+        "start": 131.39,
+        "end": 133.5477
       },
       "sub": [
-        129.84,
-        131.9075
+        131.39,
+        133.7027
       ],
       "id": "voice-46",
-      "chapter": "戈耳工石阵",
-      "spoken_text": "把败将，化成石像！",
-      "visual_note": "美杜莎让巨龙沉默，击破后对方结界出现独占新席。",
+      "chapter": "神器失灵",
+      "spoken_text": "回炉铸灵，送回牌顶！",
+      "visual_note": "信徒落败。镜头推进神器面板，锻造匠用神匠回炉术把失灵的雷刃铸成器灵送回牌顶。锻打声落在回炉点。",
       "visual": "output/video.mp4",
-      "visual_start": 129.84,
+      "visual_start": 131.39,
       "claim_ids": [
-        "stone"
+        "forge"
       ]
     },
     {
       "i": 47,
-      "at": 133.15,
-      "rate": -2,
-      "pitch": -5,
-      "text": "至于这3个骸骨兵……",
-      "spoken": "至于这三个骸骨兵。",
-      "file": "work/voice/8c47a13951a9e4.mp3",
+      "at": 133.84,
+      "rate": 5,
+      "pitch": 5,
+      "text": "现在，雷刃自己上场！",
+      "spoken": "现在，雷刃自己上场！",
+      "file": "work/voice/5e9529a956af2b.mp3",
       "cue": {
-        "start": 133.15,
-        "end": 134.7955
+        "start": 133.84,
+        "end": 135.8758
       },
       "sub": [
-        133.15,
-        134.9505
+        133.84,
+        136.0308
       ],
       "id": "voice-47",
-      "chapter": "冥界四季",
-      "spoken_text": "至于这三个骸骨兵。",
-      "visual_note": "3 张骸骨兵聚拢，点选合体。7/3 的穿透骨魔攻擂。",
+      "chapter": "两次归手",
+      "spoken_text": "现在，雷刃自己上场！",
+      "visual_note": "雷刃以 7/4 独立攻擂，落败后回到手牌。并排展示两次归手留下的 +3 攻，下一张角色独眼巨人以 10/5 登场。",
       "visual": "output/video.mp4",
-      "visual_start": 133.15,
+      "visual_start": 133.84,
       "claim_ids": [
-        "bone"
+        "forge"
       ]
     },
     {
       "i": 48,
-      "at": 135.64,
-      "rate": -3,
-      "pitch": -4,
-      "text": "你真以为，他们已经死了？",
-      "spoken": "你真以为，他们已经死了？",
-      "file": "work/voice/ba78a320029a80.mp3",
+      "at": 136.49,
+      "rate": 3,
+      "pitch": -1,
+      "text": "打输了？它又回到你手里。",
+      "spoken": "打输了？它又回到你手里。",
+      "file": "work/voice/0d62a156120aba.mp3",
       "cue": {
-        "start": 135.64,
-        "end": 138.1146
+        "start": 136.49,
+        "end": 139.0055
       },
       "sub": [
-        135.64,
-        138.2696
+        136.49,
+        139.1605
       ],
       "id": "voice-48",
-      "chapter": "冥界四季",
-      "spoken_text": "你真以为，他们已经死了？",
-      "visual_note": "3 张骸骨兵聚拢，点选合体。7/3 的穿透骨魔攻擂。",
+      "chapter": "两次归手",
+      "spoken_text": "打输了？它又回到你手里。",
+      "visual_note": "雷刃以 7/4 独立攻擂，落败后回到手牌。并排展示两次归手留下的 +3 攻，下一张角色独眼巨人以 10/5 登场。",
       "visual": "output/video.mp4",
-      "visual_start": 135.64,
+      "visual_start": 136.49,
       "claim_ids": [
-        "bone"
+        "forge"
       ]
     },
     {
       "i": 49,
-      "at": 138.43,
-      "rate": 6,
-      "pitch": 6,
-      "text": "合体，骨魔！",
-      "spoken": "合体，骨魔！",
-      "file": "work/voice/dc8be433940168.mp3",
+      "at": 139.75,
+      "rate": 4,
+      "pitch": 2,
+      "text": "两次归手，给下一棒加了6攻。",
+      "spoken": "两次归手，给下一棒加了六攻。",
+      "file": "work/voice/c3155fec2e3839.mp3",
       "cue": {
-        "start": 138.43,
-        "end": 139.8208
+        "start": 139.75,
+        "end": 142.2842
       },
       "sub": [
-        138.43,
-        139.9758
+        139.75,
+        142.4392
       ],
       "id": "voice-49",
-      "chapter": "冥界四季",
-      "spoken_text": "合体，骨魔！",
-      "visual_note": "3 张骸骨兵聚拢，点选合体。7/3 的穿透骨魔攻擂。",
+      "chapter": "两次归手",
+      "spoken_text": "两次归手，给下一棒加了六攻。",
+      "visual_note": "雷刃以 7/4 独立攻擂，落败后回到手牌。并排展示两次归手留下的 +3 攻，下一张角色独眼巨人以 10/5 登场。",
       "visual": "output/video.mp4",
-      "visual_start": 138.43,
+      "visual_start": 139.75,
       "claim_ids": [
-        "bone"
+        "forge"
       ]
     },
     {
       "i": 50,
-      "at": 140.65,
-      "rate": 6,
-      "pitch": 7,
-      "text": "7点攻击，带穿透！",
-      "spoken": "七点攻击，带穿透！",
-      "file": "work/voice/099fe83597c3f5.mp3",
+      "at": 142.94,
+      "rate": 8,
+      "pitch": 6,
+      "text": "独眼巨人，10攻！",
+      "spoken": "独眼巨人，十攻！",
+      "file": "work/voice/f8dce5bd15a49d.mp3",
       "cue": {
-        "start": 140.65,
-        "end": 142.534
+        "start": 142.94,
+        "end": 144.5307
       },
       "sub": [
-        140.65,
-        142.689
+        142.94,
+        144.6857
       ],
       "id": "voice-50",
-      "chapter": "冥界四季",
-      "spoken_text": "七点攻击，带穿透！",
-      "visual_note": "3 张骸骨兵聚拢，点选合体。7/3 的穿透骨魔攻擂。",
+      "chapter": "两次归手",
+      "spoken_text": "独眼巨人，十攻！",
+      "visual_note": "雷刃以 7/4 独立攻擂，落败后回到手牌。并排展示两次归手留下的 +3 攻，下一张角色独眼巨人以 10/5 登场。",
       "visual": "output/video.mp4",
-      "visual_start": 140.65,
+      "visual_start": 142.94,
       "claim_ids": [
-        "bone"
+        "forge"
       ]
     },
     {
       "i": 51,
-      "at": 144.68,
+      "at": 144.88,
+      "rate": 7,
+      "pitch": 5,
+      "text": "他还把雷刃又铸了一遍！",
+      "spoken": "他还把雷刃又铸了一遍！",
+      "file": "work/voice/f488c3210be2ca.mp3",
+      "cue": {
+        "start": 144.88,
+        "end": 146.8102
+      },
+      "sub": [
+        144.88,
+        146.9652
+      ],
+      "id": "voice-51",
+      "chapter": "二次铸灵",
+      "spoken_text": "他还把雷刃又铸了一遍！",
+      "visual_note": "巨人把手里的雷刃铸成 9/6 的器灵，攻擂后对面还剩 3 防。雷刃再战，击破守擂者。",
+      "visual": "output/video.mp4",
+      "visual_start": 144.88,
+      "claim_ids": [
+        "forge"
+      ]
+    },
+    {
+      "i": 52,
+      "at": 147.47,
+      "rate": 9,
+      "pitch": 7,
+      "text": "9攻的雷刃，破阵！",
+      "spoken": "九攻的雷刃，破阵！",
+      "file": "work/voice/3e11b4a9099013.mp3",
+      "cue": {
+        "start": 147.47,
+        "end": 149.228
+      },
+      "sub": [
+        147.47,
+        149.383
+      ],
+      "id": "voice-52",
+      "chapter": "二次铸灵",
+      "spoken_text": "九攻的雷刃，破阵！",
+      "visual_note": "巨人把手里的雷刃铸成 9/6 的器灵，攻擂后对面还剩 3 防。雷刃再战，击破守擂者。",
+      "visual": "output/video.mp4",
+      "visual_start": 147.47,
+      "claim_ids": [
+        "forge"
+      ]
+    },
+    {
+      "i": 53,
+      "at": 150.21,
+      "rate": -2,
+      "pitch": -3,
+      "text": "猎手和新兵，都进了退场区。",
+      "spoken": "猎手和新兵，都进了退场区。",
+      "file": "work/voice/cc1bf990f9577d.mp3",
+      "cue": {
+        "start": 150.21,
+        "end": 152.8498
+      },
+      "sub": [
+        150.21,
+        153.0048
+      ],
+      "id": "voice-53",
+      "chapter": "两张都要",
+      "spoken_text": "猎手和新兵，都进了退场区。",
+      "visual_note": "展示退场区的新兵和猎手。结界里有三棵同席的树精和林地精灵。花神宁芙选林地精灵离开结界。",
+      "visual": "output/video.mp4",
+      "visual_start": 150.21,
+      "claim_ids": [
+        "forest"
+      ]
+    },
+    {
+      "i": 54,
+      "at": 153.31,
+      "rate": 0,
+      "pitch": -1,
+      "text": "要救谁？",
+      "spoken": "要救谁？",
+      "file": "work/voice/f2466d9ce59c34.mp3",
+      "cue": {
+        "start": 153.31,
+        "end": 154.0847
+      },
+      "sub": [
+        153.31,
+        154.2397
+      ],
+      "id": "voice-54",
+      "chapter": "两张都要",
+      "spoken_text": "要救谁？",
+      "visual_note": "展示退场区的新兵和猎手。结界里有三棵同席的树精和林地精灵。花神宁芙选林地精灵离开结界。",
+      "visual": "output/video.mp4",
+      "visual_start": 153.31,
+      "claim_ids": [
+        "forest"
+      ]
+    },
+    {
+      "i": 55,
+      "at": 154.76,
+      "rate": 2,
+      "pitch": 2,
+      "text": "我两个都要。",
+      "spoken": "我两个都要。",
+      "file": "work/voice/ef375a3418a250.mp3",
+      "cue": {
+        "start": 154.76,
+        "end": 155.7802
+      },
+      "sub": [
+        154.76,
+        155.9352
+      ],
+      "id": "voice-55",
+      "chapter": "两张都要",
+      "spoken_text": "我两个都要。",
+      "visual_note": "展示退场区的新兵和猎手。结界里有三棵同席的树精和林地精灵。花神宁芙选林地精灵离开结界。",
+      "visual": "output/video.mp4",
+      "visual_start": 154.76,
+      "claim_ids": [
+        "forest"
+      ]
+    },
+    {
+      "i": 56,
+      "at": 156.47,
+      "rate": 2,
+      "pitch": 0,
+      "text": "花神宁芙，把林地精灵送进退场区。",
+      "spoken": "花神宁芙，把林地精灵送进退场区。",
+      "file": "work/voice/9729dfe5e363d8.mp3",
+      "cue": {
+        "start": 156.47,
+        "end": 160.0323
+      },
+      "sub": [
+        156.47,
+        160.1873
+      ],
+      "id": "voice-56",
+      "chapter": "两张都要",
+      "spoken_text": "花神宁芙，把林地精灵送进退场区。",
+      "visual_note": "展示退场区的新兵和猎手。结界里有三棵同席的树精和林地精灵。花神宁芙选林地精灵离开结界。",
+      "visual": "output/video.mp4",
+      "visual_start": 156.47,
+      "claim_ids": [
+        "forest"
+      ]
+    },
+    {
+      "i": 57,
+      "at": 160.34,
+      "rate": 0,
+      "pitch": -1,
+      "text": "精灵入墓，先把新兵送回牌顶。",
+      "spoken": "精灵入墓，先把新兵送回牌顶。",
+      "file": "work/voice/7e9174bbd72206.mp3",
+      "cue": {
+        "start": 160.34,
+        "end": 163.1981
+      },
+      "sub": [
+        160.34,
+        163.3531
+      ],
+      "id": "voice-57",
+      "chapter": "后来居上",
+      "spoken_text": "精灵入墓，先把新兵送回牌顶。",
+      "visual_note": "结界、退场区、牌顶同屏。精灵入墓先让新兵回顶，宁芙再把猎手放在新兵上面。",
+      "visual": "output/video.mp4",
+      "visual_start": 160.34,
+      "claim_ids": [
+        "forest"
+      ]
+    },
+    {
+      "i": 58,
+      "at": 163.91,
+      "rate": 1,
+      "pitch": 2,
+      "text": "宁芙再把猎手放上去。",
+      "spoken": "宁芙再把猎手放上去。",
+      "file": "work/voice/0073c6d75f833e.mp3",
+      "cue": {
+        "start": 163.91,
+        "end": 165.7251
+      },
+      "sub": [
+        163.91,
+        165.8801
+      ],
+      "id": "voice-58",
+      "chapter": "后来居上",
+      "spoken_text": "宁芙再把猎手放上去。",
+      "visual_note": "结界、退场区、牌顶同屏。精灵入墓先让新兵回顶，宁芙再把猎手放在新兵上面。",
+      "visual": "output/video.mp4",
+      "visual_start": 163.91,
+      "claim_ids": [
+        "forest"
+      ]
+    },
+    {
+      "i": 59,
+      "at": 166.5,
+      "rate": 3,
+      "pitch": 1,
+      "text": "后回来的猎手，反而先出场。",
+      "spoken": "后回来的猎手，反而先出场。",
+      "file": "work/voice/221327ed5bc16c.mp3",
+      "cue": {
+        "start": 166.5,
+        "end": 168.8136
+      },
+      "sub": [
+        166.5,
+        168.9686
+      ],
+      "id": "voice-59",
+      "chapter": "后来居上",
+      "spoken_text": "后回来的猎手，反而先出场。",
+      "visual_note": "结界、退场区、牌顶同屏。精灵入墓先让新兵回顶，宁芙再把猎手放在新兵上面。",
+      "visual": "output/video.mp4",
+      "visual_start": 166.5,
+      "claim_ids": [
+        "forest"
+      ]
+    },
+    {
+      "i": 60,
+      "at": 169.52,
+      "rate": 6,
+      "pitch": 3,
+      "text": "结界里，3棵树精还在加攻防。",
+      "spoken": "结界里，三棵树精还在加攻防。",
+      "file": "work/voice/a92d884ced6189.mp3",
+      "cue": {
+        "start": 169.52,
+        "end": 172.3477
+      },
+      "sub": [
+        169.52,
+        172.5027
+      ],
+      "id": "voice-60",
+      "chapter": "驻场的树精",
+      "spoken_text": "结界里，三棵树精还在加攻防。",
+      "visual_note": "三张树精给两张回库的牌各加 3/3。猎手成长到 10/8，先行攻擂。新兵接棒，面板为 5/5。",
+      "visual": "output/video.mp4",
+      "visual_start": 169.52,
+      "claim_ids": [
+        "forest"
+      ]
+    },
+    {
+      "i": 61,
+      "at": 172.66,
+      "rate": 7,
+      "pitch": 5,
+      "text": "猎手再成长，10攻8防！",
+      "spoken": "猎手再成长，十攻八防！",
+      "file": "work/voice/ee4a628300e9f2.mp3",
+      "cue": {
+        "start": 172.66,
+        "end": 175.0365
+      },
+      "sub": [
+        172.66,
+        175.1915
+      ],
+      "id": "voice-61",
+      "chapter": "驻场的树精",
+      "spoken_text": "猎手再成长，十攻八防！",
+      "visual_note": "三张树精给两张回库的牌各加 3/3。猎手成长到 10/8，先行攻擂。新兵接棒，面板为 5/5。",
+      "visual": "output/video.mp4",
+      "visual_start": 172.66,
+      "claim_ids": [
+        "forest"
+      ]
+    },
+    {
+      "i": 62,
+      "at": 175.37,
+      "rate": 7,
+      "pitch": 5,
+      "text": "连新兵都到了5攻5防！",
+      "spoken": "连新兵都到了五攻五防！",
+      "file": "work/voice/17ce68867d8606.mp3",
+      "cue": {
+        "start": 175.37,
+        "end": 177.486
+      },
+      "sub": [
+        175.37,
+        177.641
+      ],
+      "id": "voice-62",
+      "chapter": "驻场的树精",
+      "spoken_text": "连新兵都到了五攻五防！",
+      "visual_note": "三张树精给两张回库的牌各加 3/3。猎手成长到 10/8，先行攻擂。新兵接棒，面板为 5/5。",
+      "visual": "output/video.mp4",
+      "visual_start": 175.37,
+      "claim_ids": [
+        "forest"
+      ]
+    },
+    {
+      "i": 63,
+      "at": 178.22,
+      "rate": 0,
+      "pitch": -2,
+      "text": "6张牌，怎么只占了2席？",
+      "spoken": "六张牌，怎么只占了两席？",
+      "file": "work/voice/e2168551fc5771.mp3",
+      "cue": {
+        "start": 178.22,
+        "end": 180.5245
+      },
+      "sub": [
+        178.22,
+        180.6795
+      ],
+      "id": "voice-63",
+      "chapter": "六张牌，两席",
+      "spoken_text": "六张牌，怎么只占了两席？",
+      "visual_note": "展开己方结界，分开斯巴达军团和戈耳工三姐妹。翻出雷鸟雏鹰，莱昂选择换防。",
+      "visual": "output/video.mp4",
+      "visual_start": 178.22,
+      "claim_ids": [
+        "swap"
+      ]
+    },
+    {
+      "i": 64,
+      "at": 181.34,
+      "rate": 4,
+      "pitch": 1,
+      "text": "斯巴达军团一席，戈耳工三姐妹一席。",
+      "spoken": "斯巴达军团一席，戈耳工三姐妹一席。",
+      "file": "work/voice/7ab3c563a1cec9.mp3",
+      "cue": {
+        "start": 181.34,
+        "end": 184.628
+      },
+      "sub": [
+        181.34,
+        184.783
+      ],
+      "id": "voice-64",
+      "chapter": "六张牌，两席",
+      "spoken_text": "斯巴达军团一席，戈耳工三姐妹一席。",
+      "visual_note": "展开己方结界，分开斯巴达军团和戈耳工三姐妹。翻出雷鸟雏鹰，莱昂选择换防。",
+      "visual": "output/video.mp4",
+      "visual_start": 181.34,
+      "claim_ids": [
+        "swap"
+      ]
+    },
+    {
+      "i": 65,
+      "at": 185.02,
+      "rate": 3,
+      "pitch": 0,
+      "text": "翻出雷鸟，莱昂发动换防。",
+      "spoken": "翻出雷鸟，莱昂发动换防。",
+      "file": "work/voice/272ce30188648b.mp3",
+      "cue": {
+        "start": 185.02,
+        "end": 187.3813
+      },
+      "sub": [
+        185.02,
+        187.5363
+      ],
+      "id": "voice-65",
+      "chapter": "六张牌，两席",
+      "spoken_text": "翻出雷鸟，莱昂发动换防。",
+      "visual_note": "展开己方结界，分开斯巴达军团和戈耳工三姐妹。翻出雷鸟雏鹰，莱昂选择换防。",
+      "visual": "output/video.mp4",
+      "visual_start": 185.02,
+      "claim_ids": [
+        "swap"
+      ]
+    },
+    {
+      "i": 66,
+      "at": 187.68,
+      "rate": 5,
+      "pitch": 4,
+      "text": "雷鸟进结界，换美杜莎上！",
+      "spoken": "雷鸟进结界，换美杜莎上！",
+      "file": "work/voice/f597472d810be7.mp3",
+      "cue": {
+        "start": 187.68,
+        "end": 190.2259
+      },
+      "sub": [
+        187.68,
+        190.3809
+      ],
+      "id": "voice-66",
+      "chapter": "美杜莎出阵",
+      "spoken_text": "雷鸟进结界，换美杜莎上！",
+      "visual_note": "雏鹰另占一席，美杜莎登场，两位姐姐留在原席。7/15 击破 7 防巨龙，在对方结界中确认石像。",
+      "visual": "output/video.mp4",
+      "visual_start": 187.68,
+      "claim_ids": [
+        "swap"
+      ]
+    },
+    {
+      "i": 67,
+      "at": 190.49,
+      "rate": 5,
+      "pitch": 4,
+      "text": "两位姐姐留在原席，继续加成。",
+      "spoken": "两位姐姐留在原席，继续加成。",
+      "file": "work/voice/81e673cdae1a11.mp3",
+      "cue": {
+        "start": 190.49,
+        "end": 193.0428
+      },
+      "sub": [
+        190.49,
+        193.1978
+      ],
+      "id": "voice-67",
+      "chapter": "美杜莎出阵",
+      "spoken_text": "两位姐姐留在原席，继续加成。",
+      "visual_note": "雏鹰另占一席，美杜莎登场，两位姐姐留在原席。7/15 击破 7 防巨龙，在对方结界中确认石像。",
+      "visual": "output/video.mp4",
+      "visual_start": 190.49,
+      "claim_ids": [
+        "swap"
+      ]
+    },
+    {
+      "i": 68,
+      "at": 193.48,
+      "rate": 9,
+      "pitch": 7,
+      "text": "7攻，刚好把巨龙变成石像！",
+      "spoken": "七攻，刚好把巨龙变成石像！",
+      "file": "work/voice/abf04f61ceee5e.mp3",
+      "cue": {
+        "start": 193.48,
+        "end": 195.9012
+      },
+      "sub": [
+        193.48,
+        196.0562
+      ],
+      "id": "voice-68",
+      "chapter": "美杜莎出阵",
+      "spoken_text": "七攻，刚好把巨龙变成石像！",
+      "visual_note": "雏鹰另占一席，美杜莎登场，两位姐姐留在原席。7/15 击破 7 防巨龙，在对方结界中确认石像。",
+      "visual": "output/video.mp4",
+      "visual_start": 193.48,
+      "claim_ids": [
+        "swap"
+      ]
+    },
+    {
+      "i": 69,
+      "at": 196.35,
+      "rate": -2,
+      "pitch": -4,
+      "text": "退场区里，9张冥府牌。",
+      "spoken": "退场区里，九张冥府牌。",
+      "file": "work/voice/afc6b1ac03b3e1.mp3",
+      "cue": {
+        "start": 196.35,
+        "end": 198.7211
+      },
+      "sub": [
+        196.35,
+        198.8761
+      ],
+      "id": "voice-69",
+      "chapter": "先合体",
+      "spoken_text": "退场区里，九张冥府牌。",
+      "visual_note": "按退场顺序摊开 9 张冥府牌，回到合体选项。两张骸骨兵移除，第三张化为 7/3 的穿透骨魔，抢在判官之前攻擂。",
+      "visual": "output/video.mp4",
+      "visual_start": 196.35,
+      "claim_ids": [
+        "crypt"
+      ]
+    },
+    {
+      "i": 70,
+      "at": 199.09,
+      "rate": 2,
+      "pitch": -1,
+      "text": "现在合体，还是再忍一手？",
+      "spoken": "现在合体，还是再忍一手？",
+      "file": "work/voice/98d329c387909a.mp3",
+      "cue": {
+        "start": 199.09,
+        "end": 201.5225
+      },
+      "sub": [
+        199.09,
+        201.6775
+      ],
+      "id": "voice-70",
+      "chapter": "先合体",
+      "spoken_text": "现在合体，还是再忍一手？",
+      "visual_note": "按退场顺序摊开 9 张冥府牌，回到合体选项。两张骸骨兵移除，第三张化为 7/3 的穿透骨魔，抢在判官之前攻擂。",
+      "visual": "output/video.mp4",
+      "visual_start": 199.09,
+      "claim_ids": [
+        "crypt"
+      ]
+    },
+    {
+      "i": 71,
+      "at": 202.12,
+      "rate": 5,
+      "pitch": 3,
+      "text": "移除2个骸骨兵，",
+      "spoken": "移除两个骸骨兵，",
+      "file": "work/voice/8c5caa2c28c7e9.mp3",
+      "cue": {
+        "start": 202.12,
+        "end": 203.528
+      },
+      "sub": [
+        202.12,
+        203.683
+      ],
+      "id": "voice-71",
+      "chapter": "先合体",
+      "spoken_text": "移除两个骸骨兵，",
+      "visual_note": "按退场顺序摊开 9 张冥府牌，回到合体选项。两张骸骨兵移除，第三张化为 7/3 的穿透骨魔，抢在判官之前攻擂。",
+      "visual": "output/video.mp4",
+      "visual_start": 202.12,
+      "claim_ids": [
+        "crypt"
+      ]
+    },
+    {
+      "i": 72,
+      "at": 204.02,
+      "rate": 8,
+      "pitch": 7,
+      "text": "第3个化身骨魔，抢先出战！",
+      "spoken": "第三个化身骨魔，抢先出战！",
+      "file": "work/voice/6c6f621ec00651.mp3",
+      "cue": {
+        "start": 204.02,
+        "end": 206.3746
+      },
+      "sub": [
+        204.02,
+        206.5296
+      ],
+      "id": "voice-72",
+      "chapter": "先合体",
+      "spoken_text": "第三个化身骨魔，抢先出战！",
+      "visual_note": "按退场顺序摊开 9 张冥府牌，回到合体选项。两张骸骨兵移除，第三张化为 7/3 的穿透骨魔，抢在判官之前攻擂。",
+      "visual": "output/video.mp4",
+      "visual_start": 204.02,
+      "claim_ids": [
+        "crypt"
+      ]
+    },
+    {
+      "i": 73,
+      "at": 207.13,
+      "rate": -4,
+      "pitch": -4,
+      "text": "退回刚才，选跳过。",
+      "spoken": "退回刚才，选跳过。",
+      "file": "work/voice/d9b528897f4f1e.mp3",
+      "cue": {
+        "start": 207.13,
+        "end": 209.1411
+      },
+      "sub": [
+        207.13,
+        209.2961
+      ],
+      "id": "voice-73",
+      "chapter": "还是先翻判官",
+      "spoken_text": "退回刚才，选跳过。",
+      "visual_note": "画面与声音倒回同一选择。跳过合体保留 9 张，米诺斯以 8/7 登场，选三张冥府牌依次回顶。",
+      "visual": "output/video.mp4",
+      "visual_start": 207.13,
+      "claim_ids": [
+        "crypt"
+      ]
+    },
+    {
+      "i": 74,
+      "at": 209.67,
+      "rate": 2,
+      "pitch": 1,
+      "text": "墓里留够9张，翻开判官！",
+      "spoken": "墓里留够九张，翻开判官！",
+      "file": "work/voice/c7b8dc4aa17cb7.mp3",
+      "cue": {
+        "start": 209.67,
+        "end": 212.0618
+      },
+      "sub": [
+        209.67,
+        212.2168
+      ],
+      "id": "voice-74",
+      "chapter": "还是先翻判官",
+      "spoken_text": "墓里留够九张，翻开判官！",
+      "visual_note": "画面与声音倒回同一选择。跳过合体保留 9 张，米诺斯以 8/7 登场，选三张冥府牌依次回顶。",
+      "visual": "output/video.mp4",
+      "visual_start": 209.67,
+      "claim_ids": [
+        "crypt"
+      ]
+    },
+    {
+      "i": 75,
+      "at": 212.55,
+      "rate": 6,
+      "pitch": 4,
+      "text": "挑3张，排好顺序，送回牌顶。",
+      "spoken": "挑三张，排好顺序，送回牌顶。",
+      "file": "work/voice/0a8543a92d3f62.mp3",
+      "cue": {
+        "start": 212.55,
+        "end": 215.3834
+      },
+      "sub": [
+        212.55,
+        215.5384
+      ],
+      "id": "voice-75",
+      "chapter": "还是先翻判官",
+      "spoken_text": "挑三张，排好顺序，送回牌顶。",
+      "visual_note": "画面与声音倒回同一选择。跳过合体保留 9 张，米诺斯以 8/7 登场，选三张冥府牌依次回顶。",
+      "visual": "output/video.mp4",
+      "visual_start": 212.55,
+      "claim_ids": [
+        "crypt"
+      ]
+    },
+    {
+      "i": 76,
+      "at": 215.68,
+      "rate": 8,
+      "pitch": 7,
+      "text": "8攻穿透，后面还有援军！",
+      "spoken": "八攻穿透，后面还有援军！",
+      "file": "work/voice/82fcd7a4db443a.mp3",
+      "cue": {
+        "start": 215.68,
+        "end": 217.9755
+      },
+      "sub": [
+        215.68,
+        218.1305
+      ],
+      "id": "voice-76",
+      "chapter": "还是先翻判官",
+      "spoken_text": "八攻穿透，后面还有援军！",
+      "visual_note": "画面与声音倒回同一选择。跳过合体保留 9 张，米诺斯以 8/7 登场，选三张冥府牌依次回顶。",
+      "visual": "output/video.mp4",
+      "visual_start": 215.68,
+      "claim_ids": [
+        "crypt"
+      ]
+    },
+    {
+      "i": 77,
+      "at": 218.68,
       "rate": -6,
       "pitch": -5,
       "text": "还记得，那张没翻开的牌吗？",
       "spoken": "还记得，那张没翻开的牌吗？",
       "file": "work/voice/51423df0849edb.mp3",
       "cue": {
-        "start": 144.68,
-        "end": 147.4405
+        "start": 218.68,
+        "end": 221.4405
       },
       "sub": [
-        144.68,
-        147.5955
+        218.68,
+        221.5955
       ],
-      "id": "voice-51",
+      "id": "voice-77",
       "chapter": "重回擂台",
       "spoken_text": "还记得，那张没翻开的牌吗？",
       "visual_note": "左侧 1 张牌背，右侧海妖与 3 张牌背。回主局，拉冬击破波塞冬，斯库拉双连击。",
       "visual": "output/video.mp4",
-      "visual_start": 144.68,
+      "visual_start": 218.68,
       "claim_ids": [
         "duel"
       ]
     },
     {
-      "i": 52,
-      "at": 148.22,
+      "i": 78,
+      "at": 222.22,
       "rate": 0,
       "pitch": -2,
       "text": "回到擂台。",
       "spoken": "回到擂台。",
       "file": "work/voice/dfaee8f4799b2b.mp3",
       "cue": {
-        "start": 148.22,
-        "end": 149.213
+        "start": 222.22,
+        "end": 223.213
       },
       "sub": [
-        148.22,
-        149.368
+        222.22,
+        223.368
       ],
-      "id": "voice-52",
+      "id": "voice-78",
       "chapter": "重回擂台",
       "spoken_text": "回到擂台。",
       "visual_note": "左侧 1 张牌背，右侧海妖与 3 张牌背。回主局，拉冬击破波塞冬，斯库拉双连击。",
       "visual": "output/video.mp4",
-      "visual_start": 148.22,
+      "visual_start": 222.22,
       "claim_ids": [
         "duel"
       ]
     },
     {
-      "i": 53,
-      "at": 150.19,
+      "i": 79,
+      "at": 224.19,
       "rate": 6,
       "pitch": 4,
       "text": "风暴巨龙，击破海神！",
       "spoken": "风暴巨龙，击破海神！",
       "file": "work/voice/7113de3533db02.mp3",
       "cue": {
-        "start": 150.19,
-        "end": 152.3994
+        "start": 224.19,
+        "end": 226.3994
       },
       "sub": [
-        150.19,
-        152.5544
+        224.19,
+        226.5544
       ],
-      "id": "voice-53",
+      "id": "voice-79",
       "chapter": "重回擂台",
       "spoken_text": "风暴巨龙，击破海神！",
       "visual_note": "左侧 1 张牌背，右侧海妖与 3 张牌背。回主局，拉冬击破波塞冬，斯库拉双连击。",
       "visual": "output/video.mp4",
-      "visual_start": 150.19,
+      "visual_start": 224.19,
       "claim_ids": [
         "duel"
       ]
     },
     {
-      "i": 54,
-      "at": 153.25,
+      "i": 80,
+      "at": 227.25,
       "rate": 5,
       "pitch": 2,
       "text": "还记得海妖吗？",
       "spoken": "还记得海妖吗？",
       "file": "work/voice/8b63e38dcf84de.mp3",
       "cue": {
-        "start": 153.25,
-        "end": 154.4435
+        "start": 227.25,
+        "end": 228.4435
       },
       "sub": [
-        153.25,
-        154.5985
+        227.25,
+        228.5985
       ],
-      "id": "voice-54",
+      "id": "voice-80",
       "chapter": "重回擂台",
       "spoken_text": "还记得海妖吗？",
       "visual_note": "左侧 1 张牌背，右侧海妖与 3 张牌背。回主局，拉冬击破波塞冬，斯库拉双连击。",
       "visual": "output/video.mp4",
-      "visual_start": 153.25,
+      "visual_start": 227.25,
       "claim_ids": [
         "duel"
       ]
     },
     {
-      "i": 55,
-      "at": 154.77,
+      "i": 81,
+      "at": 228.77,
       "rate": 12,
       "pitch": 9,
       "text": "双连击！反杀巨龙！",
       "spoken": "双连击！反杀巨龙！",
       "file": "work/voice/2c917051a60dd7.mp3",
       "cue": {
-        "start": 154.77,
-        "end": 156.9007
+        "start": 228.77,
+        "end": 230.9007
       },
       "sub": [
-        154.77,
-        157.0557
+        228.77,
+        231.0557
       ],
-      "id": "voice-55",
+      "id": "voice-81",
       "chapter": "重回擂台",
       "spoken_text": "双连击！反杀巨龙！",
       "visual_note": "左侧 1 张牌背，右侧海妖与 3 张牌背。回主局，拉冬击破波塞冬，斯库拉双连击。",
       "visual": "output/video.mp4",
-      "visual_start": 154.77,
+      "visual_start": 228.77,
       "claim_ids": [
         "duel"
       ]
     },
     {
-      "i": 56,
-      "at": 157.19,
+      "i": 82,
+      "at": 231.19,
       "rate": 2,
       "pitch": -5,
       "text": "只剩冥王，和最后一张牌。",
       "spoken": "只剩冥王，和最后一张牌。",
       "file": "work/voice/e8a723bce817a4.mp3",
       "cue": {
-        "start": 157.19,
-        "end": 159.6645
+        "start": 231.19,
+        "end": 233.6645
       },
       "sub": [
-        157.19,
-        159.8195
+        231.19,
+        233.8195
       ],
-      "id": "voice-56",
+      "id": "voice-82",
       "chapter": "只差 1 点",
       "spoken_text": "只剩冥王，和最后一张牌。",
       "visual_note": "第 21 回合接回片头。配乐抽空，留心跳。第 22 回合翻出宙斯。",
       "visual": "output/video.mp4",
-      "visual_start": 157.19,
+      "visual_start": 231.19,
       "claim_ids": [
         "duel"
       ]
     },
     {
-      "i": 57,
-      "at": 160.01,
+      "i": 83,
+      "at": 234.01,
       "rate": 6,
       "pitch": 3,
       "text": "冥王出手，7点！",
       "spoken": "冥王出手，七点！",
       "file": "work/voice/32b52233808185.mp3",
       "cue": {
-        "start": 160.01,
-        "end": 161.6204
+        "start": 234.01,
+        "end": 235.6204
       },
       "sub": [
-        160.01,
-        161.7754
+        234.01,
+        235.7754
       ],
-      "id": "voice-57",
+      "id": "voice-83",
       "chapter": "只差 1 点",
       "spoken_text": "冥王出手，七点！",
       "visual_note": "第 21 回合接回片头。配乐抽空，留心跳。第 22 回合翻出宙斯。",
       "visual": "output/video.mp4",
-      "visual_start": 160.01,
+      "visual_start": 234.01,
       "claim_ids": [
         "duel"
       ]
     },
     {
-      "i": 58,
-      "at": 162.23,
+      "i": 84,
+      "at": 236.23,
       "rate": -12,
       "pitch": -6,
       "text": "就差1点。",
       "spoken": "就差一点。",
       "file": "work/voice/2a386c7cf84a05.mp3",
       "cue": {
-        "start": 162.23,
-        "end": 163.2358
+        "start": 236.23,
+        "end": 237.2358
       },
       "sub": [
-        162.23,
-        163.3908
+        236.23,
+        237.3908
       ],
-      "id": "voice-58",
+      "id": "voice-84",
       "chapter": "只差 1 点",
       "spoken_text": "就差一点。",
       "visual_note": "第 21 回合接回片头。配乐抽空，留心跳。第 22 回合翻出宙斯。",
       "visual": "output/video.mp4",
-      "visual_start": 162.23,
+      "visual_start": 236.23,
       "claim_ids": [
         "duel"
       ]
     },
     {
-      "i": 59,
-      "at": 164.26,
+      "i": 85,
+      "at": 238.26,
       "rate": -13,
       "pitch": -7,
       "text": "翻开它。",
       "spoken": "翻开它。",
       "file": "work/voice/046473281b7f4d.mp3",
       "cue": {
-        "start": 164.26,
-        "end": 165.1888
+        "start": 238.26,
+        "end": 239.1888
       },
       "sub": [
-        164.26,
-        165.3438
+        238.26,
+        239.3438
       ],
-      "id": "voice-59",
+      "id": "voice-85",
       "chapter": "只差 1 点",
       "spoken_text": "翻开它。",
       "visual_note": "第 21 回合接回片头。配乐抽空，留心跳。第 22 回合翻出宙斯。",
       "visual": "output/video.mp4",
-      "visual_start": 164.26,
+      "visual_start": 238.26,
       "claim_ids": [
         "duel"
       ]
     },
     {
-      "i": 60,
-      "at": 167.38,
+      "i": 86,
+      "at": 241.38,
       "rate": -10,
       "pitch": -1,
       "text": "天穹之王！",
       "spoken": "天穹之王！",
       "file": "work/voice/5e58b24b204aef.mp3",
       "cue": {
-        "start": 167.38,
-        "end": 168.6389
+        "start": 241.38,
+        "end": 242.6389
       },
       "sub": [
-        167.38,
-        168.7939
+        241.38,
+        242.7939
       ],
-      "id": "voice-60",
+      "id": "voice-86",
       "chapter": "只差 1 点",
       "spoken_text": "天穹之王！",
       "visual_note": "第 21 回合接回片头。配乐抽空，留心跳。第 22 回合翻出宙斯。",
       "visual": "output/video.mp4",
-      "visual_start": 167.38,
+      "visual_start": 241.38,
       "claim_ids": [
         "duel"
       ]
     },
     {
-      "i": 61,
-      "at": 169.54,
+      "i": 87,
+      "at": 243.54,
       "rate": -8,
       "pitch": 10,
       "text": "宙斯！",
       "spoken": "宙斯！",
       "file": "work/voice/b7d66fc1a06885.mp3",
       "cue": {
-        "start": 169.54,
-        "end": 170.3303
+        "start": 243.54,
+        "end": 244.3303
       },
       "sub": [
-        169.54,
-        170.4853
+        243.54,
+        244.4853
       ],
-      "id": "voice-61",
+      "id": "voice-87",
       "chapter": "天穹之王",
       "spoken_text": "宙斯！",
       "visual_note": "第一拍宙斯翻面，吉他和高音弦乐奏响主题。图鉴基础值切回实战面板，点选 3 金。",
       "visual": "output/video.mp4",
-      "visual_start": 169.54,
+      "visual_start": 243.54,
       "claim_ids": [
         "zeus"
       ]
     },
     {
-      "i": 62,
-      "at": 172.73,
+      "i": 88,
+      "at": 246.73,
       "rate": 1,
       "pitch": -1,
       "text": "攒下的金币，就等这一刻。",
       "spoken": "攒下的金币，就等这一刻。",
       "file": "work/voice/1dbe0139e18f46.mp3",
       "cue": {
-        "start": 172.73,
-        "end": 175.1675
+        "start": 246.73,
+        "end": 249.1675
       },
       "sub": [
-        172.73,
-        175.3225
+        246.73,
+        249.3225
       ],
-      "id": "voice-62",
+      "id": "voice-88",
       "chapter": "天穹之王",
       "spoken_text": "攒下的金币，就等这一刻。",
       "visual_note": "第一拍宙斯翻面，吉他和高音弦乐奏响主题。图鉴基础值切回实战面板，点选 3 金。",
       "visual": "output/video.mp4",
-      "visual_start": 172.73,
+      "visual_start": 246.73,
       "claim_ids": [
         "zeus"
       ]
     },
     {
-      "i": 63,
-      "at": 175.54,
+      "i": 89,
+      "at": 249.54,
       "rate": 9,
       "pitch": 6,
       "text": "3枚金币，全部押上！",
       "spoken": "三枚金币，全部押上！",
       "file": "work/voice/62fb161845c56c.mp3",
       "cue": {
-        "start": 175.54,
-        "end": 177.5783
+        "start": 249.54,
+        "end": 251.5783
       },
       "sub": [
-        175.54,
-        177.7333
+        249.54,
+        251.7333
       ],
-      "id": "voice-63",
+      "id": "voice-89",
       "chapter": "天穹之王",
       "spoken_text": "三枚金币，全部押上！",
       "visual_note": "第一拍宙斯翻面，吉他和高音弦乐奏响主题。图鉴基础值切回实战面板，点选 3 金。",
       "visual": "output/video.mp4",
-      "visual_start": 175.54,
+      "visual_start": 249.54,
       "claim_ids": [
         "zeus"
       ]
     },
     {
-      "i": 64,
-      "at": 177.86,
+      "i": 90,
+      "at": 251.86,
       "rate": 9,
       "pitch": 9,
       "text": "第1道天雷，击破海妖！",
       "spoken": "第一道天雷，击破海妖！",
       "file": "work/voice/9c66a50ea6b1db.mp3",
       "cue": {
-        "start": 177.86,
-        "end": 179.7889
+        "start": 251.86,
+        "end": 253.7889
       },
       "sub": [
-        177.86,
-        179.9439
+        251.86,
+        253.9439
       ],
-      "id": "voice-64",
+      "id": "voice-90",
       "chapter": "天雷",
       "spoken_text": "第一道天雷，击破海妖！",
       "visual_note": "旁白逐声报出 3 道雷，依次击中斯库拉、海螺精灵、卡律布狄斯。配乐收起，近景呈现 10 攻对 3 防。",
       "visual": "output/video.mp4",
-      "visual_start": 177.86,
+      "visual_start": 251.86,
       "claim_ids": [
         "zeus"
       ]
     },
     {
-      "i": 65,
-      "at": 181.01,
+      "i": 91,
+      "at": 255.01,
       "rate": 12,
       "pitch": 10,
       "text": "第2道，拿下海螺精灵！",
       "spoken": "第二道，拿下海螺精灵！",
       "file": "work/voice/63a5205ff08502.mp3",
       "cue": {
-        "start": 181.01,
-        "end": 182.9181
+        "start": 255.01,
+        "end": 256.9181
       },
       "sub": [
-        181.01,
-        183.0731
+        255.01,
+        257.0731
       ],
-      "id": "voice-65",
+      "id": "voice-91",
       "chapter": "天雷",
       "spoken_text": "第二道，拿下海螺精灵！",
       "visual_note": "旁白逐声报出 3 道雷，依次击中斯库拉、海螺精灵、卡律布狄斯。配乐收起，近景呈现 10 攻对 3 防。",
       "visual": "output/video.mp4",
-      "visual_start": 181.01,
+      "visual_start": 255.01,
       "claim_ids": [
         "zeus"
       ]
     },
     {
-      "i": 66,
-      "at": 185.28,
+      "i": 92,
+      "at": 259.28,
       "rate": 10,
       "pitch": 8,
       "text": "第3道！",
       "spoken": "第三道！",
       "file": "work/voice/2ebbedc5ee8fd6.mp3",
       "cue": {
-        "start": 185.28,
-        "end": 186.1064
+        "start": 259.28,
+        "end": 260.1064
       },
       "sub": [
-        185.28,
-        186.2614
+        259.28,
+        260.2614
       ],
-      "id": "voice-66",
+      "id": "voice-92",
       "chapter": "天雷",
       "spoken_text": "第三道！",
       "visual_note": "旁白逐声报出 3 道雷，依次击中斯库拉、海螺精灵、卡律布狄斯。配乐收起，近景呈现 10 攻对 3 防。",
       "visual": "output/video.mp4",
-      "visual_start": 185.28,
+      "visual_start": 259.28,
       "claim_ids": [
         "zeus"
       ]
     },
     {
-      "i": 67,
-      "at": 186.76,
+      "i": 93,
+      "at": 260.76,
       "rate": 2,
       "pitch": 1,
       "text": "巨怪扛住了？",
       "spoken": "巨怪扛住了？",
       "file": "work/voice/ecadb16c65f00f.mp3",
       "cue": {
-        "start": 186.76,
-        "end": 187.9873
+        "start": 260.76,
+        "end": 261.9873
       },
       "sub": [
-        186.76,
-        188.1423
+        260.76,
+        262.1423
       ],
-      "id": "voice-67",
+      "id": "voice-93",
       "chapter": "天雷",
       "spoken_text": "巨怪扛住了？",
       "visual_note": "旁白逐声报出 3 道雷，依次击中斯库拉、海螺精灵、卡律布狄斯。配乐收起，近景呈现 10 攻对 3 防。",
       "visual": "output/video.mp4",
-      "visual_start": 186.76,
+      "visual_start": 260.76,
       "claim_ids": [
         "zeus"
       ]
     },
     {
-      "i": 68,
-      "at": 188.48,
+      "i": 94,
+      "at": 262.48,
       "rate": -2,
       "pitch": -5,
       "text": "它还剩3防。",
       "spoken": "它还剩三防。",
       "file": "work/voice/806020a22be0c6.mp3",
       "cue": {
-        "start": 188.48,
-        "end": 189.6179
+        "start": 262.48,
+        "end": 263.6179
       },
       "sub": [
-        188.48,
-        189.7729
+        262.48,
+        263.7729
       ],
-      "id": "voice-68",
+      "id": "voice-94",
       "chapter": "天雷",
       "spoken_text": "它还剩三防。",
       "visual_note": "旁白逐声报出 3 道雷，依次击中斯库拉、海螺精灵、卡律布狄斯。配乐收起，近景呈现 10 攻对 3 防。",
       "visual": "output/video.mp4",
-      "visual_start": 188.48,
+      "visual_start": 262.48,
       "claim_ids": [
         "zeus"
       ]
     },
     {
-      "i": 69,
-      "at": 190.17,
+      "i": 95,
+      "at": 264.17,
       "rate": -4,
       "pitch": 1,
       "text": "宙斯，10攻。",
       "spoken": "宙斯，十攻。",
       "file": "work/voice/5645b93db99ef9.mp3",
       "cue": {
-        "start": 190.17,
-        "end": 191.5257
+        "start": 264.17,
+        "end": 265.5257
       },
       "sub": [
-        190.17,
-        191.6807
+        264.17,
+        265.6807
       ],
-      "id": "voice-69",
+      "id": "voice-95",
       "chapter": "天雷",
       "spoken_text": "宙斯，十攻。",
       "visual_note": "旁白逐声报出 3 道雷，依次击中斯库拉、海螺精灵、卡律布狄斯。配乐收起，近景呈现 10 攻对 3 防。",
       "visual": "output/video.mp4",
-      "visual_start": 190.17,
+      "visual_start": 264.17,
       "claim_ids": [
         "zeus"
       ]
     },
     {
-      "i": 70,
-      "at": 191.99,
+      "i": 96,
+      "at": 265.99,
       "rate": 10,
       "pitch": 11,
       "text": "打穿它！",
       "spoken": "打穿它！",
       "file": "work/voice/449deabd8a2b88.mp3",
       "cue": {
-        "start": 191.99,
-        "end": 192.7965
+        "start": 265.99,
+        "end": 266.7965
       },
       "sub": [
-        191.99,
-        192.9515
+        265.99,
+        266.9515
       ],
-      "id": "voice-70",
+      "id": "voice-96",
       "chapter": "穿透",
       "spoken_text": "打穿它！",
       "visual_note": "重鼓与吉他回归。击破巨怪，溢出 7 点，海马战车仅 4 防，对手最终无牌。实机确认后展示擂台胜利。",
       "visual": "output/video.mp4",
-      "visual_start": 191.99,
+      "visual_start": 265.99,
       "claim_ids": [
         "duel"
       ]
     },
     {
-      "i": 71,
-      "at": 193.53,
+      "i": 97,
+      "at": 267.53,
       "rate": 11,
       "pitch": 9,
       "text": "7点穿透！",
       "spoken": "七点穿透！",
       "file": "work/voice/83376084de1991.mp3",
       "cue": {
-        "start": 193.53,
-        "end": 194.5893
+        "start": 267.53,
+        "end": 268.5893
       },
       "sub": [
-        193.53,
-        194.7443
+        267.53,
+        268.7443
       ],
-      "id": "voice-71",
+      "id": "voice-97",
       "chapter": "穿透",
       "spoken_text": "七点穿透！",
       "visual_note": "重鼓与吉他回归。击破巨怪，溢出 7 点，海马战车仅 4 防，对手最终无牌。实机确认后展示擂台胜利。",
       "visual": "output/video.mp4",
-      "visual_start": 193.53,
+      "visual_start": 267.53,
       "claim_ids": [
         "duel"
       ]
     },
     {
-      "i": 72,
-      "at": 194.93,
+      "i": 98,
+      "at": 268.93,
       "rate": 10,
       "pitch": 8,
       "text": "最后的海马战车，只有4防！",
       "spoken": "最后的海马战车，只有四防！",
       "file": "work/voice/dc5be9fcbef23b.mp3",
       "cue": {
-        "start": 194.93,
-        "end": 197.4147
+        "start": 268.93,
+        "end": 271.4147
       },
       "sub": [
-        194.93,
-        197.5697
+        268.93,
+        271.5697
       ],
-      "id": "voice-72",
+      "id": "voice-98",
       "chapter": "穿透",
       "spoken_text": "最后的海马战车，只有四防！",
       "visual_note": "重鼓与吉他回归。击破巨怪，溢出 7 点，海马战车仅 4 防，对手最终无牌。实机确认后展示擂台胜利。",
       "visual": "output/video.mp4",
-      "visual_start": 194.93,
+      "visual_start": 268.93,
       "claim_ids": [
         "duel"
       ]
     },
     {
-      "i": 73,
-      "at": 197.76,
+      "i": 99,
+      "at": 271.76,
       "rate": 11,
       "pitch": 11,
       "text": "再破一张！",
       "spoken": "再破一张！",
       "file": "work/voice/35afc5d8b8fc80.mp3",
       "cue": {
-        "start": 197.76,
-        "end": 198.7875
+        "start": 271.76,
+        "end": 272.7875
       },
       "sub": [
-        197.76,
-        198.9425
+        271.76,
+        272.9425
       ],
-      "id": "voice-73",
+      "id": "voice-99",
       "chapter": "穿透",
       "spoken_text": "再破一张！",
       "visual_note": "重鼓与吉他回归。击破巨怪，溢出 7 点，海马战车仅 4 防，对手最终无牌。实机确认后展示擂台胜利。",
       "visual": "output/video.mp4",
-      "visual_start": 197.76,
+      "visual_start": 271.76,
       "claim_ids": [
         "duel"
       ]
     },
     {
-      "i": 74,
-      "at": 199.65,
+      "i": 100,
+      "at": 273.65,
       "rate": -2,
       "pitch": -4,
       "text": "对手，无牌可翻。",
       "spoken": "对手，无牌可翻。",
       "file": "work/voice/f9fd481102d663.mp3",
       "cue": {
-        "start": 199.65,
-        "end": 201.3272
+        "start": 273.65,
+        "end": 275.3272
       },
       "sub": [
-        199.65,
-        201.4822
+        273.65,
+        275.4822
       ],
-      "id": "voice-74",
+      "id": "voice-100",
       "chapter": "穿透",
       "spoken_text": "对手，无牌可翻。",
       "visual_note": "重鼓与吉他回归。击破巨怪，溢出 7 点，海马战车仅 4 防，对手最终无牌。实机确认后展示擂台胜利。",
       "visual": "output/video.mp4",
-      "visual_start": 199.65,
+      "visual_start": 273.65,
       "claim_ids": [
         "duel"
       ]
     },
     {
-      "i": 75,
-      "at": 201.69,
+      "i": 101,
+      "at": 275.69,
       "rate": 6,
       "pitch": 7,
       "text": "1张牌，连破4张！",
       "spoken": "一张牌，连破四张！",
       "file": "work/voice/0d22220d26ab16.mp3",
       "cue": {
-        "start": 201.69,
-        "end": 203.596
+        "start": 275.69,
+        "end": 277.596
       },
       "sub": [
-        201.69,
-        203.751
+        275.69,
+        277.751
       ],
-      "id": "voice-75",
+      "id": "voice-101",
       "chapter": "穿透",
       "spoken_text": "一张牌，连破四张！",
       "visual_note": "重鼓与吉他回归。击破巨怪，溢出 7 点，海马战车仅 4 防，对手最终无牌。实机确认后展示擂台胜利。",
       "visual": "output/video.mp4",
-      "visual_start": 201.69,
+      "visual_start": 275.69,
       "claim_ids": [
         "duel"
       ]
     },
     {
-      "i": 76,
-      "at": 203.98,
+      "i": 102,
+      "at": 277.98,
       "rate": 8,
       "pitch": 11,
       "text": "绝地翻盘！",
       "spoken": "绝地翻盘！",
       "file": "work/voice/15865143440cb3.mp3",
       "cue": {
-        "start": 203.98,
-        "end": 204.9505
+        "start": 277.98,
+        "end": 278.9505
       },
       "sub": [
-        203.98,
-        205.1055
+        277.98,
+        279.1055
       ],
-      "id": "voice-76",
+      "id": "voice-102",
       "chapter": "穿透",
       "spoken_text": "绝地翻盘！",
       "visual_note": "重鼓与吉他回归。击破巨怪，溢出 7 点，海马战车仅 4 防，对手最终无牌。实机确认后展示擂台胜利。",
       "visual": "output/video.mp4",
-      "visual_start": 203.98,
+      "visual_start": 277.98,
       "claim_ids": [
         "duel"
       ]
     },
     {
-      "i": 77,
-      "at": 205.98,
+      "i": 103,
+      "at": 279.98,
       "rate": -2,
       "pitch": 0,
       "text": "下一场，你怎么组牌？",
       "spoken": "下一场，你怎么组牌？",
       "file": "work/voice/9136ab0e93aecc.mp3",
       "cue": {
-        "start": 205.98,
-        "end": 208.006
+        "start": 279.98,
+        "end": 282.006
       },
       "sub": [
-        205.98,
-        208.161
+        279.98,
+        282.161
       ],
-      "id": "voice-77",
+      "id": "voice-103",
       "chapter": "下一场，你怎么组牌",
       "spoken_text": "下一场，你怎么组牌？",
       "visual_note": "牌阵扇形展开，题字落版，显示单人试炼和好友联机。主旋律收束。",
       "visual": "output/video.mp4",
-      "visual_start": 205.98,
+      "visual_start": 279.98,
       "claim_ids": [
         "brand"
       ]
     },
     {
-      "i": 78,
-      "at": 210.42,
+      "i": 104,
+      "at": 284.42,
       "rate": -11,
       "pitch": -5,
       "text": "妖怪图鉴，雅典篇。",
       "spoken": "妖怪图鉴，雅典篇。",
       "file": "work/voice/f0a7629582f8ed.mp3",
       "cue": {
-        "start": 210.42,
-        "end": 212.7062
+        "start": 284.42,
+        "end": 286.7062
       },
       "sub": [
-        210.42,
-        212.8612
+        284.42,
+        286.8612
       ],
-      "id": "voice-78",
+      "id": "voice-104",
       "chapter": "下一场，你怎么组牌",
       "spoken_text": "妖怪图鉴，雅典篇。",
       "visual_note": "牌阵扇形展开，题字落版，显示单人试炼和好友联机。主旋律收束。",
       "visual": "output/video.mp4",
-      "visual_start": 210.42,
+      "visual_start": 284.42,
       "claim_ids": [
         "brand"
       ]
@@ -2393,38 +3099,125 @@
     },
     {
       "start": 117,
-      "end": 125.4,
-      "chapter": "日月锻炉",
-      "visual": [
-        "fire"
-      ],
-      "note": "锻造神锤失灵，神匠回炉术铸灵置顶，接着以 8/8 翻出。",
-      "claim_id": "hammer"
-    },
-    {
-      "start": 125.4,
-      "end": 133,
-      "chapter": "戈耳工石阵",
-      "visual": [
-        "stone"
-      ],
-      "note": "美杜莎让巨龙沉默，击破后对方结界出现独占新席。",
-      "claim_id": "stone"
-    },
-    {
-      "start": 133,
-      "end": 144.5,
-      "chapter": "冥界四季",
+      "end": 126,
+      "chapter": "同一把雷刃，两种打法",
       "visual": [
         "cards",
-        "bones"
+        "forge"
       ],
-      "note": "3 张骸骨兵聚拢，点选合体。7/3 的穿透骨魔攻擂。",
-      "claim_id": "bone"
+      "note": "从贪金狮鹫的装备切到烈焰。太阳信徒召回牌顶雷刃，当场装上，从 2/2 变为 7/2。",
+      "claim_id": "forge"
     },
     {
-      "start": 144.5,
-      "end": 157,
+      "start": 126,
+      "end": 133.8,
+      "chapter": "神器失灵",
+      "visual": [
+        "forge",
+        "cards"
+      ],
+      "note": "信徒落败。镜头推进神器面板，锻造匠用神匠回炉术把失灵的雷刃铸成器灵送回牌顶。锻打声落在回炉点。",
+      "claim_id": "forge"
+    },
+    {
+      "start": 133.8,
+      "end": 144.8,
+      "chapter": "两次归手",
+      "visual": [
+        "forge",
+        "cards"
+      ],
+      "note": "雷刃以 7/4 独立攻擂，落败后回到手牌。并排展示两次归手留下的 +3 攻，下一张角色独眼巨人以 10/5 登场。",
+      "claim_id": "forge"
+    },
+    {
+      "start": 144.8,
+      "end": 150,
+      "chapter": "二次铸灵",
+      "visual": [
+        "forge"
+      ],
+      "note": "巨人把手里的雷刃铸成 9/6 的器灵，攻擂后对面还剩 3 防。雷刃再战，击破守擂者。",
+      "claim_id": "forge"
+    },
+    {
+      "start": 150,
+      "end": 160,
+      "chapter": "两张都要",
+      "visual": [
+        "forest"
+      ],
+      "note": "展示退场区的新兵和猎手。结界里有三棵同席的树精和林地精灵。花神宁芙选林地精灵离开结界。",
+      "claim_id": "forest"
+    },
+    {
+      "start": 160,
+      "end": 169.4,
+      "chapter": "后来居上",
+      "visual": [
+        "cards",
+        "forest"
+      ],
+      "note": "结界、退场区、牌顶同屏。精灵入墓先让新兵回顶，宁芙再把猎手放在新兵上面。",
+      "claim_id": "forest"
+    },
+    {
+      "start": 169.4,
+      "end": 178,
+      "chapter": "驻场的树精",
+      "visual": [
+        "forest"
+      ],
+      "note": "三张树精给两张回库的牌各加 3/3。猎手成长到 10/8，先行攻擂。新兵接棒，面板为 5/5。",
+      "claim_id": "forest"
+    },
+    {
+      "start": 178,
+      "end": 187.6,
+      "chapter": "六张牌，两席",
+      "visual": [
+        "swap",
+        "cards"
+      ],
+      "note": "展开己方结界，分开斯巴达军团和戈耳工三姐妹。翻出雷鸟雏鹰，莱昂选择换防。",
+      "claim_id": "swap"
+    },
+    {
+      "start": 187.6,
+      "end": 196.25,
+      "chapter": "美杜莎出阵",
+      "visual": [
+        "cards",
+        "swap"
+      ],
+      "note": "雏鹰另占一席，美杜莎登场，两位姐姐留在原席。7/15 击破 7 防巨龙，在对方结界中确认石像。",
+      "claim_id": "swap"
+    },
+    {
+      "start": 196.25,
+      "end": 207.12,
+      "chapter": "先合体",
+      "visual": [
+        "cards",
+        "merge"
+      ],
+      "note": "按退场顺序摊开 9 张冥府牌，回到合体选项。两张骸骨兵移除，第三张化为 7/3 的穿透骨魔，抢在判官之前攻擂。",
+      "claim_id": "crypt"
+    },
+    {
+      "start": 207.12,
+      "end": 218.5,
+      "chapter": "还是先翻判官",
+      "visual": [
+        "merge",
+        "crypt"
+      ],
+      "note": "画面与声音倒回同一选择。跳过合体保留 9 张，米诺斯以 8/7 登场，选三张冥府牌依次回顶。",
+      "claim_id": "crypt"
+    },
+    {
+      "start": 218.5,
+      "end": 231,
       "chapter": "重回擂台",
       "visual": [
         "versus",
@@ -2434,8 +3227,8 @@
       "claim_id": "duel"
     },
     {
-      "start": 157,
-      "end": 168,
+      "start": 231,
+      "end": 242,
       "chapter": "只差 1 点",
       "visual": [
         "end"
@@ -2444,8 +3237,8 @@
       "claim_id": "duel"
     },
     {
-      "start": 168,
-      "end": 177.5,
+      "start": 242,
+      "end": 251.5,
       "chapter": "天穹之王",
       "visual": [
         "cards",
@@ -2455,8 +3248,8 @@
       "claim_id": "zeus"
     },
     {
-      "start": 177.5,
-      "end": 192.1,
+      "start": 251.5,
+      "end": 266.1,
       "chapter": "天雷",
       "visual": [
         "end",
@@ -2466,8 +3259,8 @@
       "claim_id": "zeus"
     },
     {
-      "start": 192.1,
-      "end": 205.6,
+      "start": 266.1,
+      "end": 279.6,
       "chapter": "穿透",
       "visual": [
         "strike",
@@ -2478,8 +3271,8 @@
       "claim_id": "duel"
     },
     {
-      "start": 205.6,
-      "end": 216,
+      "start": 279.6,
+      "end": 290,
       "chapter": "下一场，你怎么组牌",
       "visual": [
         "cards",

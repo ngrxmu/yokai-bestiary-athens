@@ -6,13 +6,18 @@
 
 冥王倒下，对面的海妖只剩 1 防，身后还有 3 张牌。你只剩最后一次翻牌的机会。手里的金币，现在要花吗？
 
-https://github.com/user-attachments/assets/5e05b5cd-4e0d-4cee-92eb-bc673246a760
+https://github.com/user-attachments/assets/684ac89b-e962-4914-9e3e-188e0a133b2f
 
-**3 分 36 秒** · 普通话配音 · 中文字幕　[下载 720p 完整版](https://github.com/ngrxmu/yokai-bestiary-athens/raw/refs/heads/main/trailer/output/video-share.mp4) · [独立字幕](trailer/output/video.zh-CN.srt) · [实机记录与制作工程](trailer/)
+**4 分 50 秒** · 普通话配音 · 中文字幕　[下载 720p 完整版](https://github.com/ngrxmu/yokai-bestiary-athens/raw/refs/heads/main/trailer/output/video-share.mp4) · [独立字幕](trailer/output/video.zh-CN.srt) · [实机记录与制作工程](trailer/)
 
-- **00:51**　从六人联赛的商店里挑牌，让凡人珀尔修斯与雷霆天马共席。
-- **01:21**　同样从潜航起手，选海妖打双连击，还是让凡人水手捞回克拉肯？
-- **02:48**　第 22 回合，翻开最后一张牌。
+- **01:21**　把克拉肯沉到牌底，派一个凡人水手去捞它。换成六首海妖，又能怎么打？
+- **01:57**　星穹雷刃两次归手。独眼巨人接下 6 点攻击加成，还能把雷刃再铸一次。
+- **02:30**　林地精灵先救新兵，花神宁芙再救猎手。为什么猎手反而先出场？
+- **02:58**　六张牌只占两席。雷鸟换出美杜莎，留下两位姐姐为她加攻防。
+- **03:16**　退场区有 9 张冥府牌。立刻合体抢出骨魔，还是留给判官挑选援军？
+- **04:02**　回到第 22 回合，翻开最后一张牌。
+
+[查看五组连招的牌序与结算](trailer/rotations.md) · [主对局逐步记录](trailer/main-match.txt)
 
 <details>
 <summary>查看游戏主菜单</summary>

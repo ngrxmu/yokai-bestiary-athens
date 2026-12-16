@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
-import { tide } from './tide.mjs'
+import { example } from './examples.mjs'
 import { start } from './scout.mjs'
 import { action, view, tick, createGame, seatPlayer } from '../../engine/game.mjs'
 import { botChoice } from '../../engine/battle.mjs'
@@ -187,7 +187,7 @@ async function duel(name, h, r, s, first, seconds, speed = 'normal') {
   console.log(name, 'done', c, clicks)
 }
 async function rotation() {
-  await init('tide', tide(), 'fast')
+  await init('tide', example('tide'), 'fast')
   const m = g.matches[0]
   await frames(27)
   for (const [kind, duration] of [
@@ -220,6 +220,150 @@ async function rotation() {
   }
   console.log('tide', c, clicks)
 }
+// Each step below is a real UI input followed by a hold in 30 fps ticks.
+// Opening a zone is informational and must not submit a battle move.
+async function chain(name) {
+  await init(name, example(name === 'merge' ? 'crypt' : name), 'fast')
+  const match = g.matches[0]
+  const side = () => match.state.sides[1]
+  const report = []
+  const cardsIn = (pile) => pile.map((o) => o.n)
+  function record(kind, value) {
+    const s = side()
+    const f = s.field
+    const q = match.state.sides[0]
+    report.push({
+      frame: c,
+      kind,
+      value,
+      step: match.moves.length,
+      field: f && [f.n, f.atk, f.def],
+      deck: cardsIn(s.deck),
+      bar: cardsIn(s.bar),
+      exit: cardsIn(s.exit),
+      hand: cardsIn(s.hand),
+      spent: cardsIn(s.spent),
+      removed: cardsIn(s.removed),
+      slots: s.slots,
+      limit: s.limit,
+      dark: s.dark,
+      guard: q.field?.def,
+      enemy: q.bar.map((x) => [x.n, !!x.stone]),
+    })
+    console.log(name, c, kind, value, report.at(-1).field, q.field?.def, match.state.prompt?.kind)
+  }
+  function checkField(n, a, d) {
+    const f = side().field
+    assert.deepEqual([f.n, f.atk, f.def], [n, a, d])
+  }
+  async function choose(kind, value, duration) {
+    const p = match.state.prompt
+    assert.equal(p.kind, kind)
+    assert.equal(p.actor, 0)
+    const prev = match.moves.length
+    if (kind === 'flip') await hit('reveal')
+    else await hit('option', value)
+    assert.equal(match.moves.length, prev + 1)
+    record(kind, value)
+    await frames(duration)
+  }
+  async function zone(z, duration, id = 0) {
+    const prev = match.moves.length
+    await hit('zone', id + ':' + z)
+    record('zone', z)
+    await frames(duration)
+    await hit('close')
+    await frames(12)
+    assert.equal(match.moves.length, prev)
+  }
+  const flip = (duration) => choose('flip', 0, duration)
+  const attack = (duration) => choose('attack', 0, duration)
+  const target = (i, duration) => choose('target', i, duration)
+  record('start', 0)
+  if (name === 'forge') {
+    await frames(28)
+    await flip(78)
+    assert.equal(side().hand[0].n, 105)
+    await choose('equip', 0, 64)
+    checkField(39, 7, 2)
+    await attack(57)
+    assert.equal(side().spent[0].n, 105)
+    await zone('hand', 58)
+    await frames(43)
+    await target(0, 48)
+    await flip(67)
+    checkField(105, 7, 4)
+    await attack(51)
+    assert.equal(side().hand[0].n, 105)
+    await zone('hand', 46)
+    await flip(80)
+    checkField(41, 10, 5)
+    assert.equal(side().deck[0].n, 105)
+    await attack(58)
+    await flip(69)
+    checkField(105, 9, 6)
+    await attack(64)
+    assert.equal(match.state.sides[0].field, null)
+  }
+  if (name === 'forest') {
+    assert.equal(side().slots, 2)
+    assert.deepEqual(cardsIn(side().exit), [0, 54])
+    await frames(16)
+    await zone('exit', 56)
+    await zone('bar', 67)
+    await frames(25)
+    await flip(81)
+    await target(3, 69)
+    assert.equal(side().deck[0].n, 0)
+    await target(0, 48)
+    assert.deepEqual(cardsIn(side().deck).slice(0, 2), [54, 0])
+    await attack(49)
+    await flip(80)
+    checkField(54, 10, 8)
+    await attack(48)
+    await flip(76)
+    checkField(0, 5, 5)
+  }
+  if (name === 'swap') {
+    assert.equal(side().slots, 2)
+    await frames(15)
+    await zone('bar', 80)
+    await frames(22)
+    await flip(85)
+    await target(5, 81)
+    checkField(68, 7, 15)
+    assert.equal(side().slots, 3)
+    await attack(73)
+    assert.equal(match.state.sides[0].bar[0].stone, true)
+    await zone('bar', 75, 1)
+  }
+  if (name === 'crypt' || name === 'merge') {
+    assert.deepEqual([side().dark, side().limit], [9, 4])
+    await frames(24)
+    await zone('exit', 69)
+    await frames(59)
+    if (name === 'merge') {
+      await choose('choose', 1, 51)
+      await flip(65)
+      checkField(81, 7, 3)
+      assert.equal(side().removed.length, 2)
+      await zone('exit', 67)
+    } else {
+      await choose('choose', 0, 34)
+      await flip(80)
+      await target(0, 33)
+      await target(0, 33)
+      await target(0, 63)
+      checkField(87, 8, 7)
+      assert.deepEqual(cardsIn(side().deck).slice(0, 3), [81, 82, 81])
+    }
+    assert.deepEqual([side().dark, side().limit], [6, 5])
+    assert.ok(side().field.pierce)
+    await attack(66)
+  }
+  fs.writeFileSync('work/' + name + '-actions.json', JSON.stringify(report, null, 2))
+}
+
 async function league() {
   const game = createGame('121314', 'solo')
   seatPlayer(game, '逐星者', 0)
@@ -274,6 +418,7 @@ async function menus() {
   console.log(c, clicks)
 }
 try {
+  if (['forge', 'forest', 'swap', 'crypt', 'merge'].includes(mode)) await chain(mode)
   if (mode === 'tide') await rotation()
   if (mode === 'test') await duel('test', 0, 1, 267, 113, [0.1, 1.7, 0.9])
   if (mode === 'end')
