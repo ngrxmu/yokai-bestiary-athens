@@ -1,11 +1,26 @@
-import { cards, heroes, tiers, range, shuffle, check, has, pick, heaven, tournament, minimum } from './catalog.mjs'
-import { makeMatch, submit, battleView, botChoice } from './battle.mjs'
-import { market, prepare, botPrepare, privateMarket } from './market.mjs'
+import {
+  catalog,
+  cards,
+  heroes,
+  hex,
+  tiers,
+  range,
+  shuffle,
+  check,
+  has,
+  pick,
+  heaven,
+  tournament,
+  minimum,
+} from './catalog.mjs'
+import { makeMatch, submit, battleView, botChoice, battleFinished } from './battle.mjs'
+import { market, prepare, botPrepare, privateMarket, heavenlyReward, giveRandomCharacter } from './market.mjs'
 import { equipQuickDeck } from './quick.mjs'
 export function createGame(code, mode = 'online') {
   let r = Math.random() * 100
   return {
     code,
+    rulesVersion: catalog.version,
     mode,
     host: 0,
     players: [],
@@ -38,6 +53,8 @@ export function seatPlayer(g, name, hero, bot = false) {
     deck: [],
     shop: [],
     tickets: 0,
+    sources: [],
+    clones: 0,
     expanded: 0,
     miss: 0,
     played: 0,
@@ -68,7 +85,8 @@ function tieStats(g, p) {
 export function ranking(g) {
   return [...g.players]
     .sort((a, b) => {
-      if (g.champion != null && (a.id === g.champion || b.id === g.champion)) return a.id === g.champion ? -1 : 1
+      if (g.champion != null && (a.id === g.champion || b.id === g.champion))
+        return a.id === g.champion ? -1 : 1
       const aa = tieStats(g, a),
         bb = tieStats(g, b)
       for (let i = 0; i < aa.length; i++) if (aa[i] !== bb[i]) return bb[i] - aa[i]
@@ -168,7 +186,9 @@ export function pairing(g) {
         ]
   const templates = schedule.phaseB_SwissPairing.tabletopPriorityTemplates.map(map).concat([...allPairs(ids)])
   function legal(pair) {
-    const encounters = g.schedule.slice(5).filter((round) => round.some((p) => pair.every((id) => p.includes(id))))
+    const encounters = g.schedule
+      .slice(5)
+      .filter((round) => round.some((p) => pair.every((id) => p.includes(id))))
     return encounters.length < 2 && !g.schedule.at(-1).some((p) => pair.every((id) => p.includes(id)))
   }
   return templates.find((t) => t.every(legal))
@@ -208,11 +228,11 @@ function begin(g, compact, rival) {
     for (const c of cards) {
       if (c.rarity === 'N') g.stock[c.n] = size
       if (c.n >= 4 && c.n < 8) {
-        g.stock[c.n] = size - 2
+        g.stock[c.n] = 3
         g.reserve[c.n] = 3
       }
-      if (c.rarity === 'R' && c.n >= 8) g.stock[c.n] = c.n === 91 ? size - 3 : c.publicCopies - 1
-      if (size === 4 && c.rarity === 'SR' && c.publicCopies) g.stock[c.n]--
+      if (c.rarity === 'R' && c.n >= 8) g.stock[c.n] = c.n === 91 ? size - 3 : c.category === '冥府' ? size : 4
+      if (c.rarity === 'SR' && c.publicCopies) g.stock[c.n] = c.category === '神明' && size === 4 ? 2 : 3
       if (size === 4 && c.grade === '天') g.stock[c.n] = 2
     }
   }
@@ -242,7 +262,11 @@ function beginDuels(g) {
       p.stage = 'battle'
       p.ready = false
     }
-    const loadouts = players.map((p) => ({ ...p, deck: p.deck.concat(p.loans || []) }))
+    const loadouts = players.map((p) => ({
+      ...p,
+      minimum: minimum(g.round),
+      deck: p.deck.concat(p.loans || []),
+    }))
     return makeMatch(
       loadouts,
       players.every((p) => p.bot),
@@ -255,7 +279,6 @@ function award(g, m) {
     turn = g.round + '-' + g.sub
   const vp = tournament.subRoundRewards.victoryPointsBySubRound.find((x) => x.subRounds.includes(turn)).winVP
   const bounty = find(g, b.sides.find((s) => s.id !== b.winner).id).streak >= 4
-  const exchanged = b.sides.map((s) => (has(s, 55) ? Math.min(s.grace, Math.max(0, s.dark - 10)) : 0))
   for (const s of b.sides) {
     if (s.id === 6) continue
     const p = find(g, s.id),
@@ -265,9 +288,9 @@ function award(g, m) {
       bonus = []
     p.before = [p.score, p.gold, p.grace]
     p.gold = s.gold + (won ? 2 : 1)
-    p.grace = s.grace + Number(!won) - exchanged[s.side] + exchanged[1 - s.side]
+    p.grace = s.grace + Number(!won)
     p.score += won ? vp : 0
-    if (won && !p.cheer && s.slots <= 4) {
+    if (won && !p.cheer && s.slots <= 4 && b.reason !== '主动认输' && !b.selfLoss) {
       p.gold++
       p.cheer = true
       bonus.push('诸神喝彩')
@@ -292,30 +315,34 @@ function award(g, m) {
       if (g.sub === 1) p.temp++
       else p.bonusTicket++
     }
-    if (p.hero === 4 && p.gold >= 10) p.gold += 2
-    if (has(p, 2) && s.kills >= 3) p.gold++
-    if (has(p, 26)) {
-      p.gold += won ? 1 : 3
-      p.grace += Number(!won)
+    if (has(p, 26) && !won) {
+      p.gold += 2
+      p.grace++
+      bonus.push(hex[26].name)
     }
-    p.nextPierce = has(p, 28) && s.earned >= 3
-    if (p.nextPierce) p.gold += 2
     if (has(p, 47) && won && prev < 0) {
-      p.gold += prev === -1 ? 3 : prev === -2 ? 6 : 8
-      if (prev === -2) p.grace += 2
-      if (prev <= -3) p.gear.push({ n: pick(heaven), spirit: false })
+      if (prev === -1) p.gold += 3
+      if (prev === -2) {
+        p.gold += 6
+        p.grace += 2
+      }
+      if (prev <= -3 && !p.trialClaimed) {
+        p.gold += 8
+        p.reward = heavenlyReward(p)
+        p.trialClaimed = true
+      }
     }
     if (has(p, 61) && !p.hatched) {
       p.egg = (p.egg || 0) + 1 + Number(won)
       if (p.egg >= 3) {
         p.hatched = true
-        p.reward = heaven.slice()
-        p.gold += 6
-        const c = pick(cards.filter((c) => c.rarity === 'SSR' && g.stock[c.n] > 0))
-        if (c) {
-          g.stock[c.n]--
-          p.deck.push(c.n)
+        if (p.reward?.length) p.pendingEgg = true
+        else {
+          p.reward = heavenlyReward(p)
+          p.eggReward = true
         }
+        p.gold += 6
+        for (let j = 0; j < 2; j++) giveRandomCharacter(g, p, 'SSR')
         bonus.push('神卵孵化')
       }
     }
@@ -323,7 +350,10 @@ function award(g, m) {
     p.played++
     p.roundWins += Number(won)
     const metric = s.metrics[g.round - 1]
-    p.metric = g.round <= 2 ? p.metric + metric : Math.max(p.metric || 0, metric)
+    p.metric = [2, 3].includes(g.round)
+      ? p.metric + metric
+      : Math.max(p.metric, g.round === 5 && !won ? 0 : metric)
+    if (g.round === 1) p.control += s.control
     p.history.push({ id: other.id, won, reason: b.reason, bonus, turn })
     if (g.sub === 2) {
       const w = p.roundWins
@@ -332,9 +362,9 @@ function award(g, m) {
       p.grace += w === 0 ? 2 : 1
       p.priorityWin = w === 0
       if (!w) p.bonusTicket++
-      if (w === 2) {
-        p.tickets++
-        p.nextDiscount = 1
+      if (w === 2 && g.round < 6) {
+        if (p.bot) p.tickets++
+        else p.spoils = true
       }
       bonus.push(['涅槃蛰伏', '城邦中坚', '桂冠战神'][w])
     }
@@ -344,7 +374,7 @@ function settle(g) {
   if (g.phase !== 'battle') return
   if (g.playoff) {
     const final = g.matches.at(-1)
-    if (final.state.winner === null) return
+    if (!battleFinished(final.state)) return
     g.champion = final.state.winner
     g.phase = 'end'
     for (const p of g.players) p.stage = 'end'
@@ -352,22 +382,28 @@ function settle(g) {
     return
   }
   for (const m of g.matches) {
-    if (m.state.winner !== null && !m.scored) {
+    if (!m.scored && battleFinished(m.state)) {
       award(g, m)
       m.scored = true
     }
   }
   if (g.matches.some((m) => !m.scored)) return
   if (g.sub === 2) {
-    const best = [...g.players].sort((p, q) => q.metric - p.metric || p.score - q.score)[0]
+    const best = [...g.players].sort(
+      (p, q) => q.metric - p.metric || (g.round === 1 ? q.control - p.control : 0) || p.score - q.score,
+    )[0]
     best.score++
     best.grace++
-    best.history.at(-1).bonus.push('史诗桂冠')
+    best.history
+      .at(-1)
+      .bonus.push(
+        '史诗桂冠 · ' + tournament.grandRoundRewards.grandRoundHighlightAward.rotationPool[g.round - 1].award,
+      )
   }
   g.phase = g.mode === 'quick' || (g.round === 6 && g.sub === 2) ? 'end' : 'result'
   for (const p of g.players) {
-    if (g.phase === 'end' && g.mode !== 'quick') p.score += Math.min(3, Math.floor(p.grace / 4))
     if (g.round === 6) p.finalScore += p.score - p.before[0]
+    if (g.phase === 'end' && g.mode !== 'quick') p.score += Math.min(3, Math.floor(p.grace / 4))
     p.stage = g.phase
     p.ready = p.bot
     p.history.at(-1).delta = [p.score, p.gold, p.grace].map((v, i) => v - p.before[i])
@@ -468,8 +504,15 @@ export function action(g, id, a) {
     check(a.type === 'move')
     submit(matchOf(g, id), id, a.step, a.value)
     settle(g)
-  } else if (g.phase === 'result' && a.type === 'next') p.ready = true
-  else throw Error('该阶段已结束')
+  } else if (g.phase === 'result' && a.type === 'next') {
+    if (p.spoils) {
+      check(['ticket', 'discount'].includes(a.spoils), '请选择一项完胜战利品')
+      if (a.spoils === 'ticket') p.tickets++
+      else p.nextDiscount = 1
+      p.spoils = false
+    }
+    p.ready = true
+  } else throw Error('该阶段已结束')
   advance(g)
 }
 export function view(g, id) {
@@ -490,7 +533,7 @@ export function view(g, id) {
     playoff: !!g.playoff,
     minimum: round ? minimum(round) : 0,
     ranking: ranking(g),
-    me: privateMarket(p),
+    me: privateMarket(p, g),
     players: g.players.map(({ id, name, hero, bot, ready, score, wins, played, hex, stage, streak }) => ({
       id,
       name,
@@ -505,8 +548,14 @@ export function view(g, id) {
       streak,
     })),
     supplies: g.stock.slice(100),
+    availability:
+      p.stage === 'market' && g.players.every((x) => x.stage === 'market') ? g.stock.slice(0, 100) : undefined,
     mirror: g.mirror,
     battle: g.matches.length ? battleView(matchOf(g, id), id) : null,
-    tables: g.matches.map((m) => ({ ids: m.input.map((s) => s.id), winner: m.state.winner, turn: m.state.turn })),
+    tables: g.matches.map((m) => ({
+      ids: m.input.map((s) => s.id),
+      winner: m.state.winner,
+      turn: m.state.turn,
+    })),
   }
 }

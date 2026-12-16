@@ -164,7 +164,9 @@ function announce({ headline, details, duration }, id, color) {
 }
 
 export function fx(events, id) {
-  if (!events.length) return
+  // The verdict has a permanent place in the command area. A standalone
+  // end event must not displace the preceding strike or play a second hit.
+  if (!events.length || events.every((e) => e.fx === 'end')) return
   const speed = battleSpeed(preferences.battleSpeed)
   const notice = battleNotice(events, speed)
   const action = events.find((e) => e.fx === 'attack')
@@ -221,4 +223,21 @@ export function fx(events, id) {
   wave.querySelector('.shock').addEventListener('animationend', () => wave.remove())
   host.append(wave)
   announce(notice, id, color)
+}
+
+export async function finishPlayback() {
+  // When the player has moved faster than the text queue, give the last
+  // exchange the available space. Earlier groups remain in the log.
+  if (waiting.length) {
+    feed.replaceChildren(waiting.at(-1))
+    waiting.length = 0
+  }
+  // Capture finite card motion and notices only. The foil and deck glows
+  // loop forever. Cancellation (e.g. disabling effects) also completes a wait.
+  const animations = [host, document.querySelector('.arena')]
+    .flatMap((el) => el?.getAnimations?.({ subtree: true }) || [])
+    .filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime))
+  const read = battleSpeed(preferences.battleSpeed).read
+  const verdict = new Promise((resolve) => setTimeout(resolve, 1600 * read))
+  await Promise.allSettled([verdict, ...animations.map((a) => a.finished)])
 }

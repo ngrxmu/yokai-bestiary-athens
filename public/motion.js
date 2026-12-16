@@ -89,7 +89,7 @@ export function combatMotion(events, id, old) {
   if (enter) {
     const n = side(enter.actor),
       el = field(n)
-    const pile = document.querySelector('.fighter.' + n + ' .pile .card')
+    const pile = document.querySelector('.fighter.' + n + ' .pile > :first-child')
     if (el && pile) {
       const a = pile.getBoundingClientRect(),
         b = el.parentElement.getBoundingClientRect()

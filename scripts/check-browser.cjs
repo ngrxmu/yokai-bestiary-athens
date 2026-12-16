@@ -49,6 +49,14 @@ const assert = require('node:assert/strict')
     await action(host, 'close')
     await action(host, 'rules')
     await host.waitForSelector('.handbook')
+    const chapter = async (page, title) => {
+      await page.locator('.handbook aside [data-do=chapter]').filter({ hasText: title }).click()
+      return page.locator('.handbook article').innerText()
+    }
+    assert.match(await chapter(host, '第二章'), /9\/11[\s\S]*5 点穿透伤害/)
+    assert.match(await chapter(host, '第四章'), /本人翻牌与换防[\s\S]*牌库仅在需要翻牌/)
+    assert.match(await chapter(host, '第五章'), /普通刷新可连续进行/)
+    assert.match(await chapter(host, '附录 C'), /幻影双生镜/)
     await action(host, 'close')
     // The atlas must also work from the home screen before a game exists.
     await action(host, 'atlas')
@@ -60,8 +68,8 @@ const assert = require('node:assert/strict')
     await tooltip.waitFor({ state: 'hidden' })
     await host.locator('[data-do=page][data-arg="3"]').click()
     await host.locator('[data-do=heroInfo][data-arg="3"]').click()
-    await host.locator('.detail [data-arg="战意"]').first().click()
-    assert.equal(await host.locator('#term-title').innerText(), '战意')
+    await host.locator('.detail [data-arg="方阵换防"]').first().click()
+    assert.equal(await host.locator('#term-title').innerText(), '换防')
     await action(host, 'dismissKeyword')
     await action(host, 'close')
     await action(host, 'close')
@@ -80,7 +88,7 @@ const assert = require('node:assert/strict')
     await action(mobile, 'quickInfo')
     assert.equal(await mobile.locator('.quick-list .card').count(), 16)
     await mobile.locator('.quick-list .perk').first().click()
-    assert.equal(await mobile.locator('.modalhead h2').innerText(), '潮汐蓄水')
+    assert.equal(await mobile.locator('.modalhead h2').innerText(), '潮汐潜望镜')
     await action(mobile, 'close')
     await action(mobile, 'close')
     assert.equal(await mobile.inputValue('#trialRival'), '0')
@@ -117,23 +125,29 @@ const assert = require('node:assert/strict')
         await action(p, 'redraft')
         await wait(async () => (await state(p)).me.reroll < me.reroll)
       }
-      if (i === 5) await p.locator('.oracle-card').first().click({ position: { x: 40, y: 40 } })
-      else await action(p, 'draft')
+      if (i === 5)
+        await p
+          .locator('.oracle-card')
+          .first()
+          .click({ position: { x: 40, y: 40 } })
+      else await p.locator('[data-do=draft]:not([data-arg="1"])').first().click()
       await wait(async () => ['pack', 'market'].includes((await state(p))?.me.stage))
       if ((await state(p)).me.reward?.length) await action(p, 'reward')
       await p.waitForSelector('.pack')
-      assert.deepEqual((await state(p)).me.pack, [null, null, null, null, null])
+      assert.deepEqual((await state(p)).me.pack, Array(6).fill(null))
       if (!i) {
         await p.locator('[data-do=unseal]').first().hover()
         await sleep(300)
         assert.ok(await tooltip.isHidden())
-        assert.deepEqual((await state(p)).me.pack, [null, null, null, null, null])
+        assert.deepEqual((await state(p)).me.pack, Array(6).fill(null))
       }
-      for (let j = 0; j < 5; j++) {
+      for (let j = 0; j < 6; j++) {
         await action(p, 'unseal')
-        await wait(async () => (await p.locator('[data-do=unseal]').count()) === 4 - j)
+        await wait(async () => (await p.locator('[data-do=unseal]').count()) === 5 - j)
       }
       await action(p, 'skip')
+      assert.ok(await p.locator('[data-do=take]').isDisabled())
+      await p.locator('.packitem:nth-child(4) .card').click()
       await action(p, 'take')
       await p.waitForSelector('.market')
       if (!i) {
@@ -147,14 +161,17 @@ const assert = require('node:assert/strict')
         await action(p, 'close')
       }
       if (i === 5) await p.screenshot({ path: require('node:os').tmpdir() + '/athens-mobileshop.jpg' })
-      for (let j = 0; j < 5; j++) {
+      // Save the host's coins for the mid-round shop.
+      for (let j = 0; i && j < 5; j++) {
         const { me, minimum } = await state(p)
         if (me.deck.length >= minimum || me.patience) break
-        const opt = me.shop.findIndex((x) => x && x.price <= me.gold)
+        const opt = me.shop.findIndex((x) => x && !x.capped && x.price <= me.gold)
         if (opt < 0) break
         await p.locator('[data-do=buy][data-arg="' + opt + '"]').click()
         await wait(async () => (await state(p)).me.deck.length !== me.deck.length)
       }
+      await action(p, 'lock')
+      await wait(async () => (await state(p)).me.shop.some((slot) => slot?.lock))
       if (await p.locator('[data-do=ready]:enabled').count()) await action(p, 'ready')
       else {
         await action(p, 'loanInfo')
@@ -229,8 +246,10 @@ const assert = require('node:assert/strict')
           await active.hover()
           await p.waitForSelector('#cardPreview:not([hidden])')
           const field = g.battle.sides.find((s) => s.id === g.me.id).field
-          assert.deepEqual(await p.locator('#cardPreview .preview-values:first-child b').allTextContents(),
-            [String(field.atk), Math.max(0, field.def) + '/' + field.max])
+          assert.deepEqual(await p.locator('#cardPreview .preview-values:first-child b').allTextContents(), [
+            String(field.atk),
+            Math.max(0, field.def) + '/' + field.max,
+          ])
           const changes = field.buffs.length + field.defChanges.length
           assert.equal(await p.locator('.fighter.own .buff-badge').count(), Number(changes > 0))
           if (changes) assert.match(await p.locator('#cardPreview').innerText(), /属性来源|项属性变化/)
@@ -241,15 +260,17 @@ const assert = require('node:assert/strict')
           if (changes) {
             const live = p.locator('.livecard').first()
             assert.equal(await live.locator('.buff-list tr, .def-changes tr').count(), changes)
-            assert.deepEqual(await live.locator('.buff-table tfoot td').allTextContents(),
-              [String(field.atk), String(Math.max(0, field.def))])
+            assert.deepEqual(await live.locator('.buff-table tfoot td').allTextContents(), [
+              String(field.atk),
+              String(Math.max(0, field.def)),
+            ])
           }
           await action(p, 'close')
           console.log('场上实时属性已显示')
           await sleep(2000)
           await p.screenshot({ path: require('node:os').tmpdir() + '/athens-duel.jpg' })
         }
-        const key = { order: 'sorted', allocate: 'allocate' }[pr.kind] || 'option'
+        const key = pr.kind === 'order' ? 'sorted' : 'option'
         seq = g.battle.step
         await p
           .locator('.command [data-do="' + key + '"]')
@@ -261,13 +282,47 @@ const assert = require('node:assert/strict')
       }
       throw Error('no progress ' + i)
     }
-    await all(respond)
-    await all((p) => p.waitForSelector('.results'))
+    const verdict = async (p) => {
+      const message = p.locator('.battle .verdict .outcome')
+      await message.waitFor({ timeout: 180000 })
+      assert.equal(await p.locator('.results').count(), 0)
+      const { me, battle } = await state(p)
+      assert.equal(battle.prompt, null)
+      assert.ok(battle.reasonDetail)
+      const expected = (me.id === battle.winner ? '对方' : '我方') + battle.reasonDetail + '。'
+      assert.equal(await message.innerText(), expected)
+      await p.waitForSelector('.results', { timeout: 180000 })
+      assert.equal(await p.locator('.results .outcome').innerText(), expected)
+    }
+    await Promise.all([all(respond), all(verdict)])
     console.log('第一战完成', steps, '次操作', (await state(host)).tables)
+    const ended = await all(state)
     await all((p) => action(p, 'next'))
     await all((p) => p.waitForSelector('.market'))
-    assert.equal((await state(host)).sub, 2)
-    console.log('中场整备成功', errors)
+    const funds = (p) => [p.gold, p.grace, p.temp, p.tickets]
+    await all(async (p, i) => {
+      const { me, sub } = await state(p)
+      const before = ended[i].me
+      const locked = before.shop.findIndex((s) => s?.lock)
+      assert.equal(sub, 2)
+      assert.deepEqual(funds(me), funds(before))
+      assert.equal(me.shop[locked].n, before.shop[locked].n)
+      assert.ok(me.shop.every((s) => s && !s.lock))
+      assert.notDeepEqual(
+        me.shop.map((s) => s.n),
+        before.shop.map((s) => s?.n),
+      )
+    })
+    await action(host, 'lock')
+    await wait(async () => (await state(host)).me.shop[0].lock)
+    const budget = (p) => p.gold + 2 * (p.temp + p.tickets)
+    for (let i = 0; i < 2; i++) {
+      const { me } = await state(host)
+      await action(host, 'refresh')
+      await wait(async () => budget((await state(host)).me) === budget(me) - 2)
+      assert.deepEqual((await state(host)).me.shop[0], me.shop[0])
+    }
+    console.log('六个席位均先显示胜负原因再进入结算，中场自动开店、锁牌与两次手动刷新成功', errors)
     assert.equal(errors.length, 0)
   } catch (e) {
     console.error(e, errors)

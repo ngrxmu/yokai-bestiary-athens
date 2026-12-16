@@ -82,7 +82,17 @@ export const portrait = (n, cls = '') => `<span class="portrait ${cls}">${art(n)
 export const stats = (atk, def) =>
   `<span class="stats"><span>${icon('sword', 16)}${atk}</span><span>${icon('shield', 16)}${def}</span></span>`
 export const fieldTags = (f) =>
-  [f.role + '擂', f.pierce && '穿透', f.immune && '首次免疫', f.silent && '沉默', f.twice && '双倍登场']
+  [
+    f.role + '擂',
+    f.pierce && '穿透',
+    f.immune && '首次免疫',
+    f.silent && '沉默',
+    f.twice && '双倍登场',
+    f.stone && '石像',
+    f.lock && '深海锁伤',
+    f.mud && '泥沼',
+    f.heavy && f.role === '攻' && '重装 +' + f.heavy,
+  ]
     .filter(Boolean)
     .join(' · ')
 export function card(c, act = 'detail', arg = c.n, cls = '', live = null) {

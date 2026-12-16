@@ -13,7 +13,7 @@ export function previewContent(cards, n, field, action) {
   const live = field?.n === n ? field : null
   const copy = live && live.skill >= 0 && live.skill !== n ? cards[live.skill] : null
   const rank = c.grade ? (c.grade === '专属' ? '专属' : c.grade + '级') : c.rarity
-  const base = live?.base || (n === 97 ? { atk: 6, def: 6 } : { atk: c.attack, def: c.defense })
+  const base = live?.base || { atk: c.attack, def: c.defense }
   const category = c.category === '专属' ? '契约神器' : c.category + (c.grade ? ' · 神器' : ' · 角色')
   return `<header><small>${symbol(c.category)} ${esc(category)}</small>
       <strong>${esc(rank)}</strong></header>

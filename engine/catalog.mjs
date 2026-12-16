@@ -9,7 +9,7 @@ const base = load('cards'),
 export const heroes = load('players').players,
   hex = oracle.augments,
   tiers = oracle.rules.recommendedTierCombinations
-// The v2.2.0 shop inventory also lists four contract relics described only on player sheets.
+// The shop inventory also lists four contract relics described only on player sheets.
 // The index into this catalog is the sprite number as well as the compact wire ID.
 export const cards = base.characters.map((c, i) => {
   const item = shop.characterPoolInventory[i]
@@ -38,6 +38,7 @@ heroes.forEach((h, i) => {
 })
 export const odds = shop.dCardMechanics.roundShopOdds
 export const catalog = {
+  version: base.meta.version,
   cards,
   heroes,
   quickDecks: quickDecks.map((build, i) => ({
@@ -69,4 +70,3 @@ export const earth = cards.filter((c) => c.grade === '地').map((c) => c.n),
   heaven = cards.filter((c) => c.grade === '天').map((c) => c.n)
 export const isTalos = (n) => n >= 91 && n <= 94
 export const high = (n) => ['SSR', 'SP'].includes(cards[n].rarity)
-export const elite = (n) => high(n) || cards[n].rarity === 'SR'

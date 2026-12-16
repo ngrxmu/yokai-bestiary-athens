@@ -8,16 +8,35 @@ if [[ ! -x "$runtime" ]]; then
   echo "需要 Node.js 20 或更高版本。"
   exit 1
 fi
-url="http://localhost:${PORT:-4173}"
-if ! curl -fsS "$url/catalog" 2>/dev/null | grep -q '雅典娜的猫头鹰'; then
+version="$("$runtime" -p "require('./design/athens_cards.json').meta.version")" || exit 1
+function athens_current_catalog() {
+  curl -fsS --max-time 2 "$1/catalog" 2>/dev/null | grep -Fq "\"version\":\"$version\""
+}
+ports=("${PORT:-4173}")
+if [[ -z "$PORT" ]]; then
+  ports+=(4174)
+fi
+for candidate in "${ports[@]}"; do
+  url="http://localhost:$candidate"
+  if athens_current_catalog "$url"; then
+    open "$url"
+    exit
+  fi
+done
+for candidate in "${ports[@]}"; do
+  url="http://localhost:$candidate"
+  if curl -s --max-time 2 "$url/catalog" >/dev/null; then
+    echo "$candidate 端口已有其他服务，跳过。"
+    continue
+  fi
   (for attempt in {1..30}; do
-    if curl -fsS "$url/catalog" >/dev/null 2>&1; then
+    if athens_current_catalog "$url"; then
       open "$url"
       exit
     fi
     sleep 0.25
   done) &
-  exec "$runtime" server.mjs
-else
-  open "$url"
-fi
+  PORT="$candidate" exec "$runtime" server.mjs
+done
+echo "端口已占用。请关闭旧版终端，或指定空闲的 PORT。"
+exit 1

@@ -2,7 +2,7 @@
   "meta": {
     "game": "妖怪图鉴·雅典篇（诸神轮转版）",
     "module": "公共卡池分布与 D 牌经济机制",
-    "version": "3.0.0",
+    "version": "3.1.0",
     "standardPlayerCount": 6,
     "totalRounds": 6,
     "linkedFiles": {
@@ -88,8 +88,8 @@
       ]
     },
     "interestRule": {
-      "defaultInterest": "默认无全局利息（鼓励每轮积极D牌追叠席与组件、防拖沓）；仅在持有【德拉克马复利】或扮演【伊莲娜】时触发备战利息机制",
-      "goldCap": "无上限（同时金币在战中亦作为雷霆/普路托斯/迈达斯/伊莲娜的实时战术弹药！）"
+      "defaultInterest": "默认无全局利息（鼓励每轮积极D牌追叠席与组件、防拖沓）；仅在持有【德拉克马复利】时触发≥10金+2金备战利息",
+      "goldCap": "无上限（同时金币在战中亦作为雷霆/普路托斯/迈达斯/黄金雇佣军的实时战术弹药！）"
     },
     "pricingTable": {
       "characters": {
@@ -152,6 +152,7 @@
     "shopSlots": 5,
     "freeAutoOpenPerRound": 1,
     "standardRerollCostGold": 2,
+    "rerollRule": "每个小轮开始免费刷新一次，主备战和中场整备各一次。普通手动刷新不限次，先用限时券，再用永恒券，券用完后按次支付金币。",
     "shopOrderRule": "6人局备战阶段同时开店自由D牌，抢限量天级神器/SP秘库时按当前总积分倒序（弱者优先）执行",
     "roundShopOdds": [
       {
@@ -218,8 +219,8 @@
         "id": "tool_partial_lock",
         "name": "赫菲斯托斯封存（单卡精准锁槽）",
         "cost": "免费",
-        "limitPerRound": "每轮备战结束时至多锁定 2 个商店槽位",
-        "effect": "被锁定的槽位保留至下轮备战开始继续供你购买（占用物理牌，计入已从公共池移出），其余未锁定槽位照常享受下轮免费开店刷新！",
+        "limitPerRound": "最多同时锁定 2 个商店槽位",
+        "effect": "锁定的实体牌占用公共牌池库存。手动刷新和下一次自动开店时保留原位，自动开店后解锁。",
         "strategicValue": "既能锁住差钱买的SSR，又能留住想在下轮凑对子的关键同名卡"
       },
       {
@@ -256,17 +257,17 @@
       }
     ],
     "hextechAndPlayerShopHooks": [
-      { "source": "德尔斐低语（白银）", "hook": "获得4次永恒免费刷新；每次战中检视牌库可透视牌库底1张" },
-      { "source": "克隆泥偶（白银）", "hook": "获得2枚泥偶指示物，备战可直接复制牌库中任意N或R级角色卡加入牌库（不占公共库存）" },
-      { "source": "雅典娜的隐忍（白银）", "hook": "本轮禁买角色与禁刷新，获6金且下轮首张购卡免费，守擂首次崩盘自动回卷1席结界" },
-      { "source": "爱琴海商队（黄金）", "hook": "每大轮备战自带2次限时免费刷新，且卖出卡牌时每大轮首张SR/SSR全额原价退还" },
-      { "source": "莫比乌斯极简环（黄金）", "hook": "销毁至多2张牌获3金；压至本轮最低门槛张数开战享首次牌库耗尽自动洗回退场区4张永动特权" },
-      { "source": "潘多拉的锻造台（黄金）", "hook": "每大轮备战可将1件手牌神器重铸为同品级库存任意指定/随机神器，且地级神器买入价-1金" },
-      { "source": "血色契约（黄金）", "hook": "每大轮备战至多3次用2点神恩代替1金币支付买卡、刷新或锻造费用" },
-      { "source": "奥林匹斯王座（棱彩）", "hook": "每大轮首次购买SSR半价（3金），且SSR登场可借用同席N/R驻场层数" },
-      { "source": "平民史诗·雅典民主制（棱彩）", "hook": "牌库不含任何SSR/SP时，全体N与R级角色属性大幅跃升、抉择双发且3叠席位提供全队复活" },
-      { "source": "伊莲娜（玩家契约）", "hook": "每大轮限1次花【原价+1金】直接从公共N/R/SR池点名求购1张已有同名卡，极速追三星叠席" },
-      { "source": "狄奥多罗斯（玩家契约）", "hook": "购/合神器-1金，且每大轮限1次可将天级神器无损拆解回2件地级神器重锻转阵" },
+      { "source": "德尔斐低语（白银）", "hook": "立刻获得5张永恒刷新券（可跨大轮自由保留）" },
+      { "source": "克隆泥偶（白银）", "hook": "获得2枚克隆泥偶，备战可直接复制牌库中任意N或R级角色（不占公共库存）" },
+      { "source": "雅典娜的隐忍（白银）", "hook": "本轮禁买角色与禁刷新，立刻获7金币且下大轮首次购买角色卡免费" },
+      { "source": "爱琴海商队（黄金）", "hook": "每大轮获2张限时免费刷新券，且每大轮卖出的首张SR或SSR全额原价退还" },
+      { "source": "莫比乌斯极简环（黄金）", "hook": "压至本轮最低门槛张数开战时，每战牌库首次翻空自动将退场区至多4张卡按序放回牌库" },
+      { "source": "潘多拉的锻造台（黄金）", "hook": "购买地级神器永久-1金，每大轮备战可将1件手牌神器同品级重铸1次" },
+      { "source": "血色契约（黄金）", "hook": "立刻获6点神恩，每大轮备战至多3次用2点神恩代替1金币消费" },
+      { "source": "奥林匹斯王座（棱彩）", "hook": "获1张随机SSR，每大轮首次购买SSR半价（3金），每战首张登场SSR双倍登场" },
+      { "source": "平民史诗·雅典民主制（棱彩）", "hook": "获2枚克隆泥偶；牌库不含任何SSR/SP时，全体N与R角色+3/3且抉择双发" },
+      { "source": "伊莲娜（玩家契约）", "hook": "每大轮限1次花【原价+1金】直接从公共N/R/SR池点名购买1张已有同名卡，极速追三星叠席" },
+      { "source": "狄奥多罗斯（玩家契约）", "hook": "购买地级神器或合成天级神器花费-1金，战中限1次免费将失灵神器铸灵置顶" },
       { "source": "卡珊德拉（玩家契约）", "hook": "每次神谕海克斯选秀拥有2次独立刷新机会" }
     ]
   },
@@ -546,7 +547,7 @@
       "buyCostGold": 4,
       "sellRefundGold": 3,
       "perPlayerMax": null,
-      "acquisitionNote": "雷霆SR支点×4张，购入销牌压缩牌库+金币变动追伤"
+      "acquisitionNote": "雷霆SR支点×4张，按战中金币变动次数叠加高额攻击力"
     },
     {
       "cardId": "thunder_r_03",
@@ -1144,7 +1145,7 @@
       "buyCostGold": 2,
       "sellRefundGold": 1,
       "perPlayerMax": null,
-      "acquisitionNote": "下调为破盾R×5张：守擂零伤弹反塞敌结界，攻擂将高防巨怪一头顶至2血残局"
+      "acquisitionNote": "下调为破盾R×5张：攻擂将剩余防御＞5的巨盾一头顶降至3防"
     },
     {
       "cardId": "earth_ssr_01",
@@ -1352,7 +1353,7 @@
       "buyCostGold": 1,
       "sellRefundGold": 1,
       "perPlayerMax": null,
-      "acquisitionNote": "冥府骨海基石N×6张：渡河炸2血，退场集齐3只可3合1化为7/3穿透骨魔回顶并净减3墓！"
+      "acquisitionNote": "冥府骨海基石N×6张：退场集齐3只可3合1化为7/3穿透骨魔回顶并净减3墓！"
     },
     {
       "cardId": "underworld_n_02",
@@ -1391,7 +1392,7 @@
       "buyCostGold": 2,
       "sellRefundGold": 1,
       "perPlayerMax": null,
-      "acquisitionNote": "下调为核心控墓R×6张：双向摆渡（拉1~2墓回顶控上限，或结界+牌顶双渡填墓赚金）"
+      "acquisitionNote": "下调为核心控墓R×6张：双向摆渡（拉至多2墓回顶，或结界+牌顶双送入墓）"
     },
     {
       "cardId": "underworld_sr_01",
@@ -1659,7 +1660,7 @@
       "craftRecipe": null,
       "sellRefundGold": 2,
       "perPlayerMax": null,
-      "notes": "4金（狄奥多罗斯3金）直购：战前电弧2~4直伤秒破免伤盾，器灵回手赚1金削1防"
+      "notes": "4金（狄奥多罗斯3金）直购：战前2点电弧直伤破除免伤盾，器灵回手获1金"
     },
     {
       "artifactId": "artifact_thunder_02",
@@ -1743,7 +1744,7 @@
       "craftRecipe": null,
       "sellRefundGold": 2,
       "perPlayerMax": null,
-      "notes": "4金直购：破敌焚毁敌牌顶，离场吞1张结界废卡即可自我铸灵沉底循环"
+      "notes": "4金直购：破敌焚毁敌牌顶1张，器灵回手再焚毁敌牌顶1张"
     },
     {
       "artifactId": "artifact_flame_02",
@@ -1785,7 +1786,7 @@
       "craftRecipe": null,
       "sellRefundGold": 2,
       "perPlayerMax": null,
-      "notes": "4金直购：抽墓地N/R回顶或清结界入墓二选一，器灵回手再复活1张"
+      "notes": "4金直购：装备拉墓地N/R回顶，器灵回手清结界1张入墓"
     },
     {
       "artifactId": "artifact_nature_02",
@@ -1827,7 +1828,7 @@
       "craftRecipe": null,
       "sellRefundGold": 2,
       "perPlayerMax": null,
-      "notes": "4金直购：赋予重装（半防转攻）+守擂减伤1点，器灵回手封禁对手下击穿透"
+      "notes": "4金直购：赋予重装（半防转攻），器灵回手给下一棒挂+0/3接力"
     },
     {
       "artifactId": "artifact_earth_02",
@@ -1883,7 +1884,7 @@
       "craftRecipe": null,
       "sellRefundGold": null,
       "perPlayerMax": 1,
-      "notes": "绑定玩家【莱昂】开局持有：重装+减伤，守擂获胜回2防并可合并1次结界单卡席位"
+      "notes": "绑定玩家【莱昂】开局持有：重装+守擂减伤1点，器灵回手额外获1次方阵换防"
     },
     {
       "artifactId": "exclusive_player_05_elena",
@@ -1897,7 +1898,7 @@
       "craftRecipe": null,
       "sellRefundGold": null,
       "perPlayerMax": 1,
-      "notes": "绑定玩家【伊莲娜】开局持有：均平对手攻防或耗1金强拆对手身上装备神器"
+      "notes": "绑定玩家【伊莲娜】开局持有：强制均平对手守擂攻防，器灵回手获1金币"
     },
     {
       "artifactId": "exclusive_player_06_theodoros",
@@ -1911,7 +1912,7 @@
       "craftRecipe": null,
       "sellRefundGold": null,
       "perPlayerMax": 1,
-      "notes": "绑定玩家【狄奥多罗斯】开局持有：临阵重举失灵神器双持，或将手牌神器淬火+3/3锻上牌顶"
+      "notes": "绑定玩家【狄奥多罗斯】开局持有：临阵充能失灵神器双持挂载，器灵回手充能1件失灵神器"
     }
   ]
 }

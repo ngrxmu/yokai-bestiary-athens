@@ -1,6 +1,14 @@
 import { createServer } from 'node:http'
 import { randomBytes, randomInt } from 'node:crypto'
-import { readFileSync, writeFileSync, renameSync, mkdirSync, readdirSync, unlinkSync, existsSync } from 'node:fs'
+import {
+  readFileSync,
+  writeFileSync,
+  renameSync,
+  mkdirSync,
+  readdirSync,
+  unlinkSync,
+  existsSync,
+} from 'node:fs'
 import { join, extname, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { networkInterfaces } from 'node:os'
@@ -12,7 +20,8 @@ const port = Number(process.env.PORT || 4173)
 const lan = Object.values(networkInterfaces())
   .flat()
   .find((info) => info.family === 'IPv4' && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(info.address))
-const dir = process.env.ROOMS_DIR || join(root, '.rooms')
+// Move lists encode the exact decision order. Isolate incompatible rulesets.
+const dir = process.env.ROOMS_DIR || join(root, '.rooms', 'v3.1')
 mkdirSync(dir, { recursive: true, mode: 0o700 })
 const rooms = new Map(),
   online = new Map()
@@ -40,7 +49,8 @@ function recent(token) {
 setInterval(() => {
   for (const room of rooms.values()) {
     const g = room.game
-    if (g.phase !== 'battle' || !Object.values(room.tokens).some(recent)) continue
+    if (g.rulesVersion !== catalog.version || g.phase !== 'battle' || !Object.values(room.tokens).some(recent))
+      continue
     if (
       !g.matches.some(
         (m) => m.state.prompt?.actor === 6 || g.players.some((p) => p.bot && p.id === m.state.prompt?.actor),
@@ -57,7 +67,7 @@ setInterval(() => {
 }, 850).unref()
 setInterval(() => {
   for (const [key, room] of rooms)
-    if (Date.now() - room.updated > 7 * 86400000) {
+    if (room.game.rulesVersion === catalog.version && Date.now() - room.updated > 7 * 86400000) {
       rooms.delete(key)
       unlinkSync(file(key))
     }
@@ -85,6 +95,7 @@ function handle(res, a) {
     if (a.route !== 'state') room = structuredClone(room)
   }
   const g = room.game
+  check(g.rulesVersion === catalog.version, '旧版房间无法用新规则重放，请新建房间')
   if (enter) {
     check(creating || g.mode === 'online', '此房间为单人试炼')
     check(

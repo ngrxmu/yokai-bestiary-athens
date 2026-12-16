@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -36,7 +36,13 @@ test('HTTP 实机房间的独立席位、越权拒绝、重复操作与重启恢
         body: JSON.stringify(body),
       })
     ).json()
+  const oldFile = join(dir, '654321.json')
+  const oldRoom = JSON.stringify({ game: { code: '654321', phase: 'battle' }, updated: Date.now() })
+  writeFileSync(oldFile, oldRoom)
   await launch()
+  assert.equal((await (await fetch(url + '/catalog')).json()).version, '3.1.0')
+  assert.match((await post({ route: 'state', code: '654321' })).error, /旧版房间/)
+  assert.equal(readFileSync(oldFile, 'utf8'), oldRoom)
   assert.equal((await fetch(url + '/server.mjs')).status, 404)
   const first = await post({ route: 'create', name: '房主' })
   const { code } = first.state
@@ -48,7 +54,13 @@ test('HTTP 实机房间的独立席位、越权拒绝、重复操作与重启恢
   assert.ok((await post({ route: 'join', code, name: '旁观者' })).error)
   assert.ok((await post({ route: 'state', code, token: '无效' })).error)
   const send = (user, type, extra = {}) =>
-    post({ route: 'action', code, token: user.token, revision: user.state.me.revision, move: { type, ...extra } })
+    post({
+      route: 'action',
+      code,
+      token: user.token,
+      revision: user.state.me.revision,
+      move: { type, ...extra },
+    })
   const guests = users.slice(1)
   assert.ok((await send(guests[0], 'start')).error)
   await Promise.all(guests.map((x) => send(x, 'ready')))
@@ -58,7 +70,9 @@ test('HTTP 实机房间的独立席位、越权拒绝、重复操作与重启恢
   assert.equal(game.state.players.length, 6)
   for (const x of guests) assert.ok(!JSON.stringify(game).includes(x.token))
   const pick = await send(game, 'draft', { i: game.state.me.options[0] })
-  const client = pick.state.me.reward?.length ? await send(pick, 'reward', { n: pick.state.me.reward[0] }) : pick
+  const client = pick.state.me.reward?.length
+    ? await send(pick, 'reward', { n: pick.state.me.reward[0] })
+    : pick
   const shown = await send(client, 'unseal', { i: 0 })
   await stop()
   await launch()
@@ -72,8 +86,14 @@ test('HTTP 实机房间的独立席位、越权拒绝、重复操作与重启恢
   assert.equal(quick.state.players[1].hero, 1)
   assert.ok(quick.state.players.every((p) => p.hex.length === 3))
   const pr = quick.state.battle.prompt
-  assert.equal(pr.kind, 'order')
-  const invalid = await send(quick, 'move', { step: 0, value: { order: [0, 0], sink: -1 } })
+  assert.equal(pr.kind, 'roll')
+  const invalid = await post({
+    route: 'action',
+    code: quick.state.code,
+    token: quick.token,
+    revision: 0,
+    move: { type: 'move', step: 0, value: 2 },
+  })
   assert.ok(invalid.error)
   await stop()
   await launch()

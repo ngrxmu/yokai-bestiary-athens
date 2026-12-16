@@ -317,10 +317,10 @@
   margin: 1.6vh 0;
 }
 .packitem {
-  width: min(16.5vw, 32vh, 236px);
+  width: min(13.7vw, 31vh, 222px);
   min-width: 108px;
 }
-.packitem:nth-child(5) {
+.packitem:nth-child(4) {
   margin-left: 1.4vw;
 }
 .packitem > small,
@@ -779,6 +779,13 @@
   perspective: 650px;
   transform: rotate(-6deg);
 }
+.empty-deck {
+  width: 100%;
+  padding-inline: 7px;
+  text-wrap: balance;
+  font-size: clamp(12px, 1vw, 16px);
+  color: #d8c7ab;
+}
 .pile .card {
   box-shadow:
     0 2px 0 #0a1121,
@@ -789,7 +796,7 @@
     0 9px 0 #b8a271,
     0 17px 21px #020712d4;
 }
-.pile span {
+.pile > span {
   display: block;
   background: #061324ca;
   border-block: 1px solid var(--line);
@@ -935,20 +942,6 @@
 .choicepic.picked .portrait {
   outline: 2px solid #efce83;
 }
-.allocate {
-  display: flex;
-  align-items: center;
-  gap: 25px;
-}
-.allocate label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  white-space: nowrap;
-}
-.allocate input {
-  width: 200px;
-}
 .log {
   border-left: 1px solid var(--line);
   width: 29%;
@@ -1045,9 +1038,19 @@
 }
 .resultstats {
   padding: 14px 24px;
+  max-width: 100%;
 }
 .resultstats h3 {
   margin: 0 0 7px;
+}
+.outcome {
+  color: #f3e3c9;
+  font-size: clamp(14px, 1.15vw, 18px);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.resultstats .outcome {
+  margin: 0 0 10px;
 }
 #effects {
   position: fixed;
@@ -1464,7 +1467,7 @@
   .packitem .tiny {
     padding: 4px 6px;
   }
-  .packitem:nth-child(5) {
+  .packitem:nth-child(4) {
     margin-left: 0;
   }
   .shopbody {
@@ -1963,7 +1966,7 @@
     width: 27px;
     box-shadow: 0 1px 4px #040915;
   }
-  .pile span {
+  .pile > span {
     margin: 0;
     white-space: nowrap;
     padding: 4px;
@@ -2073,12 +2076,6 @@
     padding: 3px 4px;
     min-height: 21px;
   }
-  .allocate {
-    gap: 10px;
-  }
-  .allocate input {
-    width: 105px;
-  }
   .results .crest {
     width: 88px;
   }
@@ -2119,4 +2116,24 @@
 }
 .afterimage .glint {
   animation: none;
+}
+
+.origin-tag {
+  display: block;
+  font-size: 12px;
+  color: var(--gold);
+}
+.seat-group {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.seat-group h3 {
+  margin: 0 0 10px;
+}
+.seat-group small {
+  font-weight: 400;
+  color: var(--gold);
+}
+.command .row {
+  flex-wrap: wrap;
 }

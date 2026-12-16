@@ -21,7 +21,7 @@ import {
 import { fmt, setReferences, showKeyword } from './keywords.js'
 import { installCardPreview } from './preview.js'
 import { buffTable } from './buffs.js'
-import { fx, audio, clearEffects, positionEffects, preferences as pref, savePreferences } from './fx.js'
+import { fx, audio, clearEffects, finishPlayback, positionEffects, preferences as pref, savePreferences } from './fx.js'
 import { battleSpeeds } from './combat-timing.js'
 import { stage, heroData, perks, playPanel, playAction, ui } from './play.js'
 const $ = (s) => document.querySelector(s)
@@ -31,6 +31,7 @@ const root = $('#root'),
 let catalog,
   game = null,
   auth = null,
+  finishing = null,
   panels = [],
   chat = [],
   live = '',
@@ -115,11 +116,21 @@ async function api(body) {
   if (data.error) throw Error(data.error)
   return data
 }
+async function finishDuel(token) {
+  await finishPlayback()
+  if (token !== finishing) return
+  finishing = null
+  if (game.phase === 'battle') return // Other tables are still playing.
+  clearEffects()
+  window.scrollTo(0, 0)
+  render()
+}
 function update(r) {
   if (r.same) return
   const old = game
   if (old && old.version > r.state.version) return
-  const changedDuel = r.state.battle && old?.phase === 'battle' && old.battle.step !== r.state.battle.step
+  const changedDuel = r.state.battle && old?.phase === 'battle' && old.playoff === r.state.playoff &&
+    old.battle.step !== r.state.battle.step
   const previous = changedDuel ? beforeImpact() : {}
   live = r.live
   game = r.state
@@ -127,22 +138,26 @@ function update(r) {
   const p = game.me,
     pr = game.battle?.prompt
   const stageChange = !old || old.phase !== game.phase || old.me.stage !== p.stage
-  if (stageChange || old.playoff !== game.playoff) clearEffects()
+  // The last move and the results can arrive in the same server response.
+  // Keep rendering the resolved arena through the final impact, even if a
+  // second poll reports that the other tables have also finished.
+  if (!old || !game.battle || old.playoff !== game.playoff) finishing = null
+  const lastMove = changedDuel && !pr && game.battle.winner != null && !!game.battle.reason
+  if (lastMove) finishing = Symbol()
+  if (!finishing && (stageChange || old.playoff !== game.playoff)) clearEffects()
   if (stageChange) {
     panels = panels.filter((x) => ['atlas', 'detail', 'rules', 'chat', 'heroInfo', 'hexInfo'].includes(x.type))
     ui.tab = 'shop'
     ui.skip = null
-    ui.refund = false
+    ui.returnR = null
     ui.flip = -1
     ui.order = []
     ui.sink = -1
-    window.scrollTo(0, 0)
+    if (!finishing) window.scrollTo(0, 0)
   }
   if (pr && (game.battle.step !== old?.battle?.step || old?.playoff !== game.playoff)) {
     ui.order = []
     ui.sink = -1
-    ui.points = Math.floor((pr.points || 0) / 2)
-    ui.keep = pr.maxKeep
   }
   if (game.phase === 'end') {
     const history = JSON.parse(localStorage.athensHistory || '[]')
@@ -160,15 +175,14 @@ function update(r) {
     }
     if (saved()?.code === game.code) localStorage.removeItem('athensResume')
   }
-  if (
+  const rerender =
     !old ||
     game.phase !== 'battle' ||
     stageChange ||
     changedDuel ||
     game.playoff !== old.playoff ||
     (chat.length && chat.at(-1).id >= old.version)
-  )
-    render()
+  if (rerender && (!finishing || lastMove)) render()
   if (
     stageChange ||
     (changedDuel && current()?.type === 'detail') ||
@@ -179,6 +193,7 @@ function update(r) {
     const events = game.battle.events.filter((e) => e.id > old.battle.seq)
     fx(events, p.id)
     combatMotion(events, p.id, previous)
+    if (lastMove) finishDuel(finishing)
   }
   if (p.notice && p.notice !== old?.me.notice) toast(p.notice)
 }
@@ -219,6 +234,7 @@ async function resume(key) {
   }
 }
 function home(clear = false) {
+  finishing = null
   clearEffects()
   if (clear && auth?.code === saved()?.code) localStorage.removeItem('athensResume')
   sessionStorage.removeItem('athensRoom')
@@ -305,13 +321,13 @@ function topbar() {
 function render() {
   preview.clear(root)
   document.body.classList.toggle('ingame', !!game)
-  document.body.classList.toggle('fighting', game?.phase === 'battle')
+  document.body.classList.toggle('fighting', !!finishing || game?.phase === 'battle')
   const offsets = [...document.querySelectorAll('#root [data-scroll]')].map((el) => [
     el.dataset.scroll,
     el.scrollLeft,
     el.scrollTop,
   ])
-  root.innerHTML = game ? topbar() + stage(game, catalog, live) : menu()
+  root.innerHTML = game ? topbar() + stage(game, catalog, live, !!finishing) : menu()
   positionEffects()
   for (const [k, x, y] of offsets) document.querySelector('[data-scroll="' + k + '"]')?.scrollTo(x, y)
 }
@@ -408,7 +424,6 @@ function detail(n, side) {
     <div class="attributes">${c.grade ? fmt('器灵') + ' ' : ''}${stats(c.attack, c.defense)} ${c.grade ? '装备 ' + stats('+' + c.equip.attack, '+' + c.equip.defense) : ''}</div>
     ${currentStats}<h4 class="skill-title">${c.grade ? '装备技能' : '角色技能'}<small>点击下划线词条查看说明</small></h4><p>${fmt(c.skill)}</p>
     ${c.spirit ? '<h4>' + fmt('器灵归手') + '</h4><p>' + fmt(c.spirit.returnSkill.replace('归手技：', '')) + '</p>' : ''}
-    ${n === 97 ? '<p>本局潮汐态基础面板按 6/6 结算。</p>' : ''}
     <p class="muted">公共库存 ${c.publicCopies}　储备 ${c.reserveCopies} ${c.buyCostGold != null ? '　买入 ' + c.buyCostGold + ' 金' : ''}${c.sellRefundGold != null ? '　卖出 ' + c.sellRefundGold + ' 金' : ''}</p>
     ${bonds.length ? '<h4>羁绊</h4>' + bonds.map((b) => '<p>' + fmt(b.summary) + '</p>').join('') : ''}
     <div class="row">${links.map((x) => btn('detail', x.name, x.n, 'tiny')).join('')}${btn('atlas', icon('cards', 17) + ' 进入图鉴', '', 'tiny')}${btn('cardLink', icon('copy', 16) + ' 卡牌链接', n, 'tiny')}</div>
@@ -423,22 +438,25 @@ function rules(p) {
 在主界面点左上角的头像可以改名。房主创建房间后点击「邀请好友」复制链接。其他玩家也可输入同一服务器上的六位房间号。选定契约者，等客人确认准备后，由房主开始游戏。
 在「单人试炼」中切换契约者可预览对应流派，点「完整牌组」查看神器、器灵与神谕。快速对决可指定或随机匹配另一套成型牌组，直接打一场擂台战。六人联赛仍从启程包开始。
 ### 02　从启程包到备战
-选择一项神谕，逐张点击启程包的牌背，再指定要退回的 R 卡。第 5 张 N 卡可换 1 金。商店里的卡面可以点开查阅，点下方的购买按钮才会花费金币。
-起手至少 8 张。点击「我的神器」可将神器改为器灵，洗入牌库并计入张数。牌库里的角色可以卖出或进化。每场战斗开始前可调整配置，锁定的商店槽位会跨轮保留。
+选择一项神谕，逐张点击启程包的牌背，N 与 R 各选一张退回，保留两张 N 和两张 R。商店里的卡面可以点开查阅，点下方的购买按钮才会花费金币。
+主备战和中场整备开始时，商店都会免费刷新一次。最多锁定两张牌，手动刷新时保留，到下一次自动刷新后解锁。普通刷新优先使用限时券、永恒券，券用完后每次花 2 金，可以连续刷新。
+起手至少 8 张。点击「我的神器」可将神器改为器灵，洗入牌库并计入张数。牌库里的角色可以卖出、晋升或用泥偶复制。每场战斗开始前都能调整配置。
 ### 03　手动翻牌
 点数较高的一方选择先攻或先守。守擂者先翻牌登场。轮到你时，点发光的牌库或「翻开卡牌」。结算接力与登场效果后，你可以装备神器。攻方确认攻击后才会对比数值。
 伤害达到剩余防御则击破，攻方留场转为守方。否则守方扣除伤害继续守擂，攻方换下一张。每次穿透也要由守方亲自翻牌。
 ### 04　查看场面
-点击卡牌查看详情，点击「结界」「退场」「神器」查看区域。点「擂台战报」可追溯最近的效果。图鉴支持输入名称或关键词，关闭后回到当前操作。
+点击卡牌查看详情。「结界」按席位展示叠牌。「退场」可查看入墓和本战移除的牌。「神器」列出手牌和失灵神器。点「擂台战报」可追溯最近的效果。图鉴支持输入名称或关键词，关闭后回到当前操作。
 ### 05　胜负与重连
-需要翻牌时牌库为空、结界超席或冥府退场超限都会判负。六个大轮各有两场对战。总荣誉分决定排名。刷新页面会恢复席位，在设置中返回主界面可以保留对局。主动退出联机房间会由人机接管。
+最后一张牌可以正常出战。再次需要翻牌时，若处理完回库效果仍无牌可翻，点击「确认无牌可翻」后判负。结界超席或冥府退场超限也会判负。擂台和结算页都会显示胜负原因。
+六个大轮各有两场对战。总荣誉分决定排名。刷新页面会恢复席位，在设置中返回主界面可以保留对局。主动退出联机房间会由人机接管。
 `)
   const i = p.chapter || 0
   const content = parts[i]
     .replace(/^`{3}[\s\S]*?^`{3}/gm, (s) =>
-      s.includes('S1[')
-        ? '翻牌登场 → 沉默判定 → 接力、光环、神谕和契约 → 角色技能与抉择 → 装备神器 → 伤害结算 → 成功技与离场技 → 穿透追击或交换攻守。每一步均检查结界与冥府上限。'
-        : '',
+      s.includes('S0[')
+        ? '翻牌前效果 → 本人翻牌与换防 → 沉默、接力、光环和神谕 → 登场技与抉择 → 装备与交战前效果 → 确认攻防 → 伤害、成功技与离场。穿透时守方补翻并承伤，补翻牌未被击破则守方继续守擂。'
+        : s.includes('Top[') ? '角色战败默认进入结界，同名或指定角色共享席位。潜航置底触发潜航技，逆流从最底端抽牌置顶。失灵神器可充能回手或铸灵入库。'
+          : '选秀与收入 → 主备战 → 第一战和发奖 → 中场整备 → 第二战和发奖 → 大轮结榜。',
     )
     .split('\n')
     .slice(1)
@@ -564,7 +582,7 @@ function panelContent(p) {
             .map(([key, speed]) => `<option value="${key}" ${key === pref.battleSpeed ? 'selected' : ''}>${speed.label}</option>`)
             .join('')}</select></label>
           <label>音量<input type="range" min="0" max="100" id="loud" value="${pref.volume}"></label><button ${data('full')}>切换全屏 ${icon('full')}</button></div>
-    ${game ? btn('home', '返回主界面 · 保留席位', '', 'widebtn gold') + btn('leave', '退出房间', '', 'widebtn') : ''}<center class="muted">妖怪图鉴 · 雅典篇　v2.2.0</center>`,
+    ${game ? btn('home', '返回主界面 · 保留席位', '', 'widebtn gold') + btn('leave', '退出房间', '', 'widebtn') : ''}<center class="muted">妖怪图鉴 · 雅典篇　诸神轮转版　v${catalog.version}</center>`,
       )
     case 'leave':
       return modal(
@@ -790,10 +808,6 @@ document.addEventListener('input', (e) => {
   }
   if (id === 'code') e.target.value = value.replace(/\D/g, '')
   if (id === 'trialRival') p.rival = value === '' ? undefined : Number(value)
-  if (id === 'alloc') {
-    ui.points = Number(value)
-    $('#points').innerHTML = stats(ui.points, game.battle.prompt.points - ui.points)
-  }
 })
 document.addEventListener('keydown', (e) => {
   if (keywordDialog.open) return
@@ -810,6 +824,10 @@ document.addEventListener('keydown', (e) => {
 async function setup() {
   savePreferences()
   catalog = await fetch('/catalog').then((r) => r.json())
+  if (!catalog.version) {
+    root.innerHTML = '<main class="centerstage">' + heading('当前服务仍是旧版', '请重新运行「启动游戏.command」打开诸神轮转版。') + '</main>'
+    return
+  }
   setReferences(catalog)
   fetch('/invite')
     .then((r) => r.json())
