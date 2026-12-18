@@ -1,3 +1,4 @@
+import { impactPlan, impactCanvas } from './impact.js'
 import { esc, icon } from './ui.js'
 import { battleNotice, battleSpeed, impactMs } from './combat-timing.js'
 export const preferences = Object.assign(
@@ -20,7 +21,7 @@ function draw(t) {
   const w = canvas.width,
     h = canvas.height
   ctx.clearRect(0, 0, w, h)
-  if (!preferences.fx) return
+  if (!motionEnabled()) return
   for (const [a, b, c, d, e] of stars) {
     const x = w * a + 14 * Math.cos(c * 20 + t / 4600),
       y = h * (1 - ((b + (t / 80000) * (0.4 + d)) % 1))
@@ -62,6 +63,51 @@ function note(freq, seconds, gain = 0.06, start = 0, type = 'sine', end = freq) 
   o.start(t)
   o.stop(t + seconds)
 }
+// Short filtered noise adds texture to transients without loading samples.
+let noise
+function accent(cue, start) {
+  if (!ac || !preferences.sound || !cue) return
+  const { kind, weight } = cue
+  const tone = {
+    bolt: 2460,
+    tide: 430,
+    fire: 780,
+    bloom: 1540,
+    guard: 940,
+    stone: 180,
+    soul: 330,
+    steel: 2800,
+    wound: 220,
+    void: 650,
+    sun: 1230,
+  }[kind]
+  const pitched = ['bloom', 'sun', 'tide', 'soul', 'void', 'guard'].includes(kind)
+  if (!noise) {
+    noise = ac.createBuffer(1, ac.sampleRate * 0.56, ac.sampleRate)
+    const values = noise.getChannelData(0)
+    for (let i = 0; i < values.length; i++) values[i] = Math.random() * 2 - 1
+  }
+  const src = ac.createBufferSource(),
+    filter = ac.createBiquadFilter(),
+    gain = ac.createGain(),
+    t = ac.currentTime + start
+  filter.type = 'bandpass'
+  filter.frequency.setValueAtTime(tone, t)
+  filter.frequency.exponentialRampToValueAtTime(pitched ? tone * 1.9 : 70, t + 0.36)
+  gain.gain.setValueAtTime(0.0001, t)
+  gain.gain.exponentialRampToValueAtTime((pitched ? 0.085 : 0.23) * weight, t + 0.013)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.51)
+  src.buffer = noise
+  src.connect(filter).connect(gain).connect(master)
+  src.start(t)
+  if (pitched) {
+    note(tone * 0.5, 0.6, 0.042, start, 'sine', tone * 0.51)
+    note(tone * 0.75, 0.68, 0.037, start + 0.105)
+  } else {
+    note(136, 0.39, 0.17 * weight, start, 'triangle', 31)
+    if (kind === 'bolt') note(1250, 0.22, 0.056, start + 0.038, 'triangle', 93)
+  }
+}
 function score() {
   if (!preferences.music || document.hidden) return
   const bass = [110, 87.31, 130.81, 98][Math.floor(idx / 8) % 4]
@@ -90,6 +136,9 @@ export function audio() {
     note(1140, 0.2, 0.015, 0.035)
   } catch {}
 }
+export function quietForFilm(playing) {
+  if (master) master.gain.value = !playing && preferences.sound ? preferences.volume / 65 : 0
+}
 export function savePreferences() {
   localStorage.athensSettings = JSON.stringify(preferences)
   document.body.classList.toggle('still', !preferences.fx)
@@ -98,11 +147,16 @@ export function savePreferences() {
 }
 
 const host = document.querySelector('#effects')
+const bursts = impactCanvas(host)
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+export const motionEnabled = () => preferences.fx && !reduced.matches
+reduced.addEventListener('change', clearEffects)
 const feed = document.createElement('div')
 feed.className = 'effect-feed'
 const waiting = []
 
 export function clearEffects() {
+  bursts.stop()
   sparks = []
   waiting.length = 0
   feed.replaceChildren()
@@ -142,16 +196,25 @@ export function positionEffects() {
 window.addEventListener('resize', positionEffects)
 window.addEventListener('scroll', positionEffects, { passive: true })
 
-function announce({ headline, details, duration }, id, color) {
+function announce({ headline, details, duration }, id, color, players,delay=0) {
   const card = document.createElement('div')
   card.className = 'burst ' + headline.fx
   card.style.setProperty('--fx', color)
+  card.style.animationDelay=delay+'ms'
   card.style.animationDuration = duration + 'ms'
-  const side = (e) => e.actor === id ? '我方' : '对方'
+  const side = (e) =>
+    players ? esc(players.find((p) => p.id === e.actor)?.name) : e.actor === id ? '我方' : '对方'
   const text = (e) => esc(e.text) + (e.count > 1 ? ' ×' + e.count : '')
-  card.innerHTML = `<strong><b>${side(headline)}</b>${text(headline)}</strong>` +
-    details.map((e) => '<small>' + (e.actor === headline.actor ? '' : side(e) + ' · ') + text(e) + '</small>').join('')
-  card.addEventListener('animationend', () => {
+  card.innerHTML =
+    `<strong><b>${side(headline)}</b>${text(headline)}</strong>` +
+    details
+      .slice(0, innerWidth < 680 ? 2 : 4)
+      .map((e) => '<small>' + (e.actor === headline.actor ? '' : side(e) + ' · ') + text(e) + '</small>')
+      .join('')
+  const hidden = details.length - (innerWidth < 680 ? 2 : 4)
+  if (hidden > 0) card.insertAdjacentHTML('beforeend', '<small>另有 ' + hidden + ' 项 · 见战报</small>')
+  card.addEventListener('animationend', (e) => {
+    if (e.target !== card) return
     card.remove()
     positionEffects()
   })
@@ -163,7 +226,7 @@ function announce({ headline, details, duration }, id, color) {
   positionEffects()
 }
 
-export function fx(events, id) {
+export function fx(events, id, players) {
   // The verdict has a permanent place in the command area. A standalone
   // end event must not displace the preceding strike or play a second hit.
   if (!events.length || events.every((e) => e.fx === 'end')) return
@@ -172,8 +235,11 @@ export function fx(events, id) {
   const action = events.find((e) => e.fx === 'attack')
   const focus = notice.headline
   const block = focus.fx === 'block'
-  const color = block ? '#9ce6ff' : focus.fx === 'kill' ? '#ff9350' : '#ffdb88'
-  const impact = action ? impactMs * speed.motion / 1000 : 0
+  const ids = Array.from(document.querySelectorAll('.arena .inplay'), (el) => Number(el.dataset.field))
+  const cues = impactPlan(events, ids)
+  const color = block ? '#9ce6ff' : focus.fx === 'kill' ? '#ff9350' : cues[0]?.color || '#ffdb88'
+  const impact = action ? (impactMs * speed.motion) / 1000 : 0
+  accent(cues[0], impact)
   if (action) {
     note(220, 0.34, 0.28, 0.04, 'triangle', 32)
     note(80, 0.6, 0.38, impact, 'sine', 26)
@@ -193,6 +259,8 @@ export function fx(events, id) {
   if (!preferences.fx) return
   const scene = document.querySelector('.arena')
   if (!scene) return
+  if (!motionEnabled()) return announce(notice, id, color, players)
+  bursts.launch(cues, impact * 1000, speed.motion)
   if (action) {
     scene.style.animationDelay = impact + 's'
     scene.classList.add('quake')
@@ -205,16 +273,18 @@ export function fx(events, id) {
     ?.getBoundingClientRect()
   const dx = target ? target.x + target.width / 2 : x
   const start = performance.now() + impact * 1000
-  sparks.push(...Array.from({ length: action ? 110 : 45 }, () => ({
-    x: action ? x : dx,
-    y,
-    color,
-    start,
-    lifetime: 880 * speed.motion,
-    size: 1 + Math.random() * 3,
-    dx: (Math.random() - 0.5) * 520,
-    dy: (Math.random() - 0.65) * 500,
-  })))
+  sparks.push(
+    ...Array.from({ length: action ? 45 : 15 }, () => ({
+      x: action ? x : dx,
+      y,
+      color,
+      start,
+      lifetime: 880 * speed.motion,
+      size: 1 + Math.random() * 3,
+      dx: (Math.random() - 0.5) * 520,
+      dy: (Math.random() - 0.65) * 500,
+    })),
+  )
   // New effects must not destroy a previous impact or its still-readable text.
   const wave = document.createElement('div')
   wave.className = 'effect-wave'
@@ -222,7 +292,7 @@ export function fx(events, id) {
   wave.innerHTML = `${action ? '<i class="slash"></i>' : ''}<i class="shock"></i>${block ? icon('shield', 106) : ''}`
   wave.querySelector('.shock').addEventListener('animationend', () => wave.remove())
   host.append(wave)
-  announce(notice, id, color)
+  announce(notice, id, color, players, action ? 400*speed.motion:0)
 }
 
 export async function finishPlayback() {

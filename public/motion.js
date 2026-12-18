@@ -1,4 +1,4 @@
-import { preferences } from './fx.js'
+import { preferences, motionEnabled } from './fx.js'
 import { battleSpeed, impactMs, lungeMs } from './combat-timing.js'
 
 // Preserve the two visible cards long enough to animate the impact even
@@ -61,7 +61,11 @@ function scatter(snapshot, tempo, delay) {
         el,
         [
           { transform: 'none', filter: 'brightness(1.2)' },
-          { transform: 'translate(' + dx * 0.2 + 'px,-14px)', filter: 'brightness(3.2) sepia(1)', offset: 0.19 },
+          {
+            transform: 'translate(' + dx * 0.2 + 'px,-14px)',
+            filter: 'brightness(3.2) sepia(1)',
+            offset: 0.19,
+          },
           {
             opacity: 0,
             transform:
@@ -76,7 +80,7 @@ function scatter(snapshot, tempo, delay) {
   }
 }
 export function combatMotion(events, id, old) {
-  if (!preferences.fx || !events.length || !document.querySelector('.arena')) return
+  if (!motionEnabled() || !events.length || !document.querySelector('.arena')) return
   const tempo = battleSpeed(preferences.battleSpeed).motion
   const attack = events.find((e) => e.fx === 'attack')
   const impact = attack ? impactMs * tempo : 0
@@ -135,10 +139,17 @@ export function combatMotion(events, id, old) {
           offset: 0.14,
         },
         {
-          transform: 'translateX(' + delta * 0.75 + 'px) rotate(' + Math.sign(delta) * 14 + 'deg) scale(1.12)',
+          transform:
+            'translateX(' + delta * 0.75 + 'px) rotate(' + Math.sign(delta) * 14 + 'deg) scale(1.12)',
           filter: 'brightness(1.9)',
           easing: 'ease-out',
           offset: impactMs / lungeMs,
+        },
+        {
+          transform:
+            'translateX(' + delta * 0.73 + 'px) rotate(' + Math.sign(delta) * 10 + 'deg) scale(1.08)',
+          filter: 'brightness(1.36)',
+          offset: 0.48,
         },
         { transform: 'none', filter: 'brightness(1)' },
       ],
@@ -153,7 +164,11 @@ export function combatMotion(events, id, old) {
     live?.animate(
       [
         { filter: 'none' },
-        { filter: 'brightness(1.75) drop-shadow(0 0 30px #67dbff)', transform: 'scale(.94)', offset: impactMs / 720 },
+        {
+          filter: 'brightness(1.75) drop-shadow(0 0 30px #67dbff)',
+          transform: 'scale(.94)',
+          offset: impactMs / 720,
+        },
         { filter: 'none', transform: 'none' },
       ],
       720 * tempo,

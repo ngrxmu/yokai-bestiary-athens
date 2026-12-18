@@ -10,11 +10,40 @@ export const heroes = load('players').players,
   hex = oracle.augments,
   tiers = oracle.rules.recommendedTierCombinations
 // The shop inventory also lists four contract relics described only on player sheets.
-// The index into this catalog is the sprite number as well as the compact wire ID.
+// Card numbers follow the current inventory. Artwork IDs stay stable across editions.
+const relicArt = {
+  雅典娜的猫头鹰: 100,
+  '神佑·胜利女神矛': 101,
+  冥王隐身盔: 102,
+  雷霆碎片: 103,
+  宙斯雷霆矛: 104,
+  星穹雷刃: 105,
+  海神螺号: 106,
+  波塞冬三叉戟: 107,
+  海皇鳞铠: 108,
+  圣火余烬: 109,
+  赫菲斯托斯锻炉: 110,
+  日神战车: 111,
+  丰饶之枝: 112,
+  丰饶之角: 113,
+  金羊毛: 114,
+  泰坦岩心: 115,
+  美杜莎之首: 116,
+  埃癸斯神盾: 117,
+  命运纺锤: 118,
+  斯巴达血盾: 119,
+  黄金天平: 120,
+  锻造神锤: 121,
+  阿尔戈战桨: 128,
+  奥林匹斯神酒: 129,
+  冥河渡币: 130,
+  阿喀琉斯神铠: 131,
+  冥界红石榴: 132,
+}
 export const cards = base.characters.map((c, i) => {
   const item = shop.characterPoolInventory[i]
   if (c.id !== item.cardId) throw Error('角色表顺序发生变化 ' + c.id)
-  return { ...item, ...c, n: i }
+  return { ...item, ...c, n: i, art: i }
 })
 for (const item of shop.artifactPoolInventory) {
   const relic =
@@ -25,6 +54,7 @@ for (const item of shop.artifactPoolInventory) {
     ...item,
     ...relic,
     n: cards.length,
+    art: relicArt[item.name],
     id: item.artifactId,
     attack: relic.spirit.attack,
     defense: relic.spirit.defense,
@@ -39,6 +69,8 @@ heroes.forEach((h, i) => {
 export const odds = shop.dCardMechanics.roundShopOdds
 export const catalog = {
   version: base.meta.version,
+  build: base.meta.version + '-r2',
+  customTrial: true,
   cards,
   heroes,
   quickDecks: quickDecks.map((build, i) => ({

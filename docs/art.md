@@ -1,6 +1,6 @@
 # 美术素材
 
-插画由内置 imagegen 文生图生成。可在[全套卡面](cards.jpg)中按图鉴顺序查看，或从下表逐张打开 [WebP 文件](../public/art/)。原有主场景、擂台、标题和牌背沿用初版。
+插画由内置 imagegen 文生图生成。可查看[初版卡面](cards.jpg)和[新版五件神器](artifacts-v3.3.jpg)，或从下表逐张打开 [WebP 文件](../public/art/)。原有主场景、擂台、标题和牌背沿用初版。
 
 ## 稀有度卡框
 
@@ -23,9 +23,9 @@
 
 ## 卡牌插画
 
-每张卡牌和契约者各使用一个独立文件。文件名中的数字沿用游戏内的插画编号，从 0 开始。角色牌为 0–99，神器牌为 100–121，契约者为 122–127。图鉴展示的卡牌序号从 1 开始。
+每张卡牌和契约者各使用一个独立文件。文件名中的数字沿用游戏内的插画编号，从 0 开始。角色牌为 0–99，神器牌为 100–121 和 128–132，契约者为 122–127。图鉴展示的卡牌序号按本版库存顺序从 1 开始，与插画文件编号独立。
 
-每批生成四列两行的八幅画，从左到右先读上排再读下排。导出时沿分界线分割，向内留出少量余量，按 4∶5 比例居中取图并编码为 WebP。末批重绘的 8 幅沿用原编号。
+原有插画每批生成四列两行的八幅画，从左到右先读上排再读下排。导出时沿分界线分割，向内留出少量余量，按 4∶5 比例居中取图并编码为 WebP。末批重绘的 8 幅沿用原编号。
 
 | 游戏资源 | 主体 | 提示词位置 |
 | --- | --- | --- |
@@ -530,3 +530,17 @@ Heavenly Greek ARTIFACT tier. Distinct architectural border like an exquisite mi
 ### 专属 · frame-oath.webp
 
 Private pact relic reserved for an oracle. Distinctive custom high-fantasy antique Greek LOCKET theme: elegant delicate Old Gold and turquoise jewelry chain of thick INTERLOCKING oval links wraps around all four very thin straight dark teal frame rails. At the top center, a lustrous deep EMERALD GREEN hexagonal precious stone in a small ornate baroque gold oval brooch, looped with thin gold braided cords, occupying only the upper 6% of the total height. Symmetric four-leaf decorative green and golden L-shaped knots at the corners. Tiny turquoise highlights. A small delicately carved Greek infinity knot sits at the center of the bottom rail. Precious, slender, ceremonial. Keep top and bottom very slim. Metallic intertwined golden links are clear and prominent. No wings, no spikes, no faces.
+
+## v3.3 新增神器
+
+![五件神器的器灵面板与装备加成](artifacts-v3.3.jpg)
+
+内置 imagegen 生成六格插画图集，按从左至右、从上到下的顺序取前五格。图鉴按新版库存表排列，插画沿用固定编号。
+
+[阿尔戈战桨](../public/art/card-128.webp) · [奥林匹斯神酒](../public/art/card-129.webp) · [冥河渡币](../public/art/card-130.webp) · [阿喀琉斯神铠](../public/art/card-131.webp) · [冥界红石榴](../public/art/card-132.webp)
+
+```text
+Paint ONE precise game texture atlas, landscape 6:5 aspect. Exactly SIX independent, fully finished vertical illustrations arranged in a perfectly regular grid of THREE columns and TWO rows. Hard cuts at x=33.33%,66.67% and y=50%. Full bleed edge-to-edge; NO gutters, frames, borders, UI, labels, numbers, writing or watermarks. No objects cross cuts. Premium Greek mythology trading card art. Semi-realistic hand-painted cinematic fantasy with expressive brushwork, deep cast shadows, exquisite material details, saturated luminous light. One magical relic per panel, instantly readable silhouette, strong contrast, large close-up focal point near 40% cell height, bottom quarter expendable. No people.
+Top row left to right: (1) The Argo's enchanted single long carved bronze and wood rowing oar, diagonal across crashing turquoise waves, golden wing motif on its wide blade and ancient Greek ship in background. (2) An ornate ancient Greek two-handled golden cup of Olympian wine brimming and swirling with glowing violet liquid and stars among marble columns at sunset. (3) A single oversized ancient silver obol coin with an embossed skull in profile and meander ring, floating over the dark River Styx, ghostly cyan flames.
+Bottom row left to right: (4) Achilles' divine gleaming gold muscle cuirass with embossed lion, intricate winged shoulders and blood red cloak in shaft of sunlight amid a Greek armory. Empty suit of armor. (5) Persephone's cracked-open ruby pomegranate, luminous translucent red seeds spilling and flying, delicate gold leaves in dark amethyst underworld cavern. (6) A single winged golden laurel victory wreath floating above blue mountains at dawn.
+```

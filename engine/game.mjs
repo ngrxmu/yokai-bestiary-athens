@@ -14,8 +14,19 @@ import {
   minimum,
 } from './catalog.mjs'
 import { makeMatch, submit, battleView, botChoice, battleFinished } from './battle.mjs'
-import { market, prepare, botPrepare, privateMarket, heavenlyReward, giveRandomCharacter } from './market.mjs'
+import {
+  market,
+  prepare,
+  botPrepare,
+  privateMarket,
+  syncShops,
+  relics,
+  grantRelic,
+  canOwn,
+  addCard,
+} from './market.mjs'
 import { equipQuickDeck } from './quick.mjs'
+import { trialBuild, trialError } from '../public/trial-rules.js'
 export function createGame(code, mode = 'online') {
   let r = Math.random() * 100
   return {
@@ -39,7 +50,8 @@ export function createGame(code, mode = 'online') {
 export function seatPlayer(g, name, hero, bot = false) {
   check(g.phase === 'lobby' && g.players.length < 6, '房间已满或对局已开始')
   const id = range(6).find((i) => !g.players.some((p) => p.id === i))
-  if (!Number.isInteger(hero) || !heroes[hero] || g.players.some((p) => p.hero === hero))
+  const mirrorTrial = g.mode === 'quick' && bot && g.trialDecks?.some(Boolean)
+  if (!Number.isInteger(hero) || !heroes[hero] || (!mirrorTrial && g.players.some((p) => p.hero === hero)))
     hero = range(6).find((i) => !g.players.some((p) => p.hero === i))
   const player = {
     id,
@@ -62,7 +74,10 @@ export function seatPlayer(g, name, hero, bot = false) {
     score: 0,
     roundWins: 0,
     metric: 0,
-    finalScore: 0,
+    forged: 0,
+    acquired: [],
+    mimics: 0,
+    bonusTicket: 0,
     history: [],
     streak: 0,
     revision: 0,
@@ -72,43 +87,64 @@ export function seatPlayer(g, name, hero, bot = false) {
 }
 const find = (g, id) => (id === 6 ? g.mirror : g.players.find((p) => p.id === id))
 function tieStats(g, p) {
-  const tied = p.history.filter((h) => h.id !== 6 && find(g, h.id).score === p.score)
+  const real = p.history.filter((h) => h.id !== 6)
+  const tied = real.filter((h) => find(g, h.id).score === p.score)
+  const late = g.round < 6 ? [g.round] : [6, 5, 4]
   return [
     p.score,
     p.wins,
-    tied.reduce((s, h) => s + (h.won ? 1 : -1), 0),
-    p.history.reduce((s, h) => s + (h.won && h.id !== 6 ? find(g, h.id).score : 0), 0),
-    p.finalScore,
-    p.gold + p.grace,
+    tied.reduce((a, h) => a + (h.won ? 1 : -1), 0),
+    real.reduce((a, h) => a + (h.won ? find(g, h.id).score : 0), 0),
+    ...late.map((r) => p.history.filter((h) => h.turn.startsWith(r + '-') && h.won).length),
   ]
 }
 export function ranking(g) {
+  if (g.placements || g.seeds) return [...(g.placements || g.seeds)]
   return [...g.players]
     .sort((a, b) => {
-      if (g.champion != null && (a.id === g.champion || b.id === g.champion))
-        return a.id === g.champion ? -1 : 1
       const aa = tieStats(g, a),
         bb = tieStats(g, b)
-      for (let i = 0; i < aa.length; i++) if (aa[i] !== bb[i]) return bb[i] - aa[i]
-      return a.id - b.id
+      for (const i of range(aa.length)) if (aa[i] !== bb[i]) return bb[i] - aa[i]
+      return (
+        (b.gold || 0) - (a.gold || 0) ||
+        (g.seats ? g.seats.indexOf(a.id) - g.seats.indexOf(b.id) : a.id - b.id)
+      )
     })
     .map((p) => p.id)
 }
-function* allPairs(ids) {
-  if (!ids.length) {
-    yield []
-    return
-  }
-  for (const b of ids.slice(1)) {
-    for (const rest of allPairs(ids.slice(1).filter((i) => i !== b))) yield [[ids[0], b], ...rest]
-  }
+const schedule = tournament.matchmakingSystem.sixPlayerSchedule
+const repeats = (pairs, last) =>
+  pairs.some((pair) => last?.some((prev) => pair.every((id) => prev.includes(id))))
+const mapTemplate = (ids, entry) => entry.matches.map((pair) => pair.map((v) => ids[Number(v.slice(1)) - 1]))
+function rotation(g) {
+  const ids = g.seats.slice()
+  if (ids.length === 5) ids.push(6)
+  if (ids.length === 6) return schedule.canonicalFiveMatchPool.map((entry) => mapTemplate(ids, entry))
+  const [a, b, c, d] = ids
+  return [
+    [
+      [a, d],
+      [b, c],
+    ],
+    [
+      [a, c],
+      [b, d],
+    ],
+    [
+      [a, b],
+      [c, d],
+    ],
+  ]
 }
-export function pairing(g) {
-  const schedule = tournament.matchmakingSystem.sixPlayerSchedule,
-    k = g.schedule.length
-  if (g.players.length === 4) {
-    const [a, b, c, d] = k < 3 ? g.seats : ranking(g)
-    const pairs = [
+function showdown(g, last) {
+  const ids = ranking(g)
+  if (ids.length === 6)
+    return schedule.phaseC_R6BracketedShowdown.tabletopPriorityTemplates
+      .map((entry) => mapTemplate(ids, entry))
+      .find((pairs) => !repeats(pairs, last))
+  for (const odd of ids.slice().reverse()) {
+    const [a, b, c, d] = ids.filter((i) => i !== odd)
+    for (const plan of [
       [
         [a, b],
         [c, d],
@@ -121,119 +157,119 @@ export function pairing(g) {
         [a, d],
         [b, c],
       ],
-    ]
-    if (k < 3) return pairs[2 - k]
-    if (k >= 10) return pairs[k === 10 ? 1 : 0]
-    return pairs.find(
-      (t) => !t.some((pair) => g.schedule.at(-1).some((prev) => pair.every((id) => prev.includes(id)))),
+    ]) {
+      const pairs = [...plan, [odd, 6]]
+      if (!repeats(pairs, last)) return pairs
+    }
+  }
+}
+export function pairing(g) {
+  const k = g.schedule.length,
+    last = g.schedule.at(-1)
+  let pairs
+  if (k >= 10 && g.players.length !== 4) {
+    pairs = showdown(g, last)
+    g.candidates = null
+  } else {
+    const pool = rotation(g),
+      past = g.schedule.slice(k - (k % pool.length))
+    const choices = pool.filter((t) => !past.some((round) => repeats(t, round)) && !repeats(t, last))
+    g.candidates = Object.fromEntries(
+      g.seats.map((id) => [
+        id,
+        choices.map((t) => t.find((pair) => pair.includes(id)).find((n) => n !== id)),
+      ]),
     )
+    pairs = pick(choices)
   }
   if (g.players.length === 5) {
-    const ranks = ranking(g)
-    const frequency = (id) => find(g, id).history.filter((h) => h.id === 6).length
-    const odd = ranks
-      .slice()
-      .reverse()
-      .sort((a, b) => frequency(a) - frequency(b))[0]
-    const neighbours = ranks.filter((i) => i !== odd)
-    const distance = (i) => Math.abs(ranks.indexOf(i) - ranks.indexOf(odd))
-    const src = pick(neighbours.filter((i) => distance(i) === 1))
+    const odd = pairs.find((pair) => pair.includes(6)).find((id) => id !== 6)
+    const ids = ranking(g),
+      i = ids.indexOf(odd),
+      src = ids[i - 1] ?? ids[i + 1]
     const source = find(g, src)
     g.mirror = {
       id: 6,
       hero: source.hero,
       name: '幻影 · ' + heroes[source.hero].codename,
       bot: true,
-      hex: source.hex,
       src,
       streak: 0,
+      hex: source.hex,
     }
-    const choices = [...allPairs(neighbours)]
-    const cost = (plan) =>
-      plan.reduce((total, pair) => {
-        const prior = g.schedule.map((t) => t.some((p) => pair.every((i) => p.includes(i))))
-        return total + (prior.at(-1) ? 100 : 0) + prior.filter(Boolean).length * (k < 5 ? 10 : 1)
-      }, 0)
-    const matches = choices.sort((a, b) => cost(a) - cost(b))[0]
-    if (k === 10)
-      return [
-        [neighbours[0], neighbours[2]],
-        [neighbours[1], neighbours[3]],
-        [odd, 6],
-      ]
-    if (k === 11)
-      return [
-        [neighbours[0], neighbours[1]],
-        [neighbours[2], neighbours[3]],
-        [odd, 6],
-      ]
-    return [...matches, [odd, 6]]
   }
-  const ids = k < 5 ? g.seats : ranking(g)
-  const map = (entry) => entry.matches.map((pair) => pair.map((v) => ids[Number(v.slice(1)) - 1]))
-  if (k < 5) return map(schedule.phaseA_RoundRobin.fixedPairings[k])
-  if (k >= 10)
-    return k === 10
-      ? [
-          [ids[0], ids[2]],
-          [ids[1], ids[3]],
-          [ids[4], ids[5]],
-        ]
-      : [
-          [ids[0], ids[1]],
-          [ids[2], ids[3]],
-          [ids[4], ids[5]],
-        ]
-  const templates = schedule.phaseB_SwissPairing.tabletopPriorityTemplates.map(map).concat([...allPairs(ids)])
-  function legal(pair) {
-    const encounters = g.schedule
-      .slice(5)
-      .filter((round) => round.some((p) => pair.every((id) => p.includes(id))))
-    return encounters.length < 2 && !g.schedule.at(-1).some((p) => pair.every((id) => p.includes(id)))
+  return pairs
+}
+function autoPrepare(g) {
+  // A bot may forge in its own position even if a human ahead of it takes time.
+  for (const id of [...g.priority, ...g.seats]) {
+    const p = find(g, id)
+    if (!p.bot || p.ready || (g.priority.includes(id) && g.priority[0] !== id)) continue
+    botPrepare(g, p)
+    g.priority = g.priority.filter((k) => k !== id)
   }
-  return templates.find((t) => t.every(legal))
+  syncShops(g)
 }
 function newRound(g) {
   g.phase = 'prep'
   g.matches = []
-  g.pairs = pairing(g)
   const ranks = ranking(g)
+  if (g.playoff) {
+    g.pairs = [
+      [ranks[0], ranks[3]],
+      [ranks[1], ranks[2]],
+    ]
+    g.candidates = null
+    delete g.mirror
+  } else g.pairs = pairing(g)
   g.tier = g.pattern[(g.round - 1) >> 1]
+  const ids = g.playoff ? ranks.slice(0, 4) : ranks
   g.priority =
-    g.round >= 4 && g.sub === 1
-      ? ranks
+    g.round >= 4 && (g.sub === 1 || g.playoff)
+      ? ids
           .slice()
           .reverse()
-          .filter((id) => !find(g, id).bot)
           .sort((a, b) => Number(!!find(g, b).priorityWin) - Number(!!find(g, a).priorityWin))
       : []
   for (const p of g.players) {
-    p.loans = []
-    p.vault = []
-    prepare(g, p, ranks.indexOf(p.id))
-    if (p.bot) botPrepare(g, p)
+    if (ids.includes(p.id)) prepare(g, p, ranks.indexOf(p.id))
+    else {
+      p.stage = 'spectator'
+      p.ready = true
+    }
   }
+  autoPrepare(g)
 }
-function begin(g, compact, rival) {
+function begin(g, compact, { rival, playerDeck, rivalDeck }) {
   const quick = g.mode === 'quick'
+  check(quick || (playerDeck == null && rivalDeck == null), '自定义牌组仅用于快速对决')
   if (quick) {
+    const builds = [playerDeck, rivalDeck].map((raw) => {
+      if (raw == null) return null
+      const error = trialError(catalog, raw)
+      check(!error, error)
+      return trialBuild(catalog, raw)
+    })
+    check(!builds[0] || builds[0].hero === g.players[0].hero, '牌组与契约者不符')
+    if (builds[1]) rival = builds[1].hero
     const choices = range(heroes.length).filter((i) => i !== g.players[0].hero)
+    if (builds.some(Boolean)) choices.push(g.players[0].hero)
     check(rival == null || choices.includes(rival), '请选择另一位契约者作为对手')
+    if (builds.some(Boolean)) g.trialDecks = builds
     seatPlayer(g, '', rival ?? pick(choices), true)
   }
-  g.round = 1
-  g.sub = 1
+  g.round = g.sub = 1
   const size = quick ? 2 : compact ? g.players.length : 6
   if (size === 4 || size === 5) {
-    for (const c of cards) {
-      if (c.rarity === 'N') g.stock[c.n] = size
-      if (c.n >= 4 && c.n < 8) {
-        g.stock[c.n] = 3
-        g.reserve[c.n] = 3
-      }
-      if (c.rarity === 'R' && c.n >= 8) g.stock[c.n] = c.n === 91 ? size - 3 : c.category === '冥府' ? size : 4
-      if (c.rarity === 'SR' && c.publicCopies) g.stock[c.n] = c.category === '神明' && size === 4 ? 2 : 3
-      if (size === 4 && c.grade === '天') g.stock[c.n] = 2
+    for (const c of cards.filter((c) => c.publicCopies)) {
+      g.stock[c.n] =
+        c.n === 91
+          ? size === 4
+            ? 1
+            : 2
+          : { N: size + 2, R: size + 2, SR: size, SSR: size === 4 ? 2 : 3, 地: size, 天: size === 4 ? 2 : 3 }[
+              c.rarity
+            ]
     }
   }
   while (g.players.length < size) seatPlayer(g, '', undefined, true)
@@ -242,30 +278,35 @@ function begin(g, compact, rival) {
   for (const p of g.players) {
     const h = heroes[p.hero]
     p.gold = h.startingResources.gold
-    p.grace = h.startingResources.grace
     p.capacity = h.startingResources.barrierSlots
     p.gear = [{ n: h.relic, spirit: false }]
   }
   if (quick) {
     g.pairs = [g.seats]
-    for (const p of g.players) equipQuickDeck(p)
+    for (const p of g.players) {
+      equipQuickDeck(p, g.trialDecks?.[p.id])
+      p.forged = p.gear.filter((x) => heaven.includes(x.n)).length
+    }
     beginDuels(g)
   } else newRound(g)
 }
 function beginDuels(g) {
   g.phase = 'battle'
-  g.schedule.push(g.pairs)
+  if (!g.playoff) g.schedule.push(g.pairs)
+  for (const p of g.players) {
+    p.stage = g.pairs.flat().includes(p.id) ? 'battle' : 'spectator'
+    p.ready = false
+    p.shop = []
+  }
   if (g.mirror) g.mirror.hex = find(g, g.mirror.src).hex
   g.matches = g.pairs.map((pair) => {
     const players = pair.map((id) => (id === 6 ? { ...find(g, g.mirror.src), ...g.mirror } : find(g, id)))
-    for (const p of players) {
-      p.stage = 'battle'
-      p.ready = false
-    }
     const loadouts = players.map((p) => ({
       ...p,
-      minimum: minimum(g.round),
+      minimum: p.quick ? 12 : minimum(g.round),
       deck: p.deck.concat(p.loans || []),
+      gold: p.lockGold ?? p.gold,
+      seedRank: p.lockGold != null ? g.seeds.indexOf(p.id) + 1 : undefined,
     }))
     return makeMatch(
       loadouts,
@@ -277,74 +318,34 @@ function beginDuels(g) {
 function award(g, m) {
   const b = m.state,
     turn = g.round + '-' + g.sub
-  const vp = tournament.subRoundRewards.victoryPointsBySubRound.find((x) => x.subRounds.includes(turn)).winVP
+  const r = tournament.subRoundRewards.victoryPointsBySubRound[g.round - 1]
   const bounty = find(g, b.sides.find((s) => s.id !== b.winner).id).streak >= 4
   for (const s of b.sides) {
     if (s.id === 6) continue
     const p = find(g, s.id),
       other = b.sides[1 - s.side],
-      won = s.id === b.winner
-    const prev = p.streak,
+      won = s.id === b.winner,
       bonus = []
-    p.before = [p.score, p.gold, p.grace]
-    p.gold = s.gold + (won ? 2 : 1)
-    p.grace = s.grace + Number(!won)
-    p.score += won ? vp : 0
-    if (won && !p.cheer && s.slots <= 4 && b.reason !== '主动认输' && !b.selfLoss) {
-      p.gold++
+    const old = p.gold
+    p.mimics += s.mimics || 0
+    p.streak = won ? Math.max(p.streak + 1, 1) : Math.min(p.streak - 1, -1)
+    const streak = Math.min(4, Math.abs(p.streak) - 1)
+    p.gold = s.gold + (won ? r.winTotalGold : r.lossTotalGold) + streak
+    p.score += won ? r.winVP : 0
+    if (streak) bonus.push(Math.abs(p.streak) + (won ? ' 连胜' : ' 连败') + ' +' + streak + ' 金')
+    if (won && !p.cheer && s.slots <= 4 && b.reason !== '主动认输') {
       p.cheer = true
-      bonus.push('诸神喝彩')
-    }
-    if (!won && (other.slots >= 7 || other.deck.length <= 2)) {
-      p.score++
-      bonus.push('浴血顽抗')
+      p.gold++
+      bonus.push('诸神喝彩 +1 金')
     }
     if (won && bounty) {
-      p.gold += 2
-      p.score++
-      bonus.push('弑神赏金')
+      p.gold += 3
+      bonus.push('弑神赏金 +3 金')
     }
-    if (won && turn === '6-2' && g.pairs[0].includes(s.id)) {
-      p.score += 2
-      bonus.push('神王加冕')
-    }
-    p.streak = won ? Math.max(prev + 1, 1) : Math.min(prev - 1, -1)
-    if (Math.abs(p.streak) >= 2) p.gold += Math.abs(p.streak) === 2 ? 1 : 2
-    if (p.streak >= 4) p.grace++
-    if (p.streak <= -4) {
-      if (g.sub === 1) p.temp++
-      else p.bonusTicket++
-    }
-    if (has(p, 26) && !won) {
-      p.gold += 2
-      p.grace++
-      bonus.push(hex[26].name)
-    }
-    if (has(p, 47) && won && prev < 0) {
-      if (prev === -1) p.gold += 3
-      if (prev === -2) {
-        p.gold += 6
-        p.grace += 2
-      }
-      if (prev <= -3 && !p.trialClaimed) {
-        p.gold += 8
-        p.reward = heavenlyReward(p)
-        p.trialClaimed = true
-      }
-    }
-    if (has(p, 61) && !p.hatched) {
-      p.egg = (p.egg || 0) + 1 + Number(won)
-      if (p.egg >= 3) {
-        p.hatched = true
-        if (p.reward?.length) p.pendingEgg = true
-        else {
-          p.reward = heavenlyReward(p)
-          p.eggReward = true
-        }
-        p.gold += 6
-        for (let j = 0; j < 2; j++) giveRandomCharacter(g, p, 'SSR')
-        bonus.push('神卵孵化')
-      }
+    if (p.streak <= -4) p.bonusTicket++
+    if (has(p, 35) && won) {
+      p.gold++
+      bonus.push(hex[35].name + ' +1 金')
     }
     p.wins += Number(won)
     p.played++
@@ -354,15 +355,19 @@ function award(g, m) {
       ? p.metric + metric
       : Math.max(p.metric, g.round === 5 && !won ? 0 : metric)
     if (g.round === 1) p.control += s.control
-    p.history.push({ id: other.id, won, reason: b.reason, bonus, turn })
+    p.history.push({
+      id: other.id,
+      won,
+      reason: b.reason,
+      bonus,
+      turn,
+      delta: [won ? r.winVP : 0, p.gold - old],
+    })
     if (g.sub === 2) {
       const w = p.roundWins
-      p.score += w
-      p.gold += w === 2 ? 2 : 1
-      p.grace += w === 0 ? 2 : 1
       p.priorityWin = w === 0
       if (!w) p.bonusTicket++
-      if (w === 2 && g.round < 6) {
+      if (w === 2) {
         if (p.bot) p.tickets++
         else p.spoils = true
       }
@@ -370,82 +375,160 @@ function award(g, m) {
     }
   }
 }
+function end(g, ids) {
+  g.phase = 'end'
+  g.placements = ids
+  g.champion = ids[0]
+  for (const p of g.players) p.stage = 'end'
+}
 function settle(g) {
   if (g.phase !== 'battle') return
-  if (g.playoff) {
-    const final = g.matches.at(-1)
-    if (!battleFinished(final.state)) return
-    g.champion = final.state.winner
-    g.phase = 'end'
-    for (const p of g.players) p.stage = 'end'
-    find(g, g.champion).history.at(-1).bonus.push('加赛夺冠')
-    return
-  }
   for (const m of g.matches) {
     if (!m.scored && battleFinished(m.state)) {
-      award(g, m)
+      if (!g.playoff && g.mode !== 'quick') award(g, m)
       m.scored = true
     }
   }
   if (g.matches.some((m) => !m.scored)) return
-  if (g.sub === 2) {
+  const winners = g.matches.map((m) => m.state.winner)
+  if (g.mode === 'quick') {
+    for (const p of g.players) {
+      p.played++
+      p.history.push({
+        id: g.seats.find((id) => id !== p.id),
+        won: winners[0] === p.id,
+        reason: g.matches[0].state.reason,
+        bonus: [],
+        turn: '1-1',
+        delta: [0, 0],
+      })
+    }
+    find(g, winners[0]).wins++
+    return end(g, [winners[0], g.seats.find((id) => id !== winners[0])])
+  }
+  if (g.playoff === 'final') {
+    return end(g, [
+      winners[0],
+      g.pairs[0].find((id) => id !== winners[0]),
+      ...g.thirdFourth,
+      ...g.seeds.slice(4),
+    ])
+  }
+  if (g.playoff === 'semi') {
+    g.thirdFourth = g.seeds.slice(0, 4).filter((id) => !winners.includes(id))
+    g.finalists = winners
+  } else if (g.playoff === 'tiebreak') {
+    if (g.seeds[4] === winners[0]) [g.seeds[3], g.seeds[4]] = [g.seeds[4], g.seeds[3]]
+  } else if (g.sub === 2) {
     const best = [...g.players].sort(
       (p, q) => q.metric - p.metric || (g.round === 1 ? q.control - p.control : 0) || p.score - q.score,
     )[0]
-    best.score++
-    best.grace++
+    best.tickets++
     best.history
       .at(-1)
       .bonus.push(
         '史诗桂冠 · ' + tournament.grandRoundRewards.grandRoundHighlightAward.rotationPool[g.round - 1].award,
       )
-  }
-  g.phase = g.mode === 'quick' || (g.round === 6 && g.sub === 2) ? 'end' : 'result'
-  for (const p of g.players) {
-    if (g.round === 6) p.finalScore += p.score - p.before[0]
-    if (g.phase === 'end' && g.mode !== 'quick') p.score += Math.min(3, Math.floor(p.grace / 4))
-    p.stage = g.phase
-    p.ready = p.bot
-    p.history.at(-1).delta = [p.score, p.gold, p.grace].map((v, i) => v - p.before[i])
-  }
-  if (g.phase === 'end' && g.mode !== 'quick') {
-    // The crown is decided on the arena when even the fourth tiebreak is tied.
-    const finalists = ranking(g)
-      .slice(0, 2)
-      .map((id) => find(g, id))
-    const other = tieStats(g, finalists[1])
-    if (
-      tieStats(g, finalists[0])
-        .slice(0, 5)
-        .every((v, i) => v === other[i])
-    ) {
-      g.playoff = true
-      g.phase = 'battle'
-      for (const p of g.players) p.stage = 'battle'
-      const extra = finalists.map((p) => ({ ...p, deck: p.deck.concat(p.loans || []), gear: [] }))
-      g.matches.push(
-        makeMatch(
-          extra,
-          extra.every((p) => p.bot),
-        ),
-      )
-      g.pairs = [...g.pairs, finalists.map((p) => p.id)]
-      settle(g)
+    if (g.round === 6) {
+      g.seeds = ranking(g)
+      if (g.seeds.length > 4) {
+        const a = tieStats(g, find(g, g.seeds[3])),
+          b = tieStats(g, find(g, g.seeds[4]))
+        g.needTiebreak = a.every((v, i) => v === b[i])
+      }
     }
   }
-}
-function advance(g) {
-  if (!g.players.every((p) => p.ready)) return
-  if (g.phase === 'prep') beginDuels(g)
-  else if (g.phase === 'result') {
-    if (g.sub === 2) {
-      g.round++
-      g.sub = 1
-    } else g.sub = 2
-    newRound(g)
+  g.phase = 'result'
+  for (const p of g.players) {
+    p.stage = 'result'
+    p.ready = p.bot || (!!g.playoff && !g.pairs.flat().includes(p.id))
   }
 }
-const matchOf = (g, id) => g.matches.findLast((m) => m.input.some((s) => s.id === id))
+function startSupply(g, rarity) {
+  const queue = ranking(g).reverse()
+  const offers = []
+  if (rarity !== '地') {
+    const pool = cards.filter((c) => !c.spirit && c.publicCopies && c.rarity === rarity).map((c) => c.n)
+    const copies = shuffle(pool.flatMap((n) => Array(g.stock[n]).fill(n)))
+    for (let i = 0; i < 6; i++) {
+      const n = copies[i] ?? pick(pool)
+      const source = i < copies.length ? 'stock' : 'gift'
+      if (source === 'stock') g.stock[n]--
+      offers.push({ n, source })
+    }
+  }
+  g.phase = 'supply'
+  g.matches = []
+  g.pairs = []
+  g.supply = { queue, offers, rarity }
+  for (const p of g.players) p.stage = 'supply'
+}
+function choices(g, p) {
+  const { rarity, offers } = g.supply
+  if (rarity === '地') return relics(g, p)
+  const legal = offers.filter((o) => canOwn(p, o.n))
+  return (legal.length ? legal : offers).map((o) => o.n)
+}
+function claim(g, p, n) {
+  const { rarity, offers, queue } = g.supply
+  check(queue[0] === p.id && choices(g, p).includes(n), '请按逆序顺位选择可领取的卡牌')
+  if (rarity === '地') grantRelic(g, p, n)
+  else {
+    const [item] = offers.splice(
+      offers.findIndex((o) => o.n === n),
+      1,
+    )
+    if (!canOwn(p, n)) p.overflow = n
+    addCard(p, n, item.source)
+  }
+  queue.shift()
+}
+function advance(g) {
+  // Consume unattended decisions until a real player has something to do.
+  while (true) {
+    if (g.phase === 'supply') {
+      const { queue, rarity, offers } = g.supply
+      if (queue.length) {
+        const p = find(g, queue[0]),
+          options = choices(g, p)
+        if (!options.length) queue.shift()
+        else if (p.bot) claim(g, p, pick(options))
+        else return
+      } else if (rarity !== '地') {
+        for (const o of offers) if (o.source === 'stock') g.stock[o.n]++
+        startSupply(g, '地')
+      } else {
+        delete g.supply
+        g.round++
+        g.sub = 1
+        newRound(g)
+      }
+    } else if (g.phase === 'prep') {
+      if (!g.players.every((p) => p.ready)) return
+      if (g.playoff) g.playoff = 'semi'
+      beginDuels(g)
+    } else if (g.phase === 'result' && g.players.every((p) => p.ready)) {
+      if (g.playoff === 'semi') {
+        g.playoff = 'final'
+        g.pairs = [g.finalists]
+        beginDuels(g)
+      } else if (g.sub === 1) {
+        g.sub = 2
+        newRound(g)
+      } else if (g.round < 6) startSupply(g, { 2: 'SR', 4: 'SSR' }[g.round] || '地')
+      else if (g.needTiebreak) {
+        g.needTiebreak = false
+        g.playoff = 'tiebreak'
+        g.pairs = [g.seeds.slice(3, 5)]
+        beginDuels(g)
+      } else {
+        g.playoff = 'shop'
+        newRound(g)
+      }
+    } else return
+  }
+}
+const matchOf = (g, id) => g.matches.find((m) => m.input.some((s) => s.id === id))
 export function tick(g) {
   if (g.phase !== 'battle') return false
   let changed = false
@@ -456,7 +539,10 @@ export function tick(g) {
       changed = true
     }
   }
-  if (changed) settle(g)
+  if (changed) {
+    settle(g)
+    advance(g)
+  }
   return changed
 }
 export function action(g, id, a) {
@@ -469,7 +555,7 @@ export function action(g, id, a) {
     if (g.phase === 'lobby') g.players = g.players.filter((x) => x !== p)
     else {
       p.bot = true
-      if (g.phase === 'prep' && !p.ready) botPrepare(g, p)
+      if (g.phase === 'prep') autoPrepare(g)
       if (g.phase === 'result') p.ready = true
       g.priority = g.priority.filter((i) => i !== id)
       advance(g)
@@ -491,24 +577,29 @@ export function action(g, id, a) {
       )
       const compact = a.compact === true && [4, 5].includes(g.players.length)
       check(g.players.length === 6 || a.fill === true || compact, '空位需要以人机补足')
-      begin(g, compact, a.rival)
+      begin(g, compact, a)
     } else throw Error('请先开始对局')
+  } else if (g.phase === 'supply') {
+    check(a.type === 'claim')
+    claim(g, p, a.n)
   } else if (g.phase === 'prep') {
-    const limited = (a.type === 'forge' && heaven.includes(a.n)) || a.type === 'summon'
+    check(p.stage !== 'spectator', '常规赛已结束')
+    const limited = a.type === 'forge' && heaven.includes(a.n)
     if (limited && g.priority.length) check(g.priority[0] === id, '请等待限量购权轮到你')
     if (a.type === 'pass') check(g.priority.includes(id))
     else market(g, p, a)
     if (limited || p.ready || a.type === 'pass') g.priority = g.priority.filter((i) => i !== id)
     if (!p.ready) p.loans = []
+    autoPrepare(g)
   } else if (g.phase === 'battle') {
-    check(a.type === 'move')
+    check(a.type === 'move' && matchOf(g, id))
     submit(matchOf(g, id), id, a.step, a.value)
     settle(g)
   } else if (g.phase === 'result' && a.type === 'next') {
     if (p.spoils) {
       check(['ticket', 'discount'].includes(a.spoils), '请选择一项完胜战利品')
       if (a.spoils === 'ticket') p.tickets++
-      else p.nextDiscount = 1
+      else p.nextDiscount = 2
       p.spoils = false
     }
     p.ready = true
@@ -518,22 +609,34 @@ export function action(g, id, a) {
 export function view(g, id) {
   const p = find(g, id)
   check(p && !p.bot, '未找到席位')
-  const { code, mode, host, round, sub, phase, tier, version, pairs, priority } = g
+  const { code, mode, host, round, sub, phase, tier, version, priority, playoff, seeds } = g
+  const hidden = phase === 'prep' && g.candidates
+  const match = matchOf(g, id) ?? g.matches.find((m) => !m.scored) ?? g.matches[0]
+  const supply = g.supply
   return {
     code,
     mode,
     host,
+    trialDecks: g.trialDecks,
     round,
     sub,
     phase,
     tier,
     version,
-    pairs,
     priority,
-    playoff: !!g.playoff,
+    playoff,
+    seeds,
+    pairs: hidden ? [] : g.pairs,
+    candidates: hidden ? g.candidates[id] : undefined,
+    supply: supply && {
+      rarity: supply.rarity,
+      queue: supply.queue,
+      offers: supply.offers.map((o) => o.n),
+      choices: supply.queue[0] === id ? choices(g, p) : [],
+    },
     minimum: round ? minimum(round) : 0,
     ranking: ranking(g),
-    me: privateMarket(p, g),
+    me: privateMarket(p),
     players: g.players.map(({ id, name, hero, bot, ready, score, wins, played, hex, stage, streak }) => ({
       id,
       name,
@@ -549,9 +652,11 @@ export function view(g, id) {
     })),
     supplies: g.stock.slice(100),
     availability:
-      p.stage === 'market' && g.players.every((x) => x.stage === 'market') ? g.stock.slice(0, 100) : undefined,
-    mirror: g.mirror,
-    battle: g.matches.length ? battleView(matchOf(g, id), id) : null,
+      p.stage === 'market' && g.players.every((x) => ['market', 'spectator'].includes(x.stage))
+        ? g.stock.slice(0, 100)
+        : undefined,
+    mirror: hidden ? undefined : g.mirror,
+    battle: match ? battleView(match, id) : null,
     tables: g.matches.map((m) => ({
       ids: m.input.map((s) => s.id),
       winner: m.state.winner,

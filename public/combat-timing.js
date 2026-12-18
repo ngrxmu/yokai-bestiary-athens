@@ -1,8 +1,8 @@
 // The speed is local to this viewer. It never delays a move or a server update.
 export const battleSpeeds = {
-  fast: { label: '快速', motion: 1, read: 0.6 },
-  normal: { label: '标准', motion: 1.4, read: 1 },
-  slow: { label: '慢速', motion: 1.8, read: 1.45 },
+  fast: { label: '快速', motion: 1.1, read: 0.6 },
+  normal: { label: '标准', motion: 1.6, read: 1 },
+  slow: { label: '慢速', motion: 2, read: 1.45 },
 }
 
 export function battleSpeed(key) {

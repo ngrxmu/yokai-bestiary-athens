@@ -11,7 +11,7 @@ import { setReferences } from '../public/keywords.js'
 test('每张角色牌、神器牌和契约者都有独立的 WebP 插画', () => {
   const seen = new Map()
   for (const item of [...cards, ...heroes]) {
-    const n = item.n ?? item.art
+    const n = item.art
     const path = `/art/card-${n}.webp`
     assert.ok(art(n).includes(`src="${path}"`), item.name)
     const file = readFileSync(new URL(`../public${path}`, import.meta.url))
@@ -56,7 +56,7 @@ test('悬停使用卡号而非操作序号，角色与神器效果完整且预�
 })
 
 test('场上预览包含剩余防御、复制的技能和装备，其他场合只显示卡面信息', () => {
-  const live = { n: 77, role: '守', atk: 16, def: 3, max: 12, gear: [104], pierce: true, skill: 23 }
+  const live = { n: 77, role: '守', atk: 16, def: 3, max: 12, gear: [111], pierce: true, skill: 23 }
   const html = previewContent(cards, 77, live, 'detail')
   assert.match(html, /场上/)
   assert.match(html, /<b>16<\/b>/)
@@ -71,8 +71,15 @@ test('场上预览包含剩余防御、复制的技能和装备，其他场合�
 test('属性标记和悬停仅展示对应的场上牌，点击详情可追溯神谕、装备和伤害来源', () => {
   setReferences(catalog)
   const f = {
-    n: 4, origin: 4, skill: 4, role: '守', gear: [104], base: { atk: 2, def: 5 },
-    atk: 6, max: 7, def: 3,
+    n: 4,
+    origin: 4,
+    skill: 4,
+    role: '守',
+    gear: [111],
+    base: { atk: 2, def: 5 },
+    atk: 6,
+    max: 7,
+    def: 3,
     buffs: [
       { source: '神谕 · 雅典娜的隐忍', atk: 0, def: 2, count: 1 },
       { source: '装备 · 宙斯雷霆矛', atk: 4, def: 0, count: 1 },
@@ -93,8 +100,8 @@ test('属性标记和悬停仅展示对应的场上牌，点击详情可追溯�
   assert.doesNotMatch(hover, /<button|data-do=/)
   assert.doesNotMatch(previewContent(cards, 5, f, 'detail'), /属性来源/)
   const detail = buffTable(f, catalog)
-  assert.match(detail, /data-do="hexInfo" data-arg="1"/)
-  assert.match(detail, /data-do="detail" data-arg="104"/)
+  assert.match(detail, /data-do="hexInfo" data-arg="12"/)
+  assert.match(detail, /data-do="detail" data-arg="111"/)
   assert.match(detail, /data-do="detail" data-arg="0"/)
   assert.match(detail, /当前攻防<\/th><td>6<\/td><td>3<\/td>/)
 })

@@ -40,7 +40,27 @@ test('HTTP 实机房间的独立席位、越权拒绝、重复操作与重启恢
   const oldRoom = JSON.stringify({ game: { code: '654321', phase: 'battle' }, updated: Date.now() })
   writeFileSync(oldFile, oldRoom)
   await launch()
-  assert.equal((await (await fetch(url + '/catalog')).json()).version, '3.1.0')
+  const catalog = await (await fetch(url + '/catalog')).json()
+  assert.equal(catalog.version, '3.3.0')
+  assert.equal(catalog.build, '3.3.0-r2')
+  assert.equal((await fetch(url + '/trailer/narration.wav')).status, 404)
+  if (catalog.trailer) {
+    for (const film of ['teaser', 'video']) {
+      const path = url + '/trailer/' + film + '.mp4'
+      const head = await fetch(path, { method: 'HEAD' })
+      assert.equal(head.headers.get('content-type'), 'video/mp4')
+      assert.equal(head.headers.get('accept-ranges'), 'bytes')
+      const size = Number(head.headers.get('content-length'))
+      const slice = (range) => fetch(path, { headers: { Range: 'bytes=' + range } })
+      const part = await slice('4-7')
+      assert.equal(part.status, 206)
+      assert.equal(part.headers.get('content-range'), 'bytes 4-7/' + size)
+      assert.equal(await part.text(), 'ftyp')
+      assert.equal((await (await slice('-16')).arrayBuffer()).byteLength, 16)
+      assert.equal((await (await slice(size - 8 + '-')).arrayBuffer()).byteLength, 8)
+      assert.equal((await slice(size + '-')).status, 416)
+    }
+  }
   assert.match((await post({ route: 'state', code: '654321' })).error, /旧版房间/)
   assert.equal(readFileSync(oldFile, 'utf8'), oldRoom)
   assert.equal((await fetch(url + '/server.mjs')).status, 404)
@@ -82,6 +102,22 @@ test('HTTP 实机房间的独立席位、越权拒绝、重复操作与重启恢
   assert.equal(restored.state.version, shown.state.version)
   const trial = { route: 'create', name: '雅典', mode: 'quick', hero: 0 }
   assert.match((await post({ ...trial, rival: 0 })).error, /对手/)
+  const playerDeck = { name: '自组一', hero: 0, deck: [81, 81, 81], hand: [100], spirits: [112], hex: [7] }
+  const rivalDeck = { ...playerDeck, name: '自组二', deck: [22, 22, 14], spirits: [], hex: [53] }
+  assert.ok((await post({ ...trial, playerDeck, rivalDeck: { ...rivalDeck, deck: [0, 0, 0, 0, 0] } })).error)
+  const mirror = await post({ ...trial, playerDeck, rivalDeck })
+  assert.deepEqual(
+    mirror.state.players.map((p) => p.hero),
+    [0, 0],
+  )
+  assert.deepEqual(
+    mirror.state.battle.sides.map((s) => s.deck),
+    [4, 3],
+  )
+  assert.deepEqual(
+    mirror.state.trialDecks.map((d) => d.name),
+    ['自组一', '自组二'],
+  )
   const quick = await post({ ...trial, rival: 1 })
   assert.equal(quick.state.players[1].hero, 1)
   assert.ok(quick.state.players.every((p) => p.hex.length === 3))
@@ -101,4 +137,7 @@ test('HTTP 实机房间的独立席位、越权拒绝、重复操作与重启恢
   assert.equal(check.state.battle.step, 0)
   assert.deepEqual(check.state.me.deck, quick.state.me.deck)
   assert.deepEqual(check.state.battle.prompt, pr)
+  const resumed = await post({ route: 'state', token: mirror.token, code: mirror.state.code })
+  assert.deepEqual(resumed.state.trialDecks, mirror.state.trialDecks)
+  assert.deepEqual(resumed.state.battle, mirror.state.battle)
 })

@@ -1,6 +1,8 @@
 import { createServer } from 'node:http'
 import { randomBytes, randomInt } from 'node:crypto'
 import {
+  createReadStream,
+  statSync,
   readFileSync,
   writeFileSync,
   renameSync,
@@ -21,7 +23,7 @@ const lan = Object.values(networkInterfaces())
   .flat()
   .find((info) => info.family === 'IPv4' && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(info.address))
 // Move lists encode the exact decision order. Isolate incompatible rulesets.
-const dir = process.env.ROOMS_DIR || join(root, '.rooms', 'v3.1')
+const dir = process.env.ROOMS_DIR || join(root, '.rooms', 'v' + catalog.build)
 mkdirSync(dir, { recursive: true, mode: 0o700 })
 const rooms = new Map(),
   online = new Map()
@@ -49,7 +51,11 @@ function recent(token) {
 setInterval(() => {
   for (const room of rooms.values()) {
     const g = room.game
-    if (g.rulesVersion !== catalog.version || g.phase !== 'battle' || !Object.values(room.tokens).some(recent))
+    if (
+      g.rulesVersion !== catalog.version ||
+      g.phase !== 'battle' ||
+      !Object.values(room.tokens).some(recent)
+    )
       continue
     if (
       !g.matches.some(
@@ -105,7 +111,14 @@ function handle(res, a) {
     id = seatPlayer(g, a.name.trim(), a.hero).id
     token = randomBytes(24).toString('hex')
     room.tokens[id] = token
-    if (g.mode !== 'online') action(g, id, { type: 'start', fill: true, rival: a.rival })
+    if (g.mode !== 'online')
+      action(g, id, {
+        type: 'start',
+        fill: true,
+        rival: a.rival,
+        playerDeck: a.playerDeck,
+        rivalDeck: a.rivalDeck,
+      })
     save(room)
   } else {
     id = Number(Object.keys(room.tokens).find((i) => room.tokens[i] === token))
@@ -148,6 +161,40 @@ const mime = {
   '.webp': 'image/webp',
   '.html': 'text/html; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.jpg': 'image/jpeg',
+  '.mp4': 'video/mp4',
+}
+const footage = new Map(
+  ['teaser.mp4', 'video.mp4', 'poster.jpg'].map((name) => [
+    '/trailer/' + name,
+    join(root, 'trailer', 'v3.3', 'output', name),
+  ]),
+)
+const trailer = [...footage.values()].every((path) => existsSync(path))
+// Serve only the published cuts. Seeking should never buffer the movie in
+// the room server or hold up ongoing matches.
+function streamFilm(req, res, file) {
+  const { size } = statSync(file)
+  res.setHeader('Content-Type', mime[extname(file)])
+  res.setHeader('Accept-Ranges', 'bytes')
+  let start = 0,
+    end = size - 1
+  const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '')
+  if (range && (range[1] || range[2])) {
+    start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]))
+    if (range[1] && range[2]) end = Math.min(Number(range[2]), end)
+    if (start > end) {
+      res.writeHead(416, { 'Content-Range': 'bytes */' + size })
+      return res.end()
+    }
+    res.statusCode = 206
+    res.setHeader('Content-Range', `bytes ${start}-${end}/${size}`)
+  }
+  res.setHeader('Content-Length', end - start + 1)
+  if (req.method === 'HEAD') return res.end()
+  const stream = createReadStream(file, { start, end })
+  res.on('close', () => stream.destroy())
+  stream.on('error', () => res.destroy()).pipe(res)
 }
 const server = createServer(async (req, res) => {
   try {
@@ -163,7 +210,9 @@ const server = createServer(async (req, res) => {
       }
       return handle(res, JSON.parse(body))
     }
-    if (path === '/catalog') return json(res, catalog)
+    if (path === '/catalog') return json(res, { ...catalog, trailer })
+    if (trailer && footage.has(path) && ['GET', 'HEAD'].includes(req.method))
+      return streamFilm(req, res, footage.get(path))
     if (path === '/invite') {
       const local = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host)
       const suggested = local && lan ? 'http://' + lan.address + ':' + port : ''

@@ -53,9 +53,9 @@ const assert = require('node:assert/strict')
       await page.locator('.handbook aside [data-do=chapter]').filter({ hasText: title }).click()
       return page.locator('.handbook article').innerText()
     }
-    assert.match(await chapter(host, '第二章'), /9\/11[\s\S]*5 点穿透伤害/)
+    assert.match(await chapter(host, '第二章'), /7\/9[\s\S]*10\/10/)
     assert.match(await chapter(host, '第四章'), /本人翻牌与换防[\s\S]*牌库仅在需要翻牌/)
-    assert.match(await chapter(host, '第五章'), /普通刷新可连续进行/)
+    assert.match(await chapter(host, '第五章'), /SSR 天命保底/)
     assert.match(await chapter(host, '附录 C'), /幻影双生镜/)
     await action(host, 'close')
     // The atlas must also work from the home screen before a game exists.
@@ -74,25 +74,110 @@ const assert = require('node:assert/strict')
     await action(host, 'close')
     await action(host, 'close')
     const mobile = pageList[5]
+    if (await host.evaluate(async () => (await (await fetch('/catalog')).json()).trailer)) {
+      for (const p of [host, mobile]) {
+        assert.ok(
+          await p.evaluate(
+            () =>
+              document.querySelector('.library').getBoundingClientRect().right <
+              document.querySelector('.collection').getBoundingClientRect().left,
+          ),
+        )
+        await action(p, 'trailer')
+        for (const [index, seconds] of [71.2, 327.433].entries()) {
+          if (index) await p.locator('[data-do=cut]').nth(index).click()
+          const film = p.locator('.cinema video')
+          await wait(() => film.evaluate((v) => v.currentTime > 0 && !v.paused))
+          const duration = await film.evaluate((v) => {
+            v.currentTime = v.duration - 5
+            return v.duration
+          })
+          assert.ok(Math.abs(duration - seconds) < 0.1)
+          await wait(() => film.evaluate((v) => !v.seeking && v.readyState >= 2))
+        }
+        await p.keyboard.press('Escape')
+        assert.equal(await p.locator('video').count(), 0)
+      }
+      console.log('桌面与手机均可播放两版影片、跳转片尾和关闭播放器')
+    }
     await action(mobile, 'settings')
     assert.equal(await mobile.inputValue('#battleSpeed'), 'normal')
     await mobile.selectOption('#battleSpeed', 'fast')
     await action(mobile, 'close')
     await action(mobile, 'trial')
     assert.equal(await mobile.locator('.trialheroes button').count(), 6)
+    const { quickDecks, heroes } = await mobile.evaluate(async () => {
+      const { quickDecks, heroes } = await (await fetch('/catalog')).json()
+      return { quickDecks, heroes }
+    })
+    for (const [i, build] of quickDecks.entries()) {
+      await mobile.locator(`[data-do=trialHero][data-arg="${i}"]`).click()
+      const fan = await mobile.locator('.quick-cards .card').evaluateAll((a) => a.map((e) => +e.dataset.card))
+      assert.equal(new Set(fan).size, 3)
+      assert.ok(fan.every((n) => build.deck.includes(n)))
+      await action(mobile, 'quickInfo')
+      const list = mobile.locator('.quick-list')
+      assert.match(await list.locator('.quick-stats').innerText(), /牌库 18 张/)
+      assert.ok(await list.evaluate((el) => el.scrollWidth <= el.clientWidth))
+      const ids = (selector) =>
+        list.locator(selector + ' .quick-entry').evaluateAll((items) =>
+          items.flatMap((item) => {
+            const badge = item.querySelector('b')
+            const count = badge ? Number(badge.textContent.slice(1)) : 1
+            return Array(count).fill(Number(item.dataset.card))
+          }),
+        )
+      assert.deepEqual(await ids('.quick-groups'), build.deck)
+      assert.deepEqual(await ids('.quick-kit > :first-child'), build.spirits)
+      assert.deepEqual(await ids('.quick-kit > :last-child'), [heroes[i].relic, ...build.hand])
+      if (i === 2) {
+        const bones = list.locator('[data-card="81"]')
+        assert.equal(await bones.count(), 1)
+        assert.equal(await bones.locator('b').innerText(), '×4')
+        await bones.click()
+        assert.equal(await mobile.locator('.detail h2').innerText(), '冥界骸骨兵')
+        await action(mobile, 'close')
+      }
+      await action(mobile, 'close')
+    }
+    console.log('手机上六套预组、同名牌张数、器灵和起手神器均与开战配置一致')
     await mobile.selectOption('#trialRival', '1')
     await mobile.locator('[data-do=trialHero][data-arg="1"]').click()
     assert.equal(await mobile.inputValue('#trialRival'), '')
     assert.equal(await mobile.locator('.quick-intro h2').innerText(), '深海逆流')
     await mobile.selectOption('#trialRival', '0')
     await action(mobile, 'quickInfo')
-    assert.equal(await mobile.locator('.quick-list .card').count(), 16)
     await mobile.locator('.quick-list .perk').first().click()
-    assert.equal(await mobile.locator('.modalhead h2').innerText(), '潮汐潜望镜')
+    assert.equal(await mobile.locator('.modalhead h2').innerText(), '爱琴海季风航线')
     await action(mobile, 'close')
     await action(mobile, 'close')
     assert.equal(await mobile.inputValue('#trialRival'), '0')
     await action(mobile, 'close')
+    const trial = await b.newPage({ viewport: mobile.viewportSize() })
+    trial.on('pageerror', (e) => errors.push('trial ' + e.stack))
+    trial.setDefaultTimeout(6500)
+    await trial.goto(mobile.url())
+    await action(trial, 'trial')
+    await trial.locator('[data-do=trialHero][data-arg="5"]').click()
+    await trial.selectOption('#trialRival', '2')
+    await action(trial, 'quick')
+    await trial.waitForSelector('.quick-duel')
+    const opening = await state(trial)
+    assert.deepEqual(
+      opening.battle.sides.map((s) => s.deck),
+      [18, 18],
+    )
+    assert.deepEqual(opening.me.deck, quickDecks[5].deck)
+    for (const i of [5, 2]) {
+      await trial.locator(`.identity[data-arg="${i}"]`).click()
+      await action(trial, 'quickInfo')
+      assert.equal(await trial.locator('.modalhead h2').innerText(), quickDecks[i].name)
+      await action(trial, 'close')
+      await action(trial, 'close')
+    }
+    assert.equal((await state(trial)).battle.step, opening.battle.step)
+    await trial.close()
+    console.log('快速对决中可以查阅双方预组，查牌不推进战斗')
     await action(host, 'create')
     await host.waitForSelector('.lobby')
     const { code } = await state(host)
@@ -130,7 +215,7 @@ const assert = require('node:assert/strict')
           .locator('.oracle-card')
           .first()
           .click({ position: { x: 40, y: 40 } })
-      else await p.locator('[data-do=draft]:not([data-arg="1"])').first().click()
+      else await p.locator('[data-do=draft]:not([data-arg="12"])').first().click()
       await wait(async () => ['pack', 'market'].includes((await state(p))?.me.stage))
       if ((await state(p)).me.reward?.length) await action(p, 'reward')
       await p.waitForSelector('.pack')
@@ -149,6 +234,8 @@ const assert = require('node:assert/strict')
       assert.ok(await p.locator('[data-do=take]').isDisabled())
       await p.locator('.packitem:nth-child(4) .card').click()
       await action(p, 'take')
+      await p.waitForSelector('.selection')
+      await action(p, 'reward')
       await p.waitForSelector('.market')
       if (!i) {
         const item = p.locator('.shelf .card').first()
@@ -170,8 +257,10 @@ const assert = require('node:assert/strict')
         await p.locator('[data-do=buy][data-arg="' + opt + '"]').click()
         await wait(async () => (await state(p)).me.deck.length !== me.deck.length)
       }
-      await action(p, 'lock')
-      await wait(async () => (await state(p)).me.shop.some((slot) => slot?.lock))
+      assert.equal(await p.locator('[data-do=lock], [data-do=vault], [data-do=focus]').count(), 0)
+      const prep = await state(p)
+      assert.equal(prep.candidates.length, 5)
+      assert.deepEqual(prep.pairs, [])
       if (await p.locator('[data-do=ready]:enabled').count()) await action(p, 'ready')
       else {
         await action(p, 'loanInfo')
@@ -299,30 +388,29 @@ const assert = require('node:assert/strict')
     const ended = await all(state)
     await all((p) => action(p, 'next'))
     await all((p) => p.waitForSelector('.market'))
-    const funds = (p) => [p.gold, p.grace, p.temp, p.tickets]
+    const funds = (p) => [p.gold, p.tickets]
     await all(async (p, i) => {
       const { me, sub } = await state(p)
       const before = ended[i].me
-      const locked = before.shop.findIndex((s) => s?.lock)
+      assert.equal(me.shop.length, 5)
       assert.equal(sub, 2)
       assert.deepEqual(funds(me), funds(before))
-      assert.equal(me.shop[locked].n, before.shop[locked].n)
+      assert.equal((await state(p)).candidates.length, 4)
       assert.ok(me.shop.every((s) => s && !s.lock))
       assert.notDeepEqual(
         me.shop.map((s) => s.n),
         before.shop.map((s) => s?.n),
       )
     })
-    await action(host, 'lock')
-    await wait(async () => (await state(host)).me.shop[0].lock)
+
     const budget = (p) => p.gold + 2 * (p.temp + p.tickets)
     for (let i = 0; i < 2; i++) {
       const { me } = await state(host)
       await action(host, 'refresh')
       await wait(async () => budget((await state(host)).me) === budget(me) - 2)
-      assert.deepEqual((await state(host)).me.shop[0], me.shop[0])
+      assert.equal((await state(host)).me.shop.length, 5)
     }
-    console.log('六个席位均先显示胜负原因再进入结算，中场自动开店、锁牌与两次手动刷新成功', errors)
+    console.log('六个席位均先显示胜负原因再进入结算，中场自动开店与两次手动刷新成功', errors)
     assert.equal(errors.length, 0)
   } catch (e) {
     console.error(e, errors)

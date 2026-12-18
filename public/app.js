@@ -4,6 +4,7 @@ import {
   data,
   art,
   card,
+  cardTitle,
   stats,
   fieldTags,
   back,
@@ -16,14 +17,36 @@ import {
   portrait,
   heading,
   money,
+  usageData,
+  usageMarks,
   symbol,
 } from './ui.js'
 import { fmt, setReferences, showKeyword } from './keywords.js'
 import { installCardPreview } from './preview.js'
 import { buffTable } from './buffs.js'
-import { fx, audio, clearEffects, finishPlayback, positionEffects, preferences as pref, savePreferences } from './fx.js'
+import {
+  fx,
+  audio,
+  quietForFilm,
+  clearEffects,
+  finishPlayback,
+  positionEffects,
+  preferences as pref,
+  savePreferences,
+} from './fx.js'
 import { battleSpeeds } from './combat-timing.js'
 import { stage, heroData, perks, playPanel, playAction, ui } from './play.js'
+import {
+  workshop,
+  workshopAction,
+  openWorkshop,
+  savedDecks,
+  saveDeck,
+  deleteDeck,
+  poolMarkup,
+  changeHero,
+} from './workshop.js'
+import { trialError } from './trial-rules.js'
 const $ = (s) => document.querySelector(s)
 const root = $('#root'),
   layer = $('#layer'),
@@ -83,10 +106,12 @@ function toast(msg) {
 }
 function nav(type, arg = '', extra = {}) {
   if (current()) current().scroll = $('.modalbody')?.scrollTop
+  if (current()?.type === 'workshop') rememberWorkshop(current())
   panels.push({ type, arg, ...extra })
   drawLayer()
 }
 function close(all = false) {
+  if (!all && current()?.type === 'workshop' && current().dirty) return nav('discardDraft')
   if (all) panels = []
   else panels.pop()
   drawLayer()
@@ -129,7 +154,13 @@ function update(r) {
   if (r.same) return
   const old = game
   if (old && old.version > r.state.version) return
-  const changedDuel = r.state.battle && old?.phase === 'battle' && old.playoff === r.state.playoff &&
+  const switchedTable =
+    old?.battle && r.state.battle && old.battle.sides.some((s, i) => s.id !== r.state.battle.sides[i].id)
+  const changedDuel =
+    r.state.battle &&
+    old?.phase === 'battle' &&
+    old.playoff === r.state.playoff &&
+    !switchedTable &&
     old.battle.step !== r.state.battle.step
   const previous = changedDuel ? beforeImpact() : {}
   live = r.live
@@ -141,12 +172,14 @@ function update(r) {
   // The last move and the results can arrive in the same server response.
   // Keep rendering the resolved arena through the final impact, even if a
   // second poll reports that the other tables have also finished.
-  if (!old || !game.battle || old.playoff !== game.playoff) finishing = null
+  if (!old || !game.battle || switchedTable || old.playoff !== game.playoff) finishing = null
   const lastMove = changedDuel && !pr && game.battle.winner != null && !!game.battle.reason
   if (lastMove) finishing = Symbol()
-  if (!finishing && (stageChange || old.playoff !== game.playoff)) clearEffects()
+  if (!finishing && (stageChange || switchedTable || old.playoff !== game.playoff)) clearEffects()
   if (stageChange) {
-    panels = panels.filter((x) => ['atlas', 'detail', 'rules', 'chat', 'heroInfo', 'hexInfo'].includes(x.type))
+    panels = panels.filter((x) =>
+      ['atlas', 'detail', 'rules', 'chat', 'heroInfo', 'hexInfo'].includes(x.type),
+    )
     ui.tab = 'shop'
     ui.skip = null
     ui.returnR = null
@@ -180,28 +213,43 @@ function update(r) {
     game.phase !== 'battle' ||
     stageChange ||
     changedDuel ||
+    switchedTable ||
     game.playoff !== old.playoff ||
     (chat.length && chat.at(-1).id >= old.version)
   if (rerender && (!finishing || lastMove)) render()
   if (
     stageChange ||
     (changedDuel && current()?.type === 'detail') ||
-    ['chat', 'rank', 'forge', 'vault', 'manage', 'log', 'zone', 'settings'].includes(current()?.type)
+    ['chat', 'rank', 'forge', 'exchangeGear', 'manage', 'log', 'zone', 'deckInfo', 'settings'].includes(
+      current()?.type,
+    ) ||
+    (changedDuel && current()?.seat != null)
   )
     drawLayer(true)
   if (changedDuel) {
     const events = game.battle.events.filter((e) => e.id > old.battle.seq)
-    fx(events, p.id)
-    combatMotion(events, p.id, previous)
+    const watching = !game.battle.sides.some((s) => s.id === p.id)
+    const anchor = watching ? game.battle.sides[0].id : p.id
+    fx(events, anchor, watching ? game.players : null)
+    combatMotion(events, anchor, previous)
     if (lastMove) finishDuel(finishing)
   }
   if (p.notice && p.notice !== old?.me.notice) toast(p.notice)
 }
-async function enter(route, mode = 'online', code = '', rival) {
+async function enter(route, mode = 'online', code = '', rival, playerDeck, rivalDeck) {
   if (busy) return
   busy = true
   try {
-    const r = await api({ route, code, name: profile.name, hero: profile.hero, mode, rival })
+    const r = await api({
+      route,
+      code,
+      name: profile.name,
+      hero: playerDeck?.hero ?? profile.hero,
+      mode,
+      rival,
+      playerDeck,
+      rivalDeck,
+    })
     auth = { token: r.token, code: r.state.code }
     localStorage.athensResume = sessionStorage.athensRoom = JSON.stringify(auth)
     history.replaceState({}, '', '/')
@@ -291,6 +339,7 @@ function menu() {
   const save = saved()
   return `<main class="menu">
     <header><button class="profile" ${data('profile')}>${avatar(profile.avatar)}<span><b>${esc(profile.name)} ${icon('edit', 14)}</b><small><i class="led"></i>${online ? '在线' : '离线'}</small></span></button>${controls()}</header>
+    <div class="starlight" aria-hidden="true"></div>
     <section class="mainmenu">
       <div class="brand">${crest}<h1><img src="/art/title.webp" alt="妖怪图鉴"></h1>
       <div class="chapter"><b></b>雅典篇<b></b></div></div>
@@ -298,7 +347,7 @@ function menu() {
       <button class="trial" ${data('trial')}><b></b>${icon('fight', 21)}单人试炼<b></b></button>
       ${save ? `<button class="resume" ${data('resume')}>${icon('history', 16)} 返回对局 · ${esc(save.code)} ${icon('next', 14)}</button>` : ''}</div>
     </section>
-    <nav class="library"><button ${data('rules')}>${icon('book', 23)}规则手册</button><i></i><button ${data('history')}>${icon('history', 22)}对局记录</button></nav>
+    <nav class="library"><button ${data('rules')}>${icon('book', 23)}规则手册</button><i></i><button ${data('history')}>${icon('history', 22)}对局记录</button>${catalog.trailer ? `<i></i><button class="watch" aria-label="播放宣传片" ${data('trailer')}>${icon('watch', 23)}<span>宣传片</span></button>` : ''}</nav>
     <div class="featured"><div class="fan">${[35, 90, 79].map((n) => card(catalog.cards[n], 'detail', n, 'foil')).join('')}</div>
       <button ${data('atlas')} class="collection"><b></b>${icon('cards', 22)} 卡牌图鉴 ${icon('next', 16)}<b></b></button>
     </div>
@@ -311,7 +360,7 @@ function topbar() {
   return `<header class="topbar">
     ${simple('settings', 'back', '返回与设置')}
     <button class="roomcode" ${data('copy')} title="复制邀请链接"><small>${game.mode === 'quick' ? '单人试炼' : game.mode === 'solo' ? '人机联赛' : '房间号'}</small>${game.code} ${game.mode === 'online' ? icon('copy', 14) : ''}</button>
-    <div class="status">${lobby ? '契约大厅' : game.playoff ? '神王加赛' : game.mode === 'quick' ? '擂台对决' : `第 ${game.round} 大轮 <i>◆</i> 第 ${game.sub} 战`}</div>
+    <div class="status">${lobby ? '契约大厅' : game.phase === 'end' ? '对局结束' : game.playoff ? { tiebreak: '四强资格加赛', shop: '四强终极备战', semi: '半决赛', final: '总决赛' }[game.playoff] : game.mode === 'quick' ? '擂台对决' : `第 ${game.round} 大轮 <i>◆</i> 第 ${game.sub} 战`}</div>
     <nav>${!lobby ? `<button ${data('rank')}>${icon('crown')}<span>排行</span></button>` : ''}
       ${game.mode === 'online' ? `<button ${data('chat')}>${icon('chat')}<span>聊天</span>${unread ? '<b>' + unread + '</b>' : ''}</button>` : ''}
       <button ${data('atlas')}>${icon('cards')}<span>图鉴</span></button>
@@ -335,13 +384,14 @@ function modal(title, html, cls = '') {
   return `<div class="veil"><section class="modal ${cls}" role="dialog" aria-modal="true" aria-label="${title}"><div class="modalhead">${panels.length > 1 ? simple('close', 'back', '返回') : star}<h2>${title}</h2>${simple('close', 'close', '关闭')}</div><div class="modalbody">${html}</div></section></div>`
 }
 const tab = (a, b, c, t) => `<button ${data(a, b)} class="tab ${b === c ? 'selected' : ''}">${t}</button>`
-const book = ['角色卡', '神器', '神谕', '契约者', '史诗羁绊']
+const book = ['角色卡', '神器', '神谕', '契约者', '跨域协同']
 function atlas(p) {
   p.page ??= 0
   p.category ??= ''
   p.rarity ??= ''
   p.q ??= ''
-  const cats = [catalog.domains.map((d) => d.name), ['地', '天', '专属'], ['白银', '黄金', '棱彩']][p.page] || []
+  const cats =
+    [catalog.domains.map((d) => d.name), ['地', '天', '专属'], ['白银', '黄金', '棱彩']][p.page] || []
   return modal(
     '卡牌图鉴',
     `<div class="bookhead"><div class="tabs">${book.map((t, i) => tab('page', i, p.page, t)).join('')}</div><label class="search">${icon('search', 18)}<input id="search" value="${esc(p.q)}" placeholder="搜索名称、技能或关键词" autocomplete="off"></label></div>
@@ -390,18 +440,25 @@ function listEntries() {
       ? `<div class="gridcards">${filtered.map((c) => card(c)).join('')}</div>`
       : idx === 3
         ? `<div class="gridcards">${filtered.map((h) => `<button class="heroitem" ${data('heroInfo', items.indexOf(h))}>${portrait(h.art)}${h.codename}</button>`).join('')}</div>`
-        : `<div class="records">${filtered.map((x) => `<article><h3>${x.name}<small>${x.tier || '史诗羁绊'} · ${x.category || x.members.join(' × ')}</small></h3>${fmt(x.effect || x.summary)}</article>`).join('')}</div>`
+        : `<div class="records">${filtered.map((x) => `<article><h3>${x.name}<small>${x.tier || '跨域协同'} · ${x.category || x.members.join(' × ')}</small></h3>${fmt(x.effect || x.summary)}</article>`).join('')}</div>`
     : '<p class="empty">没有找到匹配的条目</p>'
 }
-function detail(n, side) {
+function detail(n, side, usage) {
   const c = catalog.cards[n]
-  const live = game?.battle?.sides.filter((s) => s.field?.n === n) ?? []
-  if (side != null) live.sort((a, b) => Number(b.id === side) - Number(a.id === side))
+  const live = usage
+    ? []
+    : (game?.battle?.sides.filter((s) => s.field?.n === n && (side == null || side === s.id)) ?? [])
   const currentStats = live
     .map((s) => {
       const f = s.field
-      return `<section class="livecard"><em>${s.id === game.me.id ? '我方' : '对方'}场上属性</em> ${stats(f.atk, Math.max(0, f.def))}<small>　防御上限 ${f.max}</small>
-      <p>${fmt(fieldTags(f))}</p>${f.gear.map((k) => btn('detail', catalog.cards[k].name, k, 'tiny')).join('')}
+      const watching = !game.battle.sides.some((side) => side.id === game.me.id)
+      const who = watching
+        ? esc(game.players.find((player) => player.id === s.id)?.name)
+        : s.id === game.me.id
+          ? '我方'
+          : '对方'
+      return `<section class="livecard"><em>${who}场上属性</em> ${stats(f.atk, Math.max(0, f.def))}<small>　防御上限 ${f.max} · ${fmt('永久防御')} ${f.permanentDefense}</small>
+      ${usageMarks(f.usage)}<p>${fmt(fieldTags(f))}</p>${f.gear.map((k, j) => `<span ${usageData(f.gearUsage?.[j])}>${btn('detail', catalog.cards[k].name, k, 'tiny')}${usageMarks(f.gearUsage?.[j])}</span>`).join('')}
       ${f.skill >= 0 && f.skill !== f.n ? btn('detail', '复制 · ' + catalog.cards[f.skill].name, f.skill, 'tiny') : ''}
       ${buffTable(f, catalog)}</section>`
     })
@@ -422,10 +479,10 @@ function detail(n, side) {
     <small>${symbol(c.category)} ${c.category}　/　${c.grade ? '神器' : '角色'}　/　${c.rarity}　 Nº ${String(n + 1).padStart(3, '0')}</small>
     <h2>${c.name}</h2>
     <div class="attributes">${c.grade ? fmt('器灵') + ' ' : ''}${stats(c.attack, c.defense)} ${c.grade ? '装备 ' + stats('+' + c.equip.attack, '+' + c.equip.defense) : ''}</div>
-    ${currentStats}<h4 class="skill-title">${c.grade ? '装备技能' : '角色技能'}<small>点击下划线词条查看说明</small></h4><p>${fmt(c.skill)}</p>
+    ${usageMarks(usage)}${currentStats}<h4 class="skill-title">${c.grade ? '装备技能' : '角色技能'}<small>点击下划线词条查看说明</small></h4><p>${fmt(c.skill)}</p>
     ${c.spirit ? '<h4>' + fmt('器灵归手') + '</h4><p>' + fmt(c.spirit.returnSkill.replace('归手技：', '')) + '</p>' : ''}
     <p class="muted">公共库存 ${c.publicCopies}　储备 ${c.reserveCopies} ${c.buyCostGold != null ? '　买入 ' + c.buyCostGold + ' 金' : ''}${c.sellRefundGold != null ? '　卖出 ' + c.sellRefundGold + ' 金' : ''}</p>
-    ${bonds.length ? '<h4>羁绊</h4>' + bonds.map((b) => '<p>' + fmt(b.summary) + '</p>').join('') : ''}
+    ${bonds.length ? '<h4>跨域协同</h4>' + bonds.map((b) => '<p>' + fmt(b.summary) + '</p>').join('') : ''}
     <div class="row">${links.map((x) => btn('detail', x.name, x.n, 'tiny')).join('')}${btn('atlas', icon('cards', 17) + ' 进入图鉴', '', 'tiny')}${btn('cardLink', icon('copy', 16) + ' 卡牌链接', n, 'tiny')}</div>
   </article></div>`,
     'medium',
@@ -436,27 +493,32 @@ function rules(p) {
   parts.unshift(`快速上手
 ### 01　进入雅典
 在主界面点左上角的头像可以改名。房主创建房间后点击「邀请好友」复制链接。其他玩家也可输入同一服务器上的六位房间号。选定契约者，等客人确认准备后，由房主开始游戏。
-在「单人试炼」中切换契约者可预览对应流派，点「完整牌组」查看神器、器灵与神谕。快速对决可指定或随机匹配另一套成型牌组，直接打一场擂台战。六人联赛仍从启程包开始。
+在「单人试炼」中切换契约者可预览对应流派，点「完整牌组」查看每组角色的张数、配合方式、神器和神谕。器灵会洗入牌库，起手神器单独计数。快速对决可指定或随机匹配另一套成型牌组，直接打一场擂台战。六人联赛仍从启程包开始。
+点「改编预组」复制当前流派，或点「自定义组牌」从零开始。牌组保存在当前浏览器，保存后可在「对手」里指定人机使用。自定义试炼允许短牌组和同阶海克斯，跳过选秀和备战奖励。
 ### 02　从启程包到备战
-选择一项神谕，逐张点击启程包的牌背，N 与 R 各选一张退回，保留两张 N 和两张 R。商店里的卡面可以点开查阅，点下方的购买按钮才会花费金币。
-主备战和中场整备开始时，商店都会免费刷新一次。最多锁定两张牌，手动刷新时保留，到下一次自动刷新后解锁。普通刷新优先使用限时券、永恒券，券用完后每次花 2 金，可以连续刷新。
-起手至少 8 张。点击「我的神器」可将神器改为器灵，洗入牌库并计入张数。牌库里的角色可以卖出、晋升或用泥偶复制。每场战斗开始前都能调整配置。
+选择一项神谕，逐张点击启程包的牌背，N 与 R 各选一张退回，保留两张 N 和两张 R，再免费选一把地级神器。商店里的卡面可以点开查阅，点下方的购买按钮才会花费金币。
+主备战和中场整备开始时，商店都会免费刷新一次。每次刷新全部更换五个槽位。普通刷新优先使用限时券、永恒券，券用完后每次花 2 金，可以连续刷新。
+起手至少 8 张。点击「我的神器」可将神器改为器灵，洗入牌库并计入张数。牌库里的角色可以卖出、晋升或用泥偶复制。常规赛可调整配置。任意两把地级加 8 金可铸造天级神器。
 ### 03　手动翻牌
 点数较高的一方选择先攻或先守。守擂者先翻牌登场。轮到你时，点发光的牌库或「翻开卡牌」。结算接力与登场效果后，你可以装备神器。攻方确认攻击后才会对比数值。
 伤害达到剩余防御则击破，攻方留场转为守方。否则守方扣除伤害继续守擂，攻方换下一张。每次穿透也要由守方亲自翻牌。
 ### 04　查看场面
 点击卡牌查看详情。「结界」按席位展示叠牌。「退场」可查看入墓和本战移除的牌。「神器」列出手牌和失灵神器。点「擂台战报」可追溯最近的效果。图鉴支持输入名称或关键词，关闭后回到当前操作。
+选择同名牌时，每张牌下方显示本战技能的使用情况。绿色表示还有次数，发动仍需满足卡面条件。标有「同名」或「全队」的效果共享次数。复制技能时按施放者自己的次数结算。
 ### 05　胜负与重连
-最后一张牌可以正常出战。再次需要翻牌时，若处理完回库效果仍无牌可翻，点击「确认无牌可翻」后判负。结界超席或冥府退场超限也会判负。擂台和结算页都会显示胜负原因。
-六个大轮各有两场对战。总荣誉分决定排名。刷新页面会恢复席位，在设置中返回主界面可以保留对局。主动退出联机房间会由人机接管。
+最后一张牌可以正常出战。再次需要翻牌时，若处理完回库效果仍无牌可翻，点击「确认无牌可翻」后判负。结界超席也会判负。退场区没有上限。擂台和结算页都会显示胜负原因。
+六个大轮各有两场对战，每胜获得轮次 × 5 分。第 2、4 轮后按排名倒序选牌。前四名各领 50 金终极备战，锁牌后进行半决赛和总决赛，高种子直接选择先手。刷新页面会恢复席位，在设置中返回主界面可以保留对局。主动退出联机房间会由人机接管。
 `)
   const i = p.chapter || 0
   const content = parts[i]
     .replace(/^`{3}[\s\S]*?^`{3}/gm, (s) =>
       s.includes('S0[')
         ? '翻牌前效果 → 本人翻牌与换防 → 沉默、接力、光环和神谕 → 登场技与抉择 → 装备与交战前效果 → 确认攻防 → 伤害、成功技与离场。穿透时守方补翻并承伤，补翻牌未被击破则守方继续守擂。'
-        : s.includes('Top[') ? '角色战败默认进入结界，同名或指定角色共享席位。潜航置底触发潜航技，逆流从最底端抽牌置顶。失灵神器可充能回手或铸灵入库。'
-          : '选秀与收入 → 主备战 → 第一战和发奖 → 中场整备 → 第二战和发奖 → 大轮结榜。',
+        : s.includes('Top[')
+          ? '角色战败默认进入结界，同名或指定角色共享席位。潜航置底，逆流置顶，摆渡进入退场区。失灵神器可充能回手或铸灵入库。'
+          : s.includes('SF1[')
+            ? '暗序双循环 → 第六轮卡位战 → 前四名获 50 金终极备战 → 锁定牌组 → 半决赛 → 总决赛。'
+            : '选秀与收入 → 主备战 → 第一战和发奖 → 中场整备 → 第二战和发奖 → 大轮结榜。',
     )
     .split('\n')
     .slice(1)
@@ -498,56 +560,131 @@ function rules(p) {
     'wide',
   )
 }
+function rememberWorkshop(p) {
+  p.poolY = $('.ws-pool')?.scrollTop ?? 0
+  p.listY = $('.ws-roster')?.scrollTop ?? 0
+}
+function pickTrial(p, hero, id) {
+  profile.hero = hero
+  profile.trialDeck = id
+  if (!id && p.rival === hero) p.rival = undefined
+  localStorage.athensProfile = JSON.stringify(profile)
+}
+function quickInfoButton(i, build) {
+  const size = build.deck.length + build.spirits.length
+  return btn('quickInfo', icon('cards', 15) + ' 完整牌组 · ' + size + ' 张', i, 'tiny')
+}
+function deckSummary(build) {
+  return (
+    build.tip ||
+    `自定义牌组 · ${build.deck.length} 张角色 · ${build.spirits.length} 件器灵 · ${build.hand.length} 件起手神器`
+  )
+}
 function trial(p) {
   const { heroes, quickDecks, cards } = catalog
-  const hero = profile.hero, build = quickDecks[hero]
-  const choices = heroes.map((h, i) =>
-    `<button class="${i === hero ? 'chosen' : ''}" aria-label="${h.name} · ${quickDecks[i].name}" aria-pressed="${i === hero}" ${data('trialHero', i)}>
+  const library = catalog.customTrial ? savedDecks(catalog) : []
+  p.build = library.find((d) => d.id === profile.trialDeck)
+  const hero = p.build?.hero ?? profile.hero,
+    build = p.build ?? quickDecks[hero],
+    featured = build.preview ?? [...new Set([...build.deck, ...build.spirits, ...build.hand])].slice(0, 3)
+  const choices = heroes.map((h, i) => {
+    const chosen = !p.build && i === hero
+    return `<button class="${chosen ? 'chosen' : ''}" aria-label="${h.name} · ${quickDecks[i].name}" aria-pressed="${chosen}" ${data('trialHero', i)}>
       ${portrait(h.art)}<b>${h.name.split('·')[0]}</b><small>${quickDecks[i].name}</small>
-    </button>`,
+    </button>`
+  })
+  const rivals = quickDecks.map((b, i) =>
+    i === hero && !p.build
+      ? ''
+      : `<option value="${i}" ${p.rival === i ? 'selected' : ''}>${b.name} · ${heroes[i].name.split('·')[0]}</option>`,
   )
-  const rivals = quickDecks.map((b, i) => i === hero ? '' :
-    `<option value="${i}" ${p.rival === i ? 'selected' : ''}>${b.name} · ${heroes[i].name.split('·')[0]}</option>`)
+  const mine = (active) =>
+    library
+      .map(
+        (b) =>
+          `<option value="${esc(b.id)}" ${active === b.id ? 'selected' : ''}>${esc(b.name)} · ${heroes[b.hero].name.split('·')[0]}</option>`,
+      )
+      .join('')
+  const tools = catalog.customTrial
+    ? `<div class="trial-tools">
+    <label>${icon('cards', 17)}<select id="trialDeck" aria-label="我的牌组">
+      <option value="">预组 · ${quickDecks[hero].name}</option>
+      ${library.length ? `<optgroup label="我的牌组">${mine(p.build?.id)}</optgroup>` : ''}
+    </select></label>
+    ${btn('editDeck', icon('edit', 14) + (p.build ? ' 编辑牌组' : ' 改编预组'), '', 'tiny')}
+    ${btn('newDeck', icon('plus', 15) + ' 自定义组牌', '', 'tiny')}
+  </div>`
+    : ''
   return modal(
     '单人试炼',
     `<div class="trialheroes">${choices.join('')}</div>
-    <section class="quick-preview">
+    ${tools}
+    <section class="quick-preview" style="--vista:url(/art/card-${cards[featured[0]].art}.webp)">
       <div class="quick-intro">
         <button class="contract-link" ${data('heroInfo', hero)}>${heroes[hero].codename} · ${heroes[hero].contractPower.name} ${icon('next', 14)}</button>
-        <div class="row"><h2>${build.name}</h2>${btn('quickInfo', icon('cards', 15) + ' 完整牌组', hero, 'tiny')}</div>
-        <p>${fmt(build.tip)}</p>
+        <div class="row"><h2>${esc(build.name)}</h2>${quickInfoButton(hero, build)}</div>
+        <p>${fmt(deckSummary(build))}</p>
         <div class="passives">${perks(build, catalog)}</div>
       </div>
-      <div class="quick-cards">${[1, 0, 2].map((j) => card(cards[build.deck[j]])).join('')}</div>
+      <div class="quick-cards">${[1, 0, 2]
+        .filter((j) => featured[j] != null)
+        .map((j) => card(cards[featured[j]]))
+        .join('')}</div>
     </section>
     <div class="quick-controls">
-      <label>对手<select id="trialRival"><option value="">随机流派</option>${rivals.join('')}</select></label>
+      <label>对手<select id="trialRival"><option value="">随机流派</option>
+        ${library.length ? `<optgroup label="我的牌组">${mine(p.rival)}</optgroup>` : ''}
+        <optgroup label="预组">${rivals.join('')}</optgroup></select></label>
       ${btn('quick', icon('fight') + ' 快速对决', '', 'gold big')}
     </div>
     <button class="league-link" ${data('solo')}>${icon('people')} 六人联赛 <small>从启程包开始 · 五名人机陪练</small>${icon('next', 16)}</button>`,
     'medium trial-panel',
   )
 }
-function quickInfo(i) {
-  const h = catalog.heroes[i], build = catalog.quickDecks[i]
-  const section = (title, ids) =>
-    `<h3>${title}<small>　${ids.length} 张</small></h3><div class="gridcards">${ids.map((n) => card(catalog.cards[n])).join('')}</div>`
+function quickInfo(i, custom) {
+  const h = catalog.heroes[i],
+    build = custom ?? catalog.quickDecks[i]
+  const entry = ([n, count]) => {
+    const c = catalog.cards[n]
+    return `<button class="quick-entry" ${data('detail', n)} data-card="${n}" data-rarity="${c.rarity}" aria-label="${esc(c.name)} · ${c.rarity} · ${count} 张">
+      ${art(c.art)}<span>${cardTitle(c)}</span><small>${c.rarity}</small>${c.grade ? '' : `<b>×${count}</b>`}
+    </button>`
+  }
+  const section = ({ name, tip, cards }) =>
+    `<section class="quick-group">
+      <h3>${name}<small>${cards.reduce((sum, [, count]) => sum + count, 0)} 张</small></h3>
+      ${tip ? `<p>${fmt(tip)}</p>` : ''}
+      <div class="quick-entries">${cards.map(entry).join('')}</div>
+    </section>`
+  // Servers still hosting an earlier match may have an ungrouped catalog.
+  const groups = build.groups ?? [
+    {
+      name: '角色牌',
+      tip: build.tip,
+      cards: [...new Set(build.deck)].map((n) => [n, build.deck.filter((id) => id === n).length]),
+    },
+  ]
+  const gear = (name, ids) => section({ name, cards: ids.map((n) => [n, 1]) })
   return modal(
-    build.name,
-    `<div class="quick-list">
-      <div class="row">${btn('heroInfo', h.codename, i, 'tiny')}${money(build.gold, build.grace)}
-      <small>结界 ${build.barrierSlots} 席 · 牌库 ${build.deck.length + build.spirits.length} 张</small></div>
+    esc(build.name),
+    `<div class="quick-list ${custom ? 'quick-custom' : ''}">
+      <div class="row quick-stats">${btn('heroInfo', h.codename, i, 'tiny')}${money(build.gold)}
+        <small>结界 ${build.barrierSlots} 席</small>
+        <span>牌库 <em>${build.deck.length + build.spirits.length}</em> 张 <small>角色 ${build.deck.length} · 器灵 ${build.spirits.length}</small></span>
+      </div>
       <div class="passives">${perks(build, catalog)}</div>
-      <p>${fmt(build.tip)}</p>
-      ${section('角色牌', build.deck)}
-      ${section('入库器灵', build.spirits)}
-      ${section('起手神器', [h.relic, ...build.hand])}
+      <div class="quick-groups">${groups.map(section).join('')}</div>
+      <div class="quick-kit">
+        ${gear('入库器灵', build.spirits)}
+        ${gear('起手神器', custom ? build.hand : [h.relic, ...build.hand])}
+      </div>
     </div>`,
-    'medium',
+    'deck-panel',
   )
 }
 function panelContent(p) {
   const i = Number(p.arg)
+  const powers = game?.battle?.sides.find((s) => s.id === p.seat)?.powers
   switch (p.type) {
     case 'profile':
       return modal(
@@ -559,12 +696,34 @@ function panelContent(p) {
         '加入房间',
         `<p>输入房主分享的 6 位房间号</p><input id="code" autocomplete="off" maxlength="6" inputmode="numeric" placeholder="000000" value="${esc(p.arg)}">${btn('connect', '加入房间', '', 'gold widebtn')}`,
       )
+    case 'trailer':
+      return modal(
+        '宙斯 9 攻，连破 3 张',
+        `<video controls playsinline autoplay ${pref.sound ? '' : 'muted'} poster="/trailer/poster.jpg" src="/trailer/${i ? 'video' : 'teaser'}.mp4" aria-label="妖怪图鉴 · 雅典篇"></video>
+        <nav>${tab('cut', 0, i, '宣传片 · 1:11')}${tab('cut', 1, i, '实机解说 · 5:27')}</nav>`,
+        'wide cinema',
+      )
     case 'trial':
       return trial(p)
+    case 'workshop':
+      return workshop(catalog, p, modal)
+    case 'discardDraft':
+      return modal(
+        '放弃修改？',
+        `<p>退出后将丢失这次未保存的修改。</p><div class="row">${btn('close', '继续编辑', '', 'gold')}${btn('discard', '放弃修改')}</div>`,
+      )
+    case 'deleteDeck':
+      return modal(
+        '删除牌组？',
+        `<p>将从此浏览器删除「${esc(p.arg)}」，已经开始的对局会保留。</p><div class="row">${btn('close', '取消')}${btn('confirmDelete', '确认删除', '', 'gold')}</div>`,
+      )
     case 'quickInfo':
-      return quickInfo(i)
+      return quickInfo(i, p.build)
     case 'hexInfo':
-      return modal(catalog.hex[i].name, '<p>' + fmt(catalog.hex[i].effect) + '</p>')
+      return modal(
+        catalog.hex[i].name,
+        usageMarks(powers?.augments[i]) + '<p>' + fmt(catalog.hex[i].effect) + '</p>',
+      )
     case 'settings':
       return modal(
         '游戏设置',
@@ -574,13 +733,15 @@ function panelContent(p) {
           ['fx', '动态特效'],
         ]
           .map(
-            ([k, t]) => `<button ${data('toggle', k)}>${t}<i class="switch ${pref[k] ? 'on' : ''}"></i></button>`,
+            ([k, t]) =>
+              `<button ${data('toggle', k)}>${t}<i class="switch ${pref[k] ? 'on' : ''}"></i></button>`,
           )
-          .join(
-            '',
-          )}<label>战斗播放速度<select id="battleSpeed">${Object.entries(battleSpeeds)
-            .map(([key, speed]) => `<option value="${key}" ${key === pref.battleSpeed ? 'selected' : ''}>${speed.label}</option>`)
-            .join('')}</select></label>
+          .join('')}<label>战斗播放速度<select id="battleSpeed">${Object.entries(battleSpeeds)
+          .map(
+            ([key, speed]) =>
+              `<option value="${key}" ${key === pref.battleSpeed ? 'selected' : ''}>${speed.label}</option>`,
+          )
+          .join('')}</select></label>
           <label>音量<input type="range" min="0" max="100" id="loud" value="${pref.volume}"></label><button ${data('full')}>切换全屏 ${icon('full')}</button></div>
     ${game ? btn('home', '返回主界面 · 保留席位', '', 'widebtn gold') + btn('leave', '退出房间', '', 'widebtn') : ''}<center class="muted">妖怪图鉴 · 雅典篇　诸神轮转版　v${catalog.version}</center>`,
       )
@@ -614,19 +775,23 @@ function panelContent(p) {
     case 'rules':
       return rules(p)
     case 'detail':
-      return detail(i, p.side)
+      return detail(i, p.side, p.usage)
     case 'heroInfo': {
       const h = catalog.heroes[i]
-      const build = (game?.me.quick || panels.some((panel) => panel.type === 'trial')) && catalog.quickDecks[i]
+      const build =
+        (game?.me.quick || panels.some((panel) => panel.type === 'trial')) &&
+        (p.build ?? catalog.quickDecks[i])
+      const list =
+        build && !panels.some((panel) => panel.type === 'quickInfo') ? quickInfoButton(i, build) : ''
       return modal(
         '契约者',
-        `<div class="detail">${portrait(h.art)}<article>${heroData(h, build)}<p>${h.occupation}</p>
-          ${build ? '<h4>' + build.name + '</h4><p>' + fmt(build.tip) + '</p>' : ''}</article></div>`,
+        `<div class="detail">${portrait(h.art)}<article>${heroData(h, build)}${usageMarks(powers?.contract)}<p>${h.occupation}</p>
+          ${build ? `<h4 class="row">${esc(build.name)}${list}</h4><p>${fmt(deckSummary(build))}</p>` : ''}</article></div>`,
         'medium',
       )
     }
     case 'zoom':
-      return modal(catalog.cards[i].name, portrait(i, 'zoom'))
+      return modal(catalog.cards[i].name, portrait(catalog.cards[i].art, 'zoom'))
     default:
       return playPanel(game, catalog, p, modal)
   }
@@ -636,11 +801,18 @@ function drawLayer(keep = false) {
   const p = current()
   const scroll = keep ? $('.modalbody')?.scrollTop : p?.scroll
   const typed = $('#message')?.value
+  const oldFilm = $('#layer video')
+  if (oldFilm) oldFilm.pause()
   layer.innerHTML = p ? panelContent(p) : ''
+  if (oldFilm || p?.type === 'trailer') quietForFilm(p?.type === 'trailer')
   document.body.classList.toggle('obscured', !!p)
   if (!p) return
   $('.modalbody').scrollTop = scroll || 0
   if (p.type === 'atlas') listEntries()
+  if (p.type === 'workshop') {
+    $('.ws-pool').scrollTop = p.poolY || 0
+    $('.ws-roster').scrollTop = p.listY || 0
+  }
   if (p.type === 'chat') {
     $('#message').value = typed || ''
     $('.chat').scrollTop = 100000
@@ -657,8 +829,15 @@ async function click(act, arg, el) {
       return showKeyword(keywordDialog, arg)
     case 'dismissKeyword':
       return keywordDialog.close()
+    case 'cut':
+      if (p.type === 'trailer' && Number(p.arg) !== i) {
+        p.arg = i
+        drawLayer()
+      }
+      return
     case 'profile':
     case 'join':
+    case 'trailer':
     case 'trial':
     case 'quickInfo':
     case 'hexInfo':
@@ -678,7 +857,15 @@ async function click(act, arg, el) {
         return
       }
       if (p?.type === 'atlas') p.y = $('#entries').scrollTop
+      if (act === 'heroInfo' || act === 'quickInfo' || act === 'hexInfo') {
+        const player = el?.dataset.player ?? el?.closest('[data-seat]')?.dataset.seat
+        const seat = player != null ? Number(player) : p?.seat
+        const build = seat != null ? game?.trialDecks?.[seat] : p?.build
+        return nav(act, arg, { build, seat })
+      }
       const field = act === 'detail' && el?.closest('[data-field]')
+      const usage = act === 'detail' && el?.closest('[data-usage]')?.dataset.usage
+      if (usage) return nav(act, arg, { usage: JSON.parse(usage) })
       if (field) {
         nav(act, arg, { side: Number(field.dataset.field) })
         if (el.matches('.buff-badge')) $('.livecard .buff-table')?.scrollIntoView({ block: 'nearest' })
@@ -727,13 +914,54 @@ async function click(act, arg, el) {
       return enter('join', 'online', code)
     }
     case 'trialHero':
-      profile.hero = i
-      if (p.rival === i) p.rival = undefined
-      localStorage.athensProfile = JSON.stringify(profile)
+      pickTrial(p, i)
       drawLayer()
       return
-    case 'quick':
-      return enter('create', act, '', p.rival)
+    case 'newDeck':
+    case 'editDeck':
+      return nav(
+        'workshop',
+        '',
+        openWorkshop(catalog, p.build?.hero ?? profile.hero, p.build, act === 'newDeck'),
+      )
+    case 'wsSave':
+    case 'wsCopy': {
+      try {
+        const saved = saveDeck(catalog, p.draft, act === 'wsCopy')
+        pickTrial(panels.at(-2), saved.hero, saved.id)
+        p.dirty = false
+        close()
+        toast('已保存「' + saved.name + '」')
+      } catch (error) {
+        toast(error.message)
+      }
+      return
+    }
+    case 'wsDelete':
+      return nav('deleteDeck', p.draft.name)
+    case 'discard':
+    case 'confirmDelete': {
+      const draft = panels.at(-2).draft
+      const trial = panels.at(-3)
+      if (act === 'confirmDelete') {
+        deleteDeck(catalog, draft.id)
+        if (trial.rival === draft.id) trial.rival = undefined
+        pickTrial(trial, profile.hero)
+      }
+      panels.splice(-2)
+      drawLayer()
+      return
+    }
+    case 'quick': {
+      if (typeof p.rival !== 'string') return enter('create', act, '', p.rival, p.build)
+      const rival = savedDecks(catalog).find((d) => d.id === p.rival)
+      if (!rival) {
+        p.rival = undefined
+        drawLayer()
+        return toast('对手牌组已删除，请重新选择')
+      }
+      return enter('create', act, '', rival.hero, p.build, rival)
+    }
     case 'newTrial':
       profile.hero = game.me.hero
       home()
@@ -776,6 +1004,13 @@ async function click(act, arg, el) {
       drawLayer()
       return
     default:
+      if (p?.type === 'workshop' && act.startsWith('ws')) {
+        rememberWorkshop(p)
+        if (act === 'wsTab') p.poolY = 0
+        const error = workshopAction(catalog, p, act, i)
+        if (error) return toast(error)
+        return drawLayer()
+      }
       return playAction(act, arg, { game, catalog, p, move, nav, render, toast, close, drawLayer, el })
   }
 }
@@ -787,7 +1022,7 @@ document.addEventListener('click', (e) => {
     if (e.target.classList.contains('veil')) close()
     return
   }
-  audio()
+  if (!$('#layer video')) audio()
   click(el.dataset.do, el.dataset.arg, el)
 })
 document.addEventListener('input', (e) => {
@@ -807,7 +1042,28 @@ document.addEventListener('input', (e) => {
     savePreferences()
   }
   if (id === 'code') e.target.value = value.replace(/\D/g, '')
-  if (id === 'trialRival') p.rival = value === '' ? undefined : Number(value)
+  if (id === 'trialRival')
+    p.rival = value === '' ? undefined : value.startsWith('deck-') ? value : Number(value)
+  if (id === 'trialDeck') {
+    const selected = savedDecks(catalog).find((d) => d.id === value)
+    pickTrial(p, selected?.hero ?? profile.hero, selected?.id)
+    drawLayer()
+  }
+  if (id === 'wsName') {
+    p.draft.name = value
+    p.dirty = true
+    $('.ws-note').textContent = trialError(catalog, p.draft) || '保存在当前浏览器'
+  }
+  if (id === 'wsHero') {
+    rememberWorkshop(p)
+    changeHero(catalog, p, Number(value))
+    drawLayer()
+  }
+  if (['wsSearch', 'wsFilter', 'wsRarity'].includes(id)) {
+    p[{ wsSearch: 'query', wsFilter: 'filter', wsRarity: 'rarity' }[id]] = value
+    $('.ws-pool').innerHTML = poolMarkup(catalog, p)
+    $('.ws-pool').scrollTop = 0
+  }
 })
 document.addEventListener('keydown', (e) => {
   if (keywordDialog.open) return
@@ -824,8 +1080,11 @@ document.addEventListener('keydown', (e) => {
 async function setup() {
   savePreferences()
   catalog = await fetch('/catalog').then((r) => r.json())
-  if (!catalog.version) {
-    root.innerHTML = '<main class="centerstage">' + heading('当前服务仍是旧版', '请重新运行「启动游戏.command」打开诸神轮转版。') + '</main>'
+  if (catalog.version !== '3.3.0') {
+    root.innerHTML =
+      '<main class="centerstage">' +
+      heading('当前服务仍是旧版', '请重新运行「启动游戏.command」打开诸神轮转版。') +
+      '</main>'
     return
   }
   setReferences(catalog)

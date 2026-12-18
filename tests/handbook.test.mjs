@@ -22,19 +22,23 @@ test('手册版本、六位契约者与各轮商店概率和设计表一致', ()
   assert.ok(book.includes('v' + catalog.version))
   for (const h of heroes) {
     const section = book.split('### ' + h.name + ' ·')[1].split('\n#')[0]
-    const { gold, grace, barrierSlots, hextechRerollsPerStage } = h.startingResources
+    const { gold, barrierSlots, hextechRerolls } = h.startingResources
     assert.ok(section.includes(h.contractPower.name) && section.includes(h.contractPower.description), h.name)
     assert.ok(section.includes(h.exclusiveArtifact.skill), h.name)
     assert.ok(section.includes(h.exclusiveArtifact.spirit.returnSkill), h.name)
     assert.deepEqual(section.split('初始配置')[1].split('\n')[0].match(/\d+/g).map(Number), [
       gold,
-      grace,
       barrierSlots,
-      hextechRerollsPerStage,
+      1,
+      hextechRerolls.R1,
+      3,
+      hextechRerolls.R3,
+      5,
+      hextechRerolls.R5,
     ])
   }
   for (const { round, digitalRarityOddsPct: percent } of odds) {
-    const probabilities = ['N', 'R', 'SR', 'SSR', 'SP奇遇'].map((r) => percent[r] + '%').join(' / ')
+    const probabilities = ['N', 'R', 'SR', 'SSR'].map((r) => percent[r] + '%').join(' / ')
     assert.ok(book.includes('| **R' + round + '** | \x60' + probabilities + '\x60'))
   }
 })
@@ -79,7 +83,8 @@ test('附录 C 的神谕效果、选秀轮次与互斥关系逐条匹配', () =>
   const rows = appendix('C')
   assert.equal(rows.length, hex.length)
   for (const h of hex) {
-    const exclusions = h.exclusiveWith.map((id) => hex.find((other) => other.id === id).name).join('、') || '—'
+    const exclusions =
+      h.exclusiveWith.map((id) => hex.find((other) => other.id === id).name).join('、') || '—'
     assert.deepEqual(
       rows.find((r) => r[0] === h.name),
       [h.name, h.category, h.availableStages.map((s) => 'R' + (s * 2 - 1)).join('/'), exclusions, h.effect],

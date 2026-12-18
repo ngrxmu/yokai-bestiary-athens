@@ -1,0 +1,622 @@
+/* Celestial dial, chased metal and the colours of the nine domains */
+:root {
+  --brass: #b69155;
+  --mist: #bed8f1;
+  --enamel: #102139;
+}
+.menu .starlight {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 56% 18%, #a7dfff4a, transparent 23%),
+    radial-gradient(ellipse at 70% 74%, #ffb66640, transparent 29%);
+  mix-blend-mode: screen;
+  animation: breathe 7s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  from {
+    opacity: 0.24;
+  }
+  to {
+    opacity: 0.96;
+  }
+}
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes glimmer {
+  0%,
+  54% {
+    background-position: 135% 0;
+  }
+  85%,
+  100% {
+    background-position: -35% 0;
+  }
+}
+@keyframes unveil {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+    filter: brightness(1.6);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    filter: none;
+  }
+}
+.brand .crest {
+  filter: drop-shadow(0 0 11px #f4bd4c80);
+}
+.menu .trial {
+  min-height: 2.9em;
+  margin-top: 3%;
+  color: #ffedc1;
+  background: linear-gradient(90deg, transparent, #132c47ec 34%, #182b48e6 68%, transparent);
+  border-block: 1px solid;
+  border-image: linear-gradient(90deg, transparent, #f9cb7766, #ffe7aaaf, #f9cb7766, transparent) 1;
+}
+.menu .trial:hover {
+  filter: drop-shadow(0 0 12px #fcc45a);
+  transform: translateY(-2px);
+}
+.btn.gold:not(:disabled) {
+  color: #351f0c;
+  background:
+    linear-gradient(105deg, transparent 45%, #fff8cf9c 50%, transparent 55%) 130% 0 / 320% 100%,
+    linear-gradient(171deg, #ffe5a1, #ffe6b2 35%, #dfae60 87%, #f2c982);
+  border-color: #ffe3a2;
+  box-shadow:
+    inset 0 0 0 2px #78390a45,
+    inset 0 0 0 3px #fff6c988,
+    0 3px 10px #03071299;
+}
+.btn.gold.big:not(:disabled) {
+  animation: glimmer 5.6s ease-in-out infinite;
+}
+.btn.gold:not(:disabled):hover {
+  filter: brightness(1.12);
+  box-shadow:
+    0 1px 22px #f1bb546b,
+    inset 0 0 0 2px #7d480059;
+}
+.modal {
+  background:
+    radial-gradient(90% 45% at 50% 0%, #3449697d, transparent), linear-gradient(160deg, #0e2037, #081223 70%);
+  box-shadow:
+    0 22px 96px #000d,
+    inset 0 0 0 3px #07131f,
+    inset 0 0 0 4px #eec67445;
+}
+.trial-panel .quick-preview {
+  position: relative;
+  isolation: isolate;
+  border-color: #e9b86969;
+}
+.quick-preview:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #071324 1%, #0b1c32e6 32%, #0e1d336e 80%, #06111ddb),
+    var(--vista) 70% 34% / cover;
+  opacity: 0.58;
+  filter: saturate(1.16);
+}
+.quick-intro h2 {
+  letter-spacing: 0.13em;
+  text-shadow: 0 2px 11px #100903;
+}
+.quick-intro p {
+  text-shadow: 0 1px 4px #000;
+}
+.quick-cards {
+  animation: unveil 0.36s ease-out both;
+}
+.trialheroes .chosen .portrait,
+.hero.mine .heroimg {
+  box-shadow:
+    0 0 0 2px #ffe7a3,
+    0 0 19px #ffc46168;
+}
+.trialheroes .portrait {
+  transition: filter 0.2s;
+}
+.trialheroes button:not(.chosen, .taken):not(:hover) .portrait {
+  filter: saturate(0.72) brightness(0.84);
+}
+.topbar {
+  background:
+    radial-gradient(ellipse at 50% 0, #213856b8, transparent 53%), linear-gradient(#061226fa, #050f20c2);
+  border-image: linear-gradient(90deg, #77593329, #c4ab72, #feedb6, #c4ab72, #77593329) 1;
+}
+.topbar .status:before,
+.topbar .status:after,
+.fightertitle:before,
+.fightertitle:after {
+  content: '';
+  display: inline-block;
+  vertical-align: middle;
+  width: clamp(12px, 3.6vw, 80px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, currentColor);
+  margin: 0 0.72em;
+  opacity: 0.72;
+}
+.topbar .status:after,
+.fightertitle:after {
+  transform: rotate(180deg);
+}
+.oracle-card {
+  animation: unveil 0.44s calc(0.07s * var(--slot)) both;
+  overflow: hidden;
+  box-shadow:
+    inset 0 0 0 4px #060e1d,
+    inset 0 0 0 5px color-mix(in srgb, var(--accent) 23%, transparent),
+    0 12px 35px #020919b3;
+}
+.oracle-card > i {
+  background: radial-gradient(circle, #183453 15%, #071424);
+  box-shadow: 0 0 35px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.oracle-card > i:before {
+  animation: orbit 42s linear infinite;
+}
+.oracle-card > i:after {
+  animation: orbit 60s linear reverse infinite;
+}
+.oracle-card h3 {
+  text-shadow: 0 0 15px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.oracle-card:hover {
+  box-shadow:
+    inset 0 0 40px color-mix(in srgb, var(--accent) 14%, transparent),
+    0 4px 30px #0009;
+}
+.heroimg:focus-visible,
+.packitem .card:focus-visible {
+  outline-offset: -3px;
+}
+.packitem.skip .card {
+  filter: grayscale(0.85) brightness(0.55);
+}
+.packitem .card.flipped,
+.reward .card {
+  filter: drop-shadow(0 4px 15px #030811);
+}
+.shoptools .rarity-meter {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px 12px;
+  text-align: left;
+  line-height: 1.6;
+}
+.rarity-meter b {
+  position: relative;
+  font: 600 12px/1.9 var(--sans);
+  white-space: nowrap;
+  color: #cfdef4;
+  border-bottom: 3px solid #53677f69;
+}
+.rarity-meter i {
+  position: absolute;
+  left: 0;
+  bottom: -3px;
+  height: 3px;
+  background: currentColor;
+  box-shadow: 0 0 5px currentColor;
+}
+.rarity-meter .rate-R {
+  color: #8ddfff;
+}
+.rarity-meter .rate-SR {
+  color: #dfafff;
+}
+.rarity-meter .rate-SSR {
+  color: #ffce78;
+}
+.slot .card:hover,
+.reward .card:hover,
+.arsenal .card:hover {
+  filter: drop-shadow(0 5px 14px #f2c77850);
+  translate: 0 -4px;
+}
+.playerbar,
+.dashboard {
+  border-color: #c29a5c8a;
+  background: linear-gradient(100deg, #102640f5, #08162bf0 48%, #0c1e34f7);
+  box-shadow:
+    inset 0 0 0 2px #061021,
+    inset 0 0 0 3px #dcc28520,
+    0 6px 18px #0005;
+}
+.playerbar.acting {
+  border-color: #ffd486aa;
+  background: linear-gradient(102deg, #60411feb, #152844f7 26%, #081526f7 75%, #24273af7);
+}
+.playerbar.acting .avatar {
+  box-shadow:
+    0 0 0 2px #ffe196,
+    0 0 17px #ffbd5580;
+}
+.playerbar .danger {
+  color: #ff926c;
+  text-shadow: 0 0 9px #ff563c;
+}
+.playerbar .energies span {
+  font-variant-numeric: tabular-nums;
+}
+.playerbar .energies svg {
+  filter: drop-shadow(0 0 4px currentColor);
+}
+body.fighting #scenery {
+  background:
+    radial-gradient(ellipse at 50% 52%, #0612252c, #07122140 52%, #020916b0),
+    url(/art/olympus.webp) center/cover;
+}
+.arena {
+  isolation: isolate;
+}
+.fighter {
+  --side: #ffd389;
+}
+.fighter.other {
+  --side: #a8dcff;
+}
+.fightertitle,
+.fighter.other .fightertitle {
+  color: var(--side);
+  padding: 0.24em 0.88em;
+  background: linear-gradient(90deg, transparent, #091429c9 28%, #051327c9 72%, transparent);
+  text-shadow: 0 1px 5px #000;
+}
+.inplay {
+  position: relative;
+  --school: var(--side);
+}
+.inplay[data-domain='雷霆'] {
+  --school: #89baff;
+}
+.inplay[data-domain='海洋'] {
+  --school: #52dfff;
+}
+.inplay[data-domain='烈焰'] {
+  --school: #ff803b;
+}
+.inplay[data-domain='自然'] {
+  --school: #7ad59c;
+}
+.inplay[data-domain='神明'] {
+  --school: #ffe986;
+}
+.inplay[data-domain='大地'] {
+  --school: #f1bc78;
+}
+.inplay[data-domain='冥府'] {
+  --school: #af77ff;
+}
+.inplay[data-domain='特殊'] {
+  --school: #f880b1;
+}
+.inplay:not([data-domain='']):before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  left: -39%;
+  top: 50%;
+  width: 178%;
+  aspect-ratio: 1;
+  translate: 0 -50%;
+  z-index: -1;
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--school) 48%, transparent), transparent 68%),
+    repeating-conic-gradient(
+      from 1deg,
+      color-mix(in srgb, var(--school) 46%, transparent) 0 0.38deg,
+      transparent 0.43deg 10deg
+    );
+  mask-image: radial-gradient(circle, #000 0 49%, #000a 50%, transparent 67%);
+  animation: orbit 88s linear infinite;
+}
+.inplay .card {
+  filter: drop-shadow(0 6px 12px #000b)
+    drop-shadow(0 0 8px color-mix(in srgb, var(--school) 48%, transparent));
+}
+.inplay.petrified .card-surface {
+  filter: grayscale(0.96) contrast(1.2) brightness(0.78);
+}
+.inplay.golden .card-surface {
+  filter: sepia(1) saturate(2.6) brightness(1.1);
+}
+.inplay.silenced .card-surface {
+  filter: saturate(0.35) brightness(0.83);
+}
+.inplay.protected .card {
+  filter: drop-shadow(0 0 3px white) drop-shadow(0 0 13px #60edff);
+}
+.inplay .health {
+  position: absolute;
+  height: 6px;
+  bottom: -4px;
+  left: 4%;
+  right: 4%;
+  margin: 0;
+  --vital: #70e4ff;
+  border: 1px solid #04101f;
+  border-radius: 2px;
+  background: #040b16;
+  box-shadow: 0 0 0 1px #d6c59375;
+}
+.health.critical {
+  --vital: #ff774a;
+}
+.health:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    var(--vital),
+    color-mix(in srgb, var(--vital) 48%, white) var(--def),
+    transparent var(--def)
+  );
+  mask: repeating-linear-gradient(
+    90deg,
+    black 0 calc(100% / var(--ticks) - 1px),
+    transparent 0 calc(100% / var(--ticks))
+  );
+}
+.versus {
+  isolation: isolate;
+  position: relative;
+  pointer-events: none;
+}
+.versus .keyword {
+  pointer-events: auto;
+}
+.versus:before,
+.versus:after {
+  content: '';
+  position: absolute;
+  aspect-ratio: 1;
+  pointer-events: none;
+  z-index: -1;
+  width: min(18vw, 29vh);
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, #031228fa, #09162aca 62%, transparent 80%),
+    repeating-conic-gradient(#f3ce8666 0 0.62deg, transparent 0.8deg 6deg);
+  mask: radial-gradient(closest-side, black 0 72%, transparent 91%);
+  animation: orbit 95s linear infinite;
+}
+.versus:after {
+  width: min(14.2vw, 23vh);
+  background: none;
+  border: 1px solid #ffcc7161;
+  outline: 1px solid #f0c37840;
+  outline-offset: 5px;
+  mask: none;
+  box-shadow:
+    0 0 30px #ffc95612,
+    inset 0 0 20px #f2c76d29;
+}
+.versus strong {
+  color: #ffe8ac;
+  letter-spacing: -0.075em;
+  line-height: 1.05;
+  padding-right: 0.08em;
+  text-shadow:
+    0 1px 0 #c3914c,
+    0 3px 1px #713508,
+    0 0 23px #ffca6d5c;
+}
+.clash {
+  display: flex;
+  align-items: center;
+  gap: 0.33em;
+  font: 700 clamp(16px, 1.4vw, 24px) Georgia;
+  color: #ffe8bb;
+  white-space: nowrap;
+}
+.clash svg:first-child {
+  color: #ffb270;
+}
+.clash svg:last-of-type {
+  color: #91deff;
+}
+.clash b {
+  height: 0.8em;
+  width: 1px;
+  background: #dcbc78a6;
+  margin: 0 0.19em;
+  transform: rotate(17deg);
+}
+.badges button,
+.badges em {
+  background: #081931e0;
+  border-color: #f5cb775c;
+}
+.command {
+  background: radial-gradient(ellipse at 50% 140%, #29557865, transparent 70%);
+}
+.command h3 {
+  text-wrap: balance;
+  letter-spacing: 0.07em;
+}
+.impact-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+.damage-float {
+  position: fixed;
+  z-index: 8;
+  pointer-events: none;
+  font:
+    italic 900 clamp(31px, 4vw, 78px) / 1 Georgia,
+    var(--serif);
+  -webkit-text-stroke: 1px #fff0c8;
+  text-shadow:
+    0 3px #6c1e08,
+    0 4px 2px #160804,
+    0 0 15px #000,
+    0 0 27px currentColor;
+}
+.burst {
+  border-radius: 2px;
+  box-shadow:
+    0 7px 28px #010515b3,
+    inset 0 0 22px color-mix(in srgb, var(--fx) 15%, transparent);
+}
+.event.burn,
+.event.kill {
+  color: #ffae86;
+}
+@media (max-width: 1080px) {
+  .topbar .status:before,
+  .topbar .status:after {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .shoptools .rarity-meter {
+    grid-template-columns: repeat(4, auto);
+  }
+  .fightertitle:before,
+  .fightertitle:after {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .clash {
+    font-size: 12px;
+    gap: 1px;
+  }
+  .clash svg {
+    width: 11px;
+  }
+  .versus:before {
+    width: 26vw;
+  }
+  .versus:after {
+    width: 21vw;
+    outline-offset: 2px;
+  }
+  .fightertitle {
+    white-space: nowrap;
+    padding: 2px 4px;
+  }
+  .playerbar.acting {
+    background: linear-gradient(118deg, #453426eb, #112139f7 43%, #061325f7);
+  }
+  .inplay .health {
+    height: 5px;
+  }
+  .menu .trial {
+    min-height: 2.45em;
+  }
+  .quick-preview:before {
+    opacity: 0.35;
+  }
+  .shoptools .rarity-meter {
+    gap: 4px;
+  }
+  .rarity-meter b {
+    font-size: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+  }
+  .burst {
+    animation: quiet 3s both !important;
+  }
+  @keyframes quiet {
+    99% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+}
+/* Keep both cards on the same baseline when a pile runs out mid-chain. */
+.arena {
+  overflow: clip;
+}
+@media (max-width: 680px) {
+  .battle .pile .empty-deck {
+    height: 39px;
+    width: 27px;
+    font-size: 0;
+    border-style: dashed;
+    background: #06112099;
+  }
+  .battle .pile .empty-deck:after {
+    content: '空';
+    font-size: 12px;
+  }
+  .arena .fighter {
+    min-width: 0;
+  }
+  .arena .badges {
+    min-height: 48px;
+    align-content: start;
+  }
+  .arena .badges > * {
+    max-width: 100%;
+  }
+}
+
+.cinema .modalbody {
+  padding: 0;
+}
+.cinema video {
+  display: block;
+  background: #030c19;
+  width: 100%;
+  aspect-ratio: 16/9;
+  max-height: max(130px, 92dvh - 136px);
+}
+.cinema nav {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.cinema nav button {
+  font-size: clamp(12px, 2.7vw, 16px);
+  padding: 8px 10px;
+}
+@media (max-width: 610px) {
+  .library .watch span {
+    display: none;
+  }
+  .library .watch svg {
+    width: 23px;
+    height: 23px;
+  }
+}
+@media (max-width: 370px) {
+  .library {
+    gap: 1.7vw;
+  }
+  .library button,
+  .collection {
+    letter-spacing: 0;
+  }
+}

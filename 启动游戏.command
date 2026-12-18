@@ -8,13 +8,13 @@ if [[ ! -x "$runtime" ]]; then
   echo "需要 Node.js 20 或更高版本。"
   exit 1
 fi
-version="$("$runtime" -p "require('./design/athens_cards.json').meta.version")" || exit 1
+version="$("$runtime" --input-type=module -e "import {catalog} from './engine/catalog.mjs'; console.log(catalog.build)")" || exit 1
 function athens_current_catalog() {
-  curl -fsS --max-time 2 "$1/catalog" 2>/dev/null | grep -Fq "\"version\":\"$version\""
+  curl -fsS --max-time 2 "$1/catalog" 2>/dev/null | grep -Fq "\"build\":\"$version\""
 }
 ports=("${PORT:-4173}")
 if [[ -z "$PORT" ]]; then
-  ports+=(4174)
+  ports+=(4174 4175 4176 4177 4178 4179)
 fi
 for candidate in "${ports[@]}"; do
   url="http://localhost:$candidate"

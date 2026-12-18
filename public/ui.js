@@ -21,6 +21,7 @@ const icons = {
   full: '<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>',
   exit: '<path d="M11 3H4v18h7m-1-9h12l-5-5m0 10 5-5"/>',
   back: '<path d="m14 5-7 7 7 7M7 12h14"/>',
+  watch: '<circle cx="12" cy="12" r="9.25"/><path d="m10 8 6 4-6 4Z" fill="currentColor" stroke="none"/>',
   next: '<path d="m9 4 8 8-8 8"/>',
   down: '<path d="m4 9 8 8 8-8"/>',
   lock: '<rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/>',
@@ -88,25 +89,37 @@ export const fieldTags = (f) =>
     f.immune && '首次免疫',
     f.silent && '沉默',
     f.twice && '双倍登场',
-    f.stone && '石像',
-    f.lock && '深海锁伤',
+    f.stone && '石化',
     f.mud && '泥沼',
+    f.golden && '纯金雕像',
+    f.combo && '双连击',
+    f.lock && '深海锁伤',
     f.heavy && f.role === '攻' && '重装 +' + f.heavy,
   ]
     .filter(Boolean)
     .join(' · ')
-export function card(c, act = 'detail', arg = c.n, cls = '', live = null) {
-  const title = c.name
+export const cardTitle = (c) =>
+  c.name
     .replace(/（.+）/, '')
     .split('·')
     .at(-1)
+export function card(c, act = 'detail', arg = c.n, cls = '', live = null) {
   return `<button class="card ${cls}" ${data(act, arg)} data-card="${c.n}" aria-label="${c.name} ${c.rarity} ${c.category}" data-rarity="${c.rarity}">
-    <span class="card-surface">${art(c.n)}<i class="shade"></i><i class="glint"></i></span>
+    <span class="card-surface">${art(c.art)}<i class="shade"></i><i class="glint"></i></span>
     <i class="filigree"></i><span class="rarity">${c.rarity}</span>
     <span class="element">${symbol(c.category)}</span>
-    <span class="cardname">${title}</span>${stats(live?.atk ?? c.attack, live ? Math.max(0, live.def) : c.defense)}</button>`
+    <span class="cardname">${cardTitle(c)}</span>${stats(live?.atk ?? c.attack, live ? Math.max(0, live.def) : c.defense)}</button>`
 }
-export const money = (g, d) =>
-  `<span class="money">${g != null ? icon('coin', 18) + ' ' + g : ''} ${d != null ? icon('gem', 18) + ' ' + d : ''}</span>`
+export const money = (g) => `<span class="money">${icon('coin', 18)} ${g}</span>`
+export const usageData = (rows) => `data-usage="${esc(JSON.stringify(rows ?? []))}"`
+export function usageMarks(rows) {
+  if (!rows?.length) return ''
+  return `<span class="usage-marks">${rows
+    .map(({ label, used, max }) => {
+      const text = used === max ? '已用' : max === 1 ? '未用' : '余 ' + (max - used) + '/' + max
+      return `<span class="${used === max ? 'spent' : 'available'}" title="本战已发动 ${used} / ${max} 次">${esc(label)} · ${text}</span>`
+    })
+    .join('')}</span>`
+}
 export const back = (act, arg, cls = '') =>
   `<button class="card back ${cls}" aria-label="翻开卡牌" ${data(act, arg)}></button>`

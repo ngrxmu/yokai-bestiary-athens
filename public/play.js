@@ -12,7 +12,8 @@ import {
   portrait,
   heading,
   money,
-  symbol,
+  usageData,
+  usageMarks,
 } from './ui.js'
 import { fmt } from './keywords.js'
 import { buffBadge } from './buffs.js'
@@ -23,19 +24,31 @@ const user = (g, id) => esc(player(g, id)?.name)
 const opponent = (g) => g.pairs?.find((arr) => arr.includes(g.me.id))?.find((id) => id !== g.me.id)
 const size = (p) => p.deck.length + p.gear.filter((x) => x.spirit).length
 const big = (act, label, disabled = false) => btn(act, label, '', 'big gold', disabled)
-const entry = (n, c, t = 'detail', arg = n) =>
-  `<button ${data(t, arg)} data-card="${n}" class="mini">${portrait(n)}<span>${c.cards[n].name}</span></button>`
+const choiceLabel = (pr, i, title) => {
+  const ids = pr.cards
+  const copy =
+    ids.indexOf(ids[i]) === ids.lastIndexOf(ids[i])
+      ? ''
+      : ' · ' + ids.slice(0, i + 1).filter((n) => n === ids[i]).length
+  return `<span>${title}${copy}</span>${usageMarks(pr.usage?.[i])}`
+}
+const entry = (pr, i, c, action) => {
+  const n = pr.cards[i]
+  return `<button ${data(action, action === 'option' ? i : n)} ${usageData(pr.usage?.[i])} data-card="${n}" class="mini">${portrait(c.cards[n].art)}${choiceLabel(pr, i, c.cards[n].name)}</button>`
+}
+const zoneCard = (c, n, usage) =>
+  `<div class="zone-card" ${usageData(usage)}>${card(c.cards[n])}${usageMarks(usage)}</div>`
 export function heroData(h, build) {
   const start = build || h.startingResources
   return `<h3>${h.codename} · ${h.name}</h3><small>${h.playstyle}</small><h4>契约之力 · ${fmt(h.contractPower.name)}</h4><p>${fmt(h.contractPower.description)}</p>
-  <div class="row">${money(start.gold, start.grace)}<small>结界 ${start.barrierSlots} 席</small>${btn('detail', h.exclusiveArtifact.name, h.relic, 'tiny')}</div>`
+  <div class="row">${money(start.gold)}<small>结界 ${start.barrierSlots} 席</small>${btn('detail', h.exclusiveArtifact.name, h.relic, 'tiny')}</div>`
 }
 function lobby(g, c, live) {
   const p = g.me,
     host = p.id === g.host
   const ready = g.players.every((x) => x.id === g.host || x.ready)
   return `<main class="lobby centerstage">
-  ${heading('选择契约者', '六人联赛　·　六轮备战　·　十二场擂台对决')}
+  ${heading('选择契约者', '六人联赛　·　十二战积分赛　·　四强争冠')}
   <div class="roster">${c.heroes
     .map((h, i) => {
       const x = g.players.find((o) => o.hero === i)
@@ -49,32 +62,95 @@ function lobby(g, c, live) {
     ${host ? big('start', ready ? '开始游戏' : '等待准备', !ready) : big('ready', p.ready ? '取消准备' : '确认准备')}</div></main>`
 }
 const tincture = { 白银: '#cce4fa', 黄金: '#f4cb7a', 棱彩: '#ebb2ff' }
+// Icons describe the actual school, independent of catalog order.
 const hicon = (i) =>
   [
+    'bolt',
+    'wave',
+    'flame',
+    'leaf',
+    'shield',
+    'sword',
+    'star',
+    'moon',
+    'wave',
+    'leaf',
+    'coin',
+    'coin',
+    'shield',
+    'coin',
+    'refresh',
+    'sword',
+    'shield',
+    'flame',
+    'fight',
+    'cards',
+    'forge',
+    'gem',
+    'eye',
+    'shield',
+    'crown',
+    'leaf',
+    'flame',
+    'refresh',
+    'wave',
+    'temple',
+    'eye',
+    'bolt',
+    'wave',
+    'star',
+    'coin',
+    'coin',
     'coin',
     'shield',
     'sword',
-    'eye',
-    'crown',
-    'star',
     'fight',
-    'bolt',
+    'coin',
+    'forge',
+    'gem',
+    'forge',
+    'crown',
     'temple',
-    'moon',
-    'leaf',
-    'wave',
-    'flame',
     'gem',
     'dice',
     'forge',
-  ][i % 16]
+    'flame',
+    'sword',
+    'eye',
+    'shield',
+    'bolt',
+    'wave',
+    'flame',
+    'leaf',
+    'shield',
+    'moon',
+    'star',
+    'refresh',
+    'temple',
+    'coin',
+    'forge',
+    'people',
+    'sword',
+    'crown',
+    'fight',
+    'temple',
+    'gem',
+    'crown',
+    'star',
+    'eye',
+    'crown',
+    'shield',
+    'moon',
+    'eye',
+    'flame',
+  ][i]
 function draft(g, c) {
   const p = g.me
   return `<main class="centerstage oracle" style="--accent:${tincture[g.tier]}">${heading('奥林匹斯神谕', g.tier + '阶　·　选择一项强化，持续至本局结束')}
     <div class="oracles">${p.options
       .map((i) => {
         const h = c.hex[i]
-        return `<article class="oracle-card"><small>${h.category}</small>
+        return `<article class="oracle-card" style="--slot:${p.options.indexOf(i)}"><small>${h.category}</small>
       <i>${icon(hicon(i), 43)}</i><h3>${h.name}</h3><p>${fmt(h.effect)}</p>
       <button class="oracle-accept" ${data('draft', i)} aria-label="接受神谕 · ${esc(h.name)}">${star} 接受神谕 ${star}</button></article>`
       })
@@ -108,29 +184,26 @@ export function perks(p, c) {
 function shop(g, c) {
   const p = g.me
   const free = p.temp + p.tickets
-  const { gold, grace } = p.refreshCost
+  const { gold } = p.refreshCost
   const limit = p.patience || (!free && p.gold < gold)
+  const full = p.deck.length >= 22
   return `<div class="shopbody">
   <div class="shelf" data-scroll="shelf">${p.shop
     .map((s, i) => {
       if (!s) return `<div class="sold">${star}已购入</div>`
-      if (s.sp && !s.sp.length) return `<div class="sold">${star}奇遇已售罄</div>`
-      if (s.sp)
-        return `<div class="slot">${card(c.cards[s.sp[0]], 'vault', i, 'foil')}${btn('vault', 'SP 奇遇', i, 'gold')}</div>`
       return `<div class="slot">${card(c.cards[s.n])}
-      <div class="buy">${btn('buy', s.capped ? '持有已满' : '购买 ' + money(s.price), i, 'gold', p.patience || s.capped)}<button ${data('lock', i)} class="btn ${s.lock ? 'at' : ''}" aria-label="${s.lock ? '解锁' : '锁定'}" title="保留到下次备战自动刷新，最多两张">${icon(s.lock ? 'lock' : 'unlock', 16)}</button></div>
+      <div class="buy">${btn('buy', full ? '牌库已满' : s.capped ? '持有已满' : '购买 ' + money(s.price), i, 'gold', full || p.patience || s.capped || p.gold < s.price)}</div>
     </div>`
     })
     .join('')}</div>
   <aside class="shoptools">
-    <span>${Object.entries(c.odds[g.round - 1].digitalRarityOddsPct)
+    <span class="rarity-meter">${Object.entries(c.odds[g.round - 1].digitalRarityOddsPct)
       .filter(([, v]) => v)
-      .map(([k, v]) => k + ' ' + v + '%')
-      .join('　')}</span>
-    ${btn('refresh', icon('refresh', 18) + ' 刷新 ' + (free ? '免费 ×' + free : money(gold || null, grace || null)), '', '', limit)}
-    ${btn('focus', icon('eye', 18) + ' 神域聚焦 ' + (2 - p.focus) + '/2', '', '', p.patience || p.focus >= 2)}
-    ${btn('vault', g.round === 3 ? '初态普罗透斯' : 'SP 秘库', -1, '', !c.odds[g.round - 1].spVaultUnlocked || p.summon)}
-    ${g.round >= 3 ? '<small>天命保底 ' + p.miss + '/3' + (p.miss === 3 ? ' · 下次必出 SSR' : '') + '</small>' : ''}
+      .map(([k, v]) => '<b class="rate-' + k + '">' + k + ' ' + v + '%<i style="width:' + v + '%"></i></b>')
+      .join('')}</span>
+    ${btn('refresh', icon('refresh', 18) + ' 刷新 ' + (free ? '免费 ×' + free : money(gold)), '', '', limit)}
+    <small>限时券 ${p.temp} · 永恒券 ${p.tickets}</small>
+    ${g.round >= 4 ? '<small>天命保底 ' + p.miss + '/3' + (p.miss === 3 ? ' · 下次必出 SSR' : '') + '</small>' : ''}
     ${p.patience ? '<em>隐忍生效中</em>' : ''}
   </aside></div>`
 }
@@ -142,7 +215,7 @@ function arsenal(g, c) {
     ${card(c.cards[n])}<div><em>${c.cards[n].name}</em>
       <p>${spirit ? '洗入牌库 · 器灵' : '留在手牌 · 装备'}</p>
       ${btn('spirit', spirit ? '改为装备' : '改为器灵', i, 'tiny gold')}${c.cards[n].grade === '地' ? btn('sellGear', '卖出 +2', i, 'tiny') : ''}
-      ${p.hex.includes(49) && !p.reforged && !spirit && c.cards[n].grade !== '专属' ? btn(c.cards[n].grade === '地' ? 'exchangeGear' : 'reforge', '同级重铸', i, 'tiny') : ''}
+      ${p.hex.includes(41) && !p.reforged && !spirit && c.cards[n].grade !== '专属' ? btn('exchangeGear', '同级重铸', i, 'tiny') : ''}
       </div>
   </div>`,
     )
@@ -154,18 +227,33 @@ function marketScreen(g, c) {
     next = opponent(g),
     at = g.priority[0]
   if (p.reward?.length)
-    return `<main class="centerstage">${heading('神谕赐礼', '选择一项奖励加入构筑')}
-    <div class="reward">${p.reward.map((n) => `<div>${card(c.cards[n])}${btn('reward', '领取', n, 'gold')}</div>`).join('')}</div></main>`
+    return selection(
+      c,
+      p.stage === 'starter' ? '启程神器' : '神谕赐礼',
+      p.stage === 'starter'
+        ? '免费挑选一把地级神器。本局每种限领或购买一次。'
+        : '还可免费领取 ' + p.rewardCount + ' 项',
+      p.reward,
+      'reward',
+    )
+  const candidates = g.candidates?.map((id) => (id === 6 ? '幻影镜像' : user(g, id)))
+  const matchup =
+    candidates?.length > 1
+      ? '候选对手 · ' + candidates.join('、')
+      : '下一战　VS　' + (candidates?.[0] ?? user(g, next))
+  const excess = p.gear.length - 1 > p.gearLimit
+  const roster = g.players.filter((x) => x.stage !== 'spectator')
+  const count = roster.filter((x) => x.ready).length + ' / ' + roster.length
   return `<main class="market">
     <div class="markethead"><div class="row"><button ${data('heroInfo', p.hero)}>${avatar(122 + p.hero)}</button><div>
-    <h2>${g.sub === 2 ? '中场整备' : c.odds[g.round - 1].phaseName.split('（')[0]}</h2><small>下一战　VS　${user(g, next)}</small></div></div>
+    <h2>${g.playoff ? '四强终极备战 · +50 金' : g.sub === 2 ? '中场整备' : c.odds[g.round - 1].phaseName.split('（')[0]}</h2><small class="matchup">${matchup}</small></div></div>
     <div class="passives">${perks(p, c)}</div>
-    <div class="wallet">${money(p.gold, p.grace)} <span>${icon('shield', 17)} ${p.hex.includes(57) ? 5 : p.capacity} 席</span>${btn('services', '神殿服务', '', 'tiny')}</div></div>
-    ${at != null ? `<div class="priority">限量购权　${user(g, at)} 优先锻造天级或请神 ${g.priority.includes(p.id) ? btn('pass', '放弃优先', '', 'tiny') : ''}</div>` : ''}
+    <div class="wallet">${money(p.gold)} <span>${icon('shield', 17)} ${p.capacity} 席</span>${btn('services', '神殿服务', '', 'tiny')}</div></div>
+    ${at != null ? `<div class="priority">限量购权　${user(g, at)} 优先铸造天级神器 ${g.priority.includes(p.id) ? btn('pass', '放弃优先', '', 'tiny') : ''}</div>` : ''}
     <div class="marketbox">
     <div class="marketnav">
      <button ${data('mtab', 'shop')} class="tab ${ui.tab === 'shop' ? 'selected' : ''}">${icon('temple', 19)} 神谕商店</button>
-     <button ${data('mtab', 'gear')} class="tab ${ui.tab === 'gear' ? 'selected' : ''}">${icon('gem', 19)} 我的神器 · ${p.gear.length}</button>
+     <button ${data('mtab', 'gear')} class="tab ${ui.tab === 'gear' ? 'selected' : ''}">${icon('gem', 19)} 我的神器 · ${p.gear.length - 1}/${p.gearLimit} + 专属</button>
      <button ${data('forge')} class="tab">${icon('forge', 19)} 锻造工坊</button>
     </div>
     ${ui.tab === 'shop' ? shop(g, c) : arsenal(g, c)}
@@ -178,25 +266,28 @@ function marketScreen(g, c) {
       .map(() => '<i>+</i>')
       .join('')}</div>
     <div class="marketfoot">
-      <span>${g.players.filter((x) => x.ready).length} / ${g.players.length} 人已准备</span>
-      ${missing > 0 ? `<span>还需 ${missing} 张 ${btn('loanInfo', '临时借牌', '', 'tiny plain')}</span>` : p.deck.length > 22 ? '<em>角色最多 22 张</em>' : '<small>准备后将锁定本战配置</small>'}
-      ${big('ready', p.ready ? '取消准备' : '准备迎战', !p.ready && (missing > 0 || p.deck.length > 22))}
+      <span>${count} 人已准备</span>
+      ${excess ? '<em>暂存位有神器，请先铸造或回收</em>' : p.overflow != null ? '<em>请出售超限的' + c.cards[p.overflow].name + '</em>' : missing > 0 ? `<span>还需 ${missing} 张 ${btn('loanInfo', '临时借牌', '', 'tiny plain')}</span>` : p.deck.length > 22 ? '<em>角色最多 22 张</em>' : g.playoff ? '<span class="locknote">锁定后无法更改，淘汰赛每场以 ' + p.gold + ' 金开战</span>' : '<small>全员就绪后揭晓对手</small>'}
+      ${big('ready', g.playoff ? '锁定牌组' : p.ready ? '取消准备' : '准备迎战', excess || p.overflow != null || missing > 0 || p.deck.length > 22 || (p.ready && g.playoff))}
     </div>
-    ${p.ready ? `<div class="waitready"><h2>等待其他契约者</h2><p>${g.players.filter((x) => x.ready).length} / ${g.players.length} 已就绪</p>${btn('ready', '取消准备')}</div>` : ''}
+    ${p.ready ? `<div class="waitready"><h2>等待其他契约者</h2><p>${count} 已就绪</p>${g.playoff ? '牌组已锁定 · 开战 ' + p.lockGold + ' 金' : btn('ready', '取消准备')}</div>` : ''}
   </main>`
 }
 function playerBar(g, c, s) {
   const p = player(g, s.id)
-  const title = g.me.quick ? c.quickDecks[p.hero].name : c.heroes[p.hero].codename
-  return `<div class="playerbar"><button class="identity" ${data('heroInfo', p.hero)}>${avatar(122 + p.hero)}<span><b>${esc(p.name)}</b><small>${title}</small></span></button>${money(s.gold, s.grace)}
-  <div class="passives">${perks(p, c)}</div>
-  <button ${data('zone', s.id + ':bar')}>${icon('shield', 18)} 结界 <em>${s.slots}/${s.limit}</em></button>
-  <button ${data('zone', s.id + ':exit')}>${icon('moon', 18)} 退场 <em>${s.exit.length}</em> <small>冥府 ${s.dark}/${s.darkLimit}</small></button>
+  const title = g.me.quick ? (g.trialDecks?.[p.id] ?? c.quickDecks[p.hero]).name : c.heroes[p.hero].codename
+  const full = s.limit !== '∞' && s.slots >= s.limit
+  return `<div class="playerbar ${g.battle.prompt?.actor === s.id ? 'acting' : ''}"><button class="identity" data-player="${p.id}" ${data('heroInfo', p.hero)}>${avatar(122 + p.hero)}<span><b>${esc(p.name)}</b><small>${esc(title)}</small></span></button>${money(s.gold)}
+  <div class="energies"><span>${icon('bolt', 15)}${fmt('雷荷')} ${s.lightning}</span><span>${icon('wave', 15)}${fmt('潮汐')} ${s.tide}</span></div>
+  <div class="passives" data-seat="${p.id}">${perks(p, c)}</div>
+  <button ${data('zone', s.id + ':bar')}>${icon('shield', 18)} 结界 <em class="${full ? 'danger' : ''}">${s.slots}/${s.limit}</em></button>
+  <button ${data('zone', s.id + ':exit')}>${icon('moon', 18)} 退场 <em>${s.exit.length}</em></button>
   <button ${data('zone', s.id + ':hand')}>${icon('gem', 18)} 神器 ${Array.isArray(s.hand) ? s.hand.length : s.hand}</button></div>`
 }
 function fighter(g, c, s) {
   const b = g.battle,
     f = s.field,
+    watching = !b.sides.some((x) => x.id === g.me.id),
     own = s.id === g.me.id,
     can = own && b.prompt?.kind === 'flip' && s.deck > 0
   const role = b.guard == null ? '' : (f?.role ?? (b.guard === s.id ? '守' : '攻'))
@@ -205,20 +296,31 @@ function fighter(g, c, s) {
     : s.top != null
       ? card(c.cards[s.top], can ? 'reveal' : 'deckInfo', s.id)
       : back(can ? 'reveal' : 'deckInfo', s.id)
-  return `<div class="fighter ${own ? 'own' : 'other'}">
-    <div class="fightertitle">${role ? icon(role === '守' ? 'shield' : 'sword', 19) + ' ' + role + '擂方' : s.dice ? icon('dice', 19) + ' ' + s.dice + ' 点' : icon('dice', 19) + ' 等待掷骰'} · ${own ? '我方' : '对方'}</div>
+  const hp = f ? Math.round((100 * Math.max(0, f.def)) / Math.max(1, f.max)) : 0
+  const effect = f?.golden
+    ? 'golden'
+    : f?.stone
+      ? 'petrified'
+      : f?.immune
+        ? 'protected'
+        : f?.silent
+          ? 'silenced'
+          : ''
+  return `<div class="fighter ${own || (watching && b.sides[0] === s) ? 'own' : 'other'}">
+    <div class="fightertitle">${role ? icon(role === '守' ? 'shield' : 'sword', 19) + ' ' + role + '擂方' : s.dice ? icon('dice', 19) + ' ' + s.dice + ' 点' : ['semi', 'final'].includes(g.playoff) ? '常规赛 #' + (g.seeds.indexOf(s.id) + 1) : icon('dice', 19) + ' 等待掷骰'} · ${watching ? user(g, s.id) : own ? '我方' : '对方'}</div>
     <div class="battlecards">
-      <div class="pile ${can ? 'active' : ''}">${pile}<span>${s.inverted ? '底翻' : '牌库'} · ${s.deck}</span></div>
-      <div class="inplay" data-field="${s.id}">${f ? card(c.cards[f.n], 'detail', f.n, 'foil', f) : `<div class="slotempty" ${can ? data('reveal') : ''}>${crest}<small>${can ? '点击翻牌' : '登场区'}</small></div>`}</div>
+      <div class="pile ${can ? 'active' : ''}">${pile}<span>${s.inverted ? '底翻' : '牌库'} · ${s.deck}${usageMarks(s.topUsage)}</span></div>
+      <div class="inplay ${effect}" data-field="${s.id}" data-domain="${f ? c.cards[f.n].category : ''}">${f ? card(c.cards[f.n], 'detail', f.n, 'foil', f) : `<div class="slotempty" ${can ? data('reveal') : ''}>${crest}<small>${can ? '点击翻牌' : '登场区'}</small></div>`}${f ? `<div class="health ${hp < 32 ? 'critical' : ''}" role="meter" aria-label="剩余防御" aria-valuenow="${Math.max(0, f.def)}" aria-valuemin="0" aria-valuemax="${f.max}" style="--def:${hp}%;--ticks:${Math.min(24, f.max)}"></div>` : ''}</div>
     </div>
-    <div class="badges">${buffBadge(f, s.id)}${
+    <div class="badges">${buffBadge(f, s.id)}${usageMarks(f?.usage)}${
       f
         ? [
             f.pierce ? '穿透' : '',
             f.immune ? '免疫' : '',
             f.silent ? '沉默' : '',
             f.twice ? '双倍登场' : '',
-            f.stone ? '石像' : '',
+            f.stone ? '石化' : '',
+            f.golden ? '纯金雕像' : '',
             f.combo ? '双连击' : '',
             f.lock ? '深海锁伤' : '',
             f.mud ? '泥沼' : '',
@@ -226,7 +328,13 @@ function fighter(g, c, s) {
           ]
             .filter(Boolean)
             .map((x) => '<em>' + fmt(x) + '</em>')
-            .join('') + f.gear.map((n) => btn('detail', c.cards[n].name, n, 'tiny')).join('')
+            .join('') +
+          f.gear
+            .map(
+              (n, i) =>
+                `<span ${usageData(f.gearUsage?.[i])}>${btn('detail', c.cards[n].name, n, 'tiny')}</span>`,
+            )
+            .join('')
         : ''
     }
     ${s.marks.length ? '<small>' + fmt('接力 ' + s.marks.map((m) => m.label).join(' · ')) + '</small>' : ''}</div>
@@ -234,7 +342,11 @@ function fighter(g, c, s) {
 }
 function outcome(g) {
   const b = g.battle
-  const side = b.winner === g.me.id ? '对方' : '我方'
+  const side = !b.sides.some((s) => s.id === g.me.id)
+    ? user(g, b.sides.find((s) => s.id !== b.winner).id) + ' · '
+    : b.winner === g.me.id
+      ? '对方'
+      : '我方'
   return `<p class="outcome">${side}${esc(b.reasonDetail || b.reason)}。</p>`
 }
 function promptArea(g, c) {
@@ -243,7 +355,7 @@ function promptArea(g, c) {
   if (!pr) {
     if (b.winner == null || !b.reason)
       return '<div class="command waiting"><h3>正在处理战斗效果<span></span></h3></div>'
-    return `<div class="command verdict" role="status"><h3>${b.winner === g.me.id ? '胜利' : '落败'} · ${esc(b.reason)}</h3>
+    return `<div class="command verdict" role="status"><h3>${!b.sides.some((s) => s.id === g.me.id) ? user(g, b.winner) + ' 获胜' : b.winner === g.me.id ? '胜利' : '落败'} · ${esc(b.reason)}</h3>
       ${outcome(g)}
       ${g.phase === 'battle' ? btn('rank', '等待其他擂台 · 查看进度', '', 'tiny') : ''}</div>`
   }
@@ -252,7 +364,7 @@ function promptArea(g, c) {
   if (kind === 'wait')
     return `<div class="command waiting"><h3>等待 ${user(g, actor)} 行动<span></span></h3><small>可点击场上卡牌查看技能</small></div>`
   if (kind === 'peek')
-    return `<div class="command extended"><h3>${label}</h3><div class="optioncards">${cards.map((n) => entry(n, c)).join('')}</div><div class="row center">${options.map((v, i) => btn('option', esc(v), i, i ? '' : 'gold')).join('')}</div></div>`
+    return `<div class="command extended"><h3>${label}</h3><div class="optioncards">${cards.map((n, i) => entry(pr, i, c, 'detail')).join('')}</div><div class="row center">${options.map((v, i) => btn('option', esc(v), i, i ? '' : 'gold')).join('')}</div></div>`
   if (kind === 'order') {
     const order = ui.order
       .concat(list(cards.length).filter((i) => !ui.order.includes(i)))
@@ -263,7 +375,7 @@ function promptArea(g, c) {
         (
           n,
           i,
-        ) => `<div><button class="choicepic ${ui.order.includes(i) ? 'picked' : ''}" data-card="${n}" ${data('order', i)}>${portrait(n)}<b>${ui.sink === i ? '底' : order.indexOf(i) + 1}</b><span>${c.cards[n].name.split('·').at(-1)}</span></button>
+        ) => `<div ${usageData(pr.usage?.[i])}><button class="choicepic ${ui.order.includes(i) ? 'picked' : ''}" data-card="${n}" ${data('order', i)}>${portrait(c.cards[n].art)}<b>${ui.sink === i ? '底' : order.indexOf(i) + 1}</b>${choiceLabel(pr, i, c.cards[n].name.split('·').at(-1))}</button>
       ${pr.canSink ? btn('sink', ui.sink === i ? '取消' : '潜航', i, 'tiny') : ''}${btn('detail', icon('eye', 15), n, 'tiny plain')}</div>`,
       )
       .join('')}</div>
@@ -271,7 +383,7 @@ function promptArea(g, c) {
   }
   if (kind === 'target' || kind === 'equip')
     return `<div class="command extended"><h3>${label}</h3>
-    <div class="optioncards" data-scroll="targets">${cards.map((n, i) => `<div>${pr.tags?.[i] ? '<small class="origin-tag">' + esc(pr.tags[i]) + '</small>' : ''}${entry(n, c, 'option', i)}${btn('detail', '查看详情', n, 'tiny plain')}</div>`).join('')}</div>
+    <div class="optioncards" data-scroll="targets">${cards.map((n, i) => `<div ${usageData(pr.usage?.[i])}>${pr.tags?.[i] ? '<small class="origin-tag">' + esc(pr.tags[i]) + '</small>' : ''}${entry(pr, i, c, 'option')}${btn('detail', '查看详情', n, 'tiny plain')}</div>`).join('')}</div>
     ${options.length > cards.length ? btn('option', options.at(-1), cards.length, 'gold') : ''}</div>`
   const sign =
     kind === 'roll'
@@ -291,46 +403,81 @@ function log(g, short = false) {
     events
       .map(
         (e) =>
-          `<div class="event ${e.fx}"><small>${e.actor === g.me.id ? '我方' : '对方'}</small> ${short ? esc(e.text) : fmt(e.text)} ${e.n != null && !short ? btn('detail', icon('eye', 14), e.n, 'tiny plain') : ''}</div>`,
+          `<div class="event ${e.fx}"><small>${g.playoff ? user(g, e.actor) : e.actor === g.me.id ? '我方' : '对方'}</small> ${short ? esc(e.text) : fmt(e.text)} ${e.n != null && !short ? btn('detail', icon('eye', 14), e.n, 'tiny plain') : ''}</div>`,
       )
       .join('') || '<small>战报将在这里显示</small>'
   )
 }
 function battle(g, c) {
   const b = g.battle,
-    p = b.sides.find((x) => x.id === g.me.id),
+    p = b.sides.find((x) => x.id === g.me.id) ?? b.sides[0],
     q = b.sides.find((x) => x !== p)
+  const offense = [p, q].find((s) => s.field?.role === '攻')?.field
+  const defense = [p, q].find((s) => s.field?.role === '守')?.field
+  const duel =
+    offense && defense && !b.overflow
+      ? `<span class="clash" aria-label="当前攻击与剩余防御">${icon('sword', 15)} ${offense.atk + (offense.heavy || 0)}<b></b>${icon('shield', 15)} ${Math.max(0, defense.def)}</span>`
+      : star
   return `<main class="battle${g.me.quick ? ' quick-duel' : ''}">
     ${playerBar(g, c, q)}
     <section class="arena">
-      ${fighter(g, c, p)}<div class="versus"><small>${b.turn ? '回合 ' + b.turn : '战前准备'}</small><strong>VS</strong>${b.overflow ? '<em>' + fmt('穿透') + ' ' + b.overflow + '</em>' : star}</div>${fighter(g, c, q)}
+      ${fighter(g, c, p)}<div class="versus"><small>${b.turn ? '回合 ' + b.turn : '战前准备'}</small><strong>VS</strong>${b.overflow ? '<em>' + fmt('穿透') + ' ' + b.overflow + '</em>' : duel}</div>${fighter(g, c, q)}
     </section>
     ${playerBar(g, c, p)}
     <div class="dashboard">${promptArea(g, c)}<button class="log" ${data('log')}><h4>擂台战报 ${icon('next', 15)}</h4>${log(g, true)}</button></div>
   </main>`
 }
+function selection(c, title, hint, items, act, allowed = items) {
+  return `<main class="centerstage selection">${heading(title, hint)}
+    <div class="reward">${items.map((n) => `<div>${card(c.cards[n])}${btn(act, '领取', n, 'gold', !allowed.includes(n))}</div>`).join('')}</div></main>`
+}
+function supply(g, c) {
+  const { queue, rarity, offers, choices } = g.supply
+  const mine = queue[0] === g.me.id
+  const title = rarity === '地' ? '地级神器补给' : rarity + ' 逆序选秀'
+  const hint = mine
+    ? rarity === '地'
+      ? '轮到你免费选取一件'
+      : '轮到你免费选取一张'
+    : '等待 ' + user(g, queue[0]) + ' 选择'
+  const items = rarity === '地' ? choices : offers
+  if (!items.length) return `<main class="centerstage">${heading(title, hint)}${rankList(g, c)}</main>`
+  return selection(c, title, hint + '　·　剩余 ' + queue.length + ' 人', items, 'claim', choices)
+}
 function results(g, c) {
   const b = g.battle,
     p = g.me,
     won = p.id === b.winner,
-    h = p.history.at(-1),
     end = g.phase === 'end',
-    rank = g.ranking.indexOf(p.id),
-    [vp, gold, grace] = h.delta
+    rank = g.ranking.indexOf(p.id)
+  const h = !g.playoff && g.mode !== 'quick' ? p.history.at(-1) : null
+  const next =
+    g.playoff === 'semi'
+      ? '进入总决赛'
+      : g.playoff || (g.round === 6 && g.sub === 2)
+        ? '晋级结算'
+        : g.sub === 1
+          ? '中场整备'
+          : [2, 4].includes(g.round)
+            ? '逆序选秀'
+            : '领取神器'
+  const title = end && g.mode !== 'quick' ? c.titles[rank].title : won ? '擂台胜利' : '擂台落败'
+  const participating = b.sides.some((s) => s.id === p.id)
   return `<main class="centerstage results">${crest}
-    ${heading(end && g.mode !== 'quick' ? c.titles[rank].title : won ? '擂台胜利' : '擂台落败', user(g, b.winner) + ' 获胜　·　' + esc(b.reason) + '　·　' + b.turn + ' 回合')}
-    <div class="resultstats paper"><h3>${won ? '胜利' : '落败'}　<em>+${vp} VP</em></h3>
+    ${heading(!participating && !end ? '擂台战果' : title, user(g, b.winner) + ' 获胜　·　' + esc(b.reason) + '　·　' + b.turn + ' 回合')}
+    <div class="resultstats paper">
+    ${h ? `<h3>${won ? '胜利' : '落败'}　<em>+${h.delta[0]} VP</em></h3>` : g.playoff ? `<h3>常规赛 #${g.seeds.indexOf(p.id) + 1}　·　${end ? '最终第 ' + (rank + 1) + ' 名' : g.tables.map((t) => user(g, t.winner) + ' 晋级').join('　')}</h3>` : ''}
     ${outcome(g)}
-    <div class="row center">${money((gold >= 0 ? '+' : '') + gold, (grace >= 0 ? '+' : '') + grace)} ${h.bonus.map((t) => '<em>' + t + '</em>').join('')}</div></div>
+    ${h ? `<div class="row center">${money((h.delta[1] >= 0 ? '+' : '') + h.delta[1])} ${h.bonus.map((t) => '<em>' + t + '</em>').join('')}</div>` : ''}</div>
     ${g.mode !== 'quick' ? rankList(g, c) : ''}
-    <div class="row center">${btn('log', '擂台战报')}${g.mode === 'quick' ? btn('newTrial', '再选流派') : ''}${p.spoils ? '<small>完胜战利品 · 选择后进入下一轮</small>' + btn('next', '永恒刷新券 ×1', 'ticket', 'gold') + btn('next', '下轮神器减 1 金', 'discount') : end ? big('home', '返回主界面') : big('next', p.ready ? '等待其他玩家' : g.sub === 1 ? '中场整备' : '进入下一轮', p.ready)}</div></main>`
+    <div class="row center">${btn('log', '擂台战报')}${g.mode === 'quick' ? btn('newTrial', '再选流派') : ''}${end ? big('home', '返回主界面') : p.spoils ? '<small>完胜战利品</small>' + btn('next', '永恒刷新券 ×1', 'ticket', 'gold') + btn('next', '下轮神器减 2 金', 'discount') : big('next', p.ready ? '等待其他玩家' : next, p.ready)}</div></main>`
 }
 function rankList(g, c) {
   return `<div class="ranking">${g.ranking
     .map((id, i) => {
       const p = player(g, id)
       return `<div class="rankline ${g.me.id === id ? 'mine' : ''}"><em>${i + 1}</em>${avatar(122 + p.hero)}<span>${esc(p.name)}${p.bot ? '<small> 人机</small>' : ''}</span>${g.phase === 'end' ? '<small>' + c.titles[i].title + '</small>' : `<div class="passives">${perks(p, c)}</div>`}
-      <small>${p.wins} 胜 ${p.played - p.wins} 负 ${p.streak >= 4 ? '· 悬赏' : ''}</small><b>${p.score} VP</b></div>`
+      <small>${p.wins} 胜 ${p.played - p.wins} 负 ${!g.playoff && p.streak >= 4 ? '· 悬赏' : ''}</small><b>${p.score} VP</b></div>`
     })
     .join('')}</div>`
 }
@@ -342,6 +489,13 @@ export function stage(g, c, live, finishing = false) {
       return g.me.reward?.length ? marketScreen(g, c) : draft(g, c)
     case 'pack':
       return g.me.reward?.length ? marketScreen(g, c) : pack(g, c)
+    case 'supply':
+      return supply(g, c)
+    case 'spectator':
+      return g.battle
+        ? battle(g, c)
+        : `<main class="centerstage">${heading('常规赛结束', '四强正在进行终极备战，锁牌后可观战。')}${rankList(g, c)}</main>`
+    case 'starter':
     case 'market':
       return marketScreen(g, c)
     case 'battle':
@@ -366,6 +520,11 @@ export function playPanel(g, c, m, modal) {
       return modal(
         '联赛排行',
         rankList(g, c) +
+          (g.candidates
+            ? '<p>候选对手 · ' +
+              g.candidates.map((id) => (id === 6 ? '幻影镜像' : user(g, id))).join('、') +
+              '</p>'
+            : '') +
           `<div class="row center">${(g.pairs || []).map(([a, b], i) => `<small>${user(g, a)} VS ${user(g, b)}　${g.tables[i]?.winner != null ? '已结束' : g.phase === 'battle' ? '对战中' : ''}</small>`).join('')}</div>`,
         'medium',
       )
@@ -374,6 +533,7 @@ export function playPanel(g, c, m, modal) {
     case 'zone': {
       const [id, z] = m.arg.split(':'),
         s = g.battle.sides.find((x) => x.id === Number(id))
+      if (!s) return modal('擂台已切换', '请重新打开区域')
       if (z === 'bar') {
         const seats = new Map()
         for (const x of s.bar) {
@@ -387,83 +547,77 @@ export function playPanel(g, c, m, modal) {
               const state = group.some((x) => x.intruder)
                 ? '敌阵独占'
                 : group.some((x) => x.stone)
-                  ? '石像独占'
+                  ? '独占席位'
                   : group.length > 1
                     ? '叠席'
                     : '单卡'
-              return `<section class="seat-group"><h3>第 ${j + 1} 席　<small>${state} · ${group.length} 张</small></h3><div class="gridcards">${group.map((x) => card(c.cards[x.n])).join('')}</div></section>`
+              return `<section class="seat-group"><h3>第 ${j + 1} 席　<small>${state} · ${group.length} 张</small></h3><div class="gridcards">${group.map((x) => zoneCard(c, x.n, x.usage)).join('')}</div></section>`
             })
             .join('') || '<small>结界尚无驻场角色</small>',
           'medium',
         )
       }
       const spent = s.spent.length
-        ? '<h3>失去灵力</h3><div class="gridcards">' + s.spent.map((n) => card(c.cards[n])).join('') + '</div>'
+        ? '<h3>失去灵力</h3><div class="gridcards">' +
+          s.spent.map((n, j) => zoneCard(c, n, s.spentUsage?.[j])).join('') +
+          '</div>'
         : ''
       if (z === 'hand' && s.id !== p.id)
         return modal('对方神器', '手牌中还有 ' + s.hand + ' 件神器' + spent, 'medium')
       const arr = z === 'hand' ? s.hand : s[z].map((x) => x.n)
       return modal(
         user(g, s.id) + ' · ' + { bar: '结界区', exit: '退场区', hand: '手牌神器' }[z],
-        `<div class="gridcards">${arr.map((n) => card(c.cards[n])).join('') || '<small>暂无卡牌</small>'}</div>
+        `<div class="gridcards">${arr.map((n, j) => zoneCard(c, n, z === 'hand' ? s.handUsage?.[j] : s[z][j].usage)).join('') || '<small>暂无卡牌</small>'}</div>
       ${z === 'hand' ? spent : s.removed.length ? '<h3>本战移除</h3><div class="gridcards">' + s.removed.map((n) => card(c.cards[n])).join('') + '</div>' : ''}`,
         'medium',
       )
     }
-    case 'deckInfo':
+    case 'deckInfo': {
+      const rows = g.battle.sides.find((s) => s.id === p.id)?.rosterUsage
       return modal(
         '我的出战牌库',
-        `<small>按构筑顺序展示，隐藏实际牌序</small><div class="gridcards">${p.deck
+        `<small>初始牌组 · 按构筑顺序显示本战限次，隐藏实际牌序</small><div class="gridcards">${p.deck
           .concat(
             p.loans || [],
             p.gear.filter((k) => k.spirit).map((k) => k.n),
           )
-          .map((n) => card(c.cards[n]))
+          .map((n, j) => zoneCard(c, n, rows?.[j]))
           .join('')}</div>`,
         'medium',
       )
+    }
     case 'loanInfo':
       return modal(
         '临时借牌',
-        `<p>本场借用 ${g.minimum - size(p)} 张 N 卡补齐最低张数并进入准备状态。不能出售或晋升，战后归还。</p>${btn('borrow', '借牌并准备', '', 'gold widebtn')}`,
-      )
-    case 'focus':
-      return modal(
-        '神域聚焦',
-        `<p>指定神域刷新前两个未锁定的槽位。</p>
-      <div class="domains">${c.domains
-        .slice(0, 8)
-        .map((d) => btn('domain', symbol(d.name) + d.name, d.name, m.domain === d.name ? 'gold' : ''))
-        .join('')}</div>
-      <div class="row center">${p.freeFocus ? btn('focused', '免费聚焦', 0, 'gold') : btn('focused', money(1, 2), 0, 'gold') + btn('focused', money(null, 3), 1)}</div>`,
+        `<p>借用 ${g.minimum - size(p)} 张 N 卡补齐最低张数。借牌无法出售或晋升，${g.playoff ? '将随牌组锁定至淘汰赛结束。' : '本场战后归还。'}</p>${btn('borrow', g.playoff ? '借牌并锁定牌组' : '借牌并准备', '', 'gold widebtn')}`,
       )
     case 'services':
       return modal(
         '神殿服务',
-        `<div class="row">${money(p.gold, p.grace)}<small>已拓展 ${p.expanded} / 2 席</small></div>${p.hex.includes(57) ? '<p>衔尾蛇传送带将结界上限锁定为 5 席。</p>' : btn('expand', '永久扩建一席　' + money(null, 5), '', 'widebtn gold', p.expanded >= 2)}
-      ${btn('donate', '献金 6 金 · 获得 2 神恩', 0, 'widebtn', g.round < 6 || p.donated)}${btn('donate', '献金 6 金 · 免费聚焦一次', 1, 'widebtn', g.round < 6 || p.donated || p.focus >= 2)}
-      ${p.hex.includes(50) ? btn('blood', (p.bloodPay ? '关闭' : '开启') + '血色契约 · 2 神恩抵 1 金', '', 'widebtn') : ''}<p class="muted">第 6 轮可向神殿献金一次。</p>`,
+        `<div class="row">${money(p.gold)}<small>已拓展 ${p.expanded} / 2 席</small></div>${p.hex.includes(60) ? '<p>衔尾蛇传送带将结界上限锁定为 5 席。</p>' : btn('expand', '永久扩建一席　' + money(6), '', 'widebtn gold', p.expanded >= 2 || p.gold < 6)}`,
       )
     case 'manage': {
       if (n == null) return modal('牌库已更新', '请重新选择')
       const o = c.cards[n],
-        half = p.hex.includes(67),
+        half = p.hex.includes(48),
         upgrade =
           n < 4
-            ? '凡人晋升 · ' + (p.hex.includes(4) ? 0 : 1) + ' 金'
+            ? '凡人晋升 · ' + (p.hex.includes(5) ? 0 : 1) + ' 金'
             : n === 91
               ? '锻造 · ' + (half ? 3 : 6) + ' 金'
               : n === 92
                 ? '晋升 · 累计 3 胜'
-                : '觉醒 · ' + (half ? 2 : 4) + ' 神恩',
+                : '觉醒 · ' + (half ? 4 : 8) + ' 金',
         refund =
-          p.hex.includes(24) && !p.fullRefund && ['SR', 'SSR'].includes(o.rarity) && o.sellRefundGold != null
+          p.hex.includes(34) && !p.fullRefund && ['SR', 'SSR'].includes(o.rarity) && o.sellRefundGold != null
             ? o.buyCostGold
-            : o.sellRefundGold,
-        canUpgrade = n < 4 || (n >= 91 && n <= 93)
+            : o.sellRefundGold == null
+              ? null
+              : o.sellRefundGold + Number(p.hex.includes(36) && ['SR', 'SSR'].includes(o.rarity)),
+        canUpgrade = n < 4 || n === 91 || n === 93
       return modal(
         '管理卡牌',
-        `<div class="detail">${card(o)}<article><h2>${o.name}</h2><small>持有 ${p.deck.filter((k) => k === n).length} 张${g.availability && o.publicCopies ? ' · 公共池剩余 ' + g.availability[n] + ' 张' : ''}${p.sources[i] === 'clone' ? ' · 泥偶复制' : ''}</small><p>${fmt(o.skill)}</p>
+        `<div class="detail">${card(o)}<article><h2>${o.name}</h2><small>持有 ${p.deck.filter((k) => k === n).length} 张${g.availability && o.publicCopies ? ' · 公共池剩余 ' + g.availability[n] + ' 张' : ''}${p.sources[i] === 'clone' ? ' · 泥偶复制' : ''}${n === 96 ? ' · 拟态 ' + p.mimics + '/3' : ''}</small><p>${fmt(o.skill)}</p>
         <div class="row">${canUpgrade ? btn('upgrade', upgrade, i, 'gold') : ''}
         ${refund != null ? btn('sell', '卖出 ' + money(refund), i) : ''}
         ${p.clones > 0 && n !== 91 && ['N', 'R'].includes(o.rarity) ? btn('clone', '泥偶复制 · 余 ' + p.clones, i) : ''}
@@ -475,10 +629,12 @@ export function playPanel(g, c, m, modal) {
     case 'exchangeGear':
       return modal(
         '同级重铸',
-        `<p>将${c.cards[p.gear[i].n].name}换成另一件地级神器</p>
+        `<p>将${c.cards[p.gear[i].n].name}换成另一件同级神器</p>
         <div class="row">${c.cards
-          .filter((x) => x.grade === '地' && x.n !== p.gear[i].n)
-          .map((x) => btn('recast', x.name + ' · 余 ' + g.supplies[x.n - 100], x.n, '', !g.supplies[x.n - 100]))
+          .filter((x) => x.grade === c.cards[p.gear[i].n].grade && !p.acquired.includes(x.n))
+          .map((x) =>
+            btn('recast', x.name + ' · 余 ' + g.supplies[x.n - 100], x.n, '', !g.supplies[x.n - 100]),
+          )
           .join('')}</div>`,
         'medium',
       )
@@ -487,40 +643,29 @@ export function playPanel(g, c, m, modal) {
         mats = m.mats || []
       return modal(
         '锻造工坊',
-        `<div class="bookhead"><div class="row">${money(p.gold, p.grace)}${btn('grade', '地级购买', '地', m.grade === '地' ? 'gold' : '')}${btn('grade', '天级合成', '天', m.grade === '天' ? 'gold' : '')}</div><small>${p.hero === 5 ? '神匠回炉术 · 减免 1 金 ' : ''}${p.discount ? '桂冠折扣 · 减免 1 金' : ''}</small></div>
-      ${m.grade === '天' ? `<p>选择一件同域或两件任意地级神器作为材料</p><div class="row">${p.gear.map((o, j) => (c.cards[o.n].grade === '地' ? btn('material', c.cards[o.n].name, j, mats.includes(j) ? 'tiny gold' : 'tiny') : '')).join('') || '<small>暂无地级神器</small>'}</div>` : ''}
+        `<div class="bookhead"><div class="row">${money(p.gold)}${btn('grade', '地级购买', '地', m.grade === '地' ? 'gold' : '')}${btn('grade', '天级合成', '天', m.grade === '天' ? 'gold' : '')}</div><small>当前费用 ${money(p.relicCost)} · 地级每战限购一把${p.discount ? ' · 已含桂冠折扣' : ''}</small></div>
+      ${m.grade === '天' ? `<p>选择任意两件地级神器作为材料</p><div class="row">${p.gear.map((o, j) => (c.cards[o.n].grade === '地' ? btn('material', c.cards[o.n].name, j, mats.includes(j) ? 'tiny gold' : 'tiny') : '')).join('') || '<small>暂无地级神器</small>'}</div>` : ''}
       <div class="gridcards forgegrid">${items
         .map((o) => {
           const left = g.supplies[o.n - 100]
-          const owned = m.grade === '天' && p.gear.some((x) => x.n === o.n)
-          const wrongDomain = mats.length === 1 && c.cards[p.gear[mats[0]]?.n]?.domain !== o.domain
-          const cost =
-            (m.grade === '地'
-              ? Math.max(2, 4 - Number(p.hero === 5) - Number(p.hex.includes(49)))
-              : (mats.length === 2 ? 3 : 5) - Number(p.hero === 5)) - p.discount
-          const label = owned
-            ? '已持有'
-            : wrongDomain
-              ? '需同域材料'
-              : (m.grade === '地' ? '购入 ' : '合成 ') + money(cost)
-          return `<div>${card(o)}<small>${o.domain} · 余 ${left} 件</small>${btn('craft', label, o.n, 'gold', owned || wrongDomain || !left || (m.grade === '天' && !mats.length))}</div>`
+          const blocked = p.acquired.includes(o.n)
+            ? '已获取'
+            : !left
+              ? '已售罄'
+              : m.grade === '地'
+                ? p.boughtEarth
+                  ? '本战已购'
+                  : ''
+                : mats.length !== 2
+                  ? '需两件材料'
+                  : g.priority.length && g.priority[0] !== p.id
+                    ? '等待顺位'
+                    : ''
+          const label = blocked || (m.grade === '地' ? '购入 ' : '合成 ') + money(p.relicCost)
+          return `<div>${card(o)}<small>${o.domain} · 余 ${left} 件</small>${btn('craft', label, o.n, 'gold', !!blocked || p.gold < p.relicCost)}</div>`
         })
         .join('')}</div>`,
         'wide',
-      )
-    }
-    case 'vault': {
-      const pool = i === -1 ? p.vault : p.shop[i]?.sp
-      if (i !== -1 && !pool?.length) return modal('奥林匹斯秘库', '此奇遇的 SP 已被取走，请重新查看商店。')
-      if (!pool?.length)
-        return modal(
-          '奥林匹斯秘库',
-          `<p>${g.round === 3 ? '本轮仅开放初态普罗透斯。' : '最多揭示三张 SP 角色，任选一张购买。'}每轮限请 1 张，全局最多同时持有 2 张。</p>${btn('openVault', '揭示秘库', '', 'gold widebtn')}`,
-        )
-      return modal(
-        '奥林匹斯秘库',
-        `<div class="row center">${money(p.gold, p.grace)}</div><div class="reward">${pool.map((n) => `<div>${card(c.cards[n])}${btn('summon', money(4, i === -1 ? 5 : 4), n, 'gold')}${btn('pure', money(null, i === -1 ? 8 : 7), n)}</div>`).join('')}</div>`,
-        'medium',
       )
     }
   }
@@ -541,7 +686,6 @@ export async function playAction(
     case 'loanInfo':
     case 'log':
     case 'zone':
-    case 'vault':
       return nav(act, arg)
     case 'deckInfo':
       if (i === p.id) nav(act, i)
@@ -566,10 +710,8 @@ export async function playAction(
       return move(act)
     case 'borrow':
     case 'expand':
-    case 'blood':
       return move(act, {}, true)
     case 'draft':
-    case 'lock':
       return move(act, { i })
     case 'unseal':
       ui.flip = i
@@ -586,14 +728,6 @@ export async function playAction(
       ui.tab = arg
       render()
       return
-    case 'focus':
-      return nav(act, '', { domain: '雷霆' })
-    case 'domain':
-      m.domain = arg
-      drawLayer()
-      return
-    case 'focused':
-      return move('refresh', { domain: m.domain, pure: !!i }, true)
     case 'buy':
       return move(act, { i, n: p.shop[i].n })
     case 'sell':
@@ -605,12 +739,9 @@ export async function playAction(
       return nav(act, i)
     case 'recast':
       return move('reforge', { i: m.arg, n: p.gear[m.arg].n, to: i }, true)
-    case 'reforge':
     case 'spirit':
     case 'sellGear':
       return move(act, { i, n: p.gear[i].n })
-    case 'donate':
-      return move(act, { focus: !!i }, true)
     case 'forge':
       return nav(act, '', { grade: '地', mats: [] })
     case 'grade':
@@ -624,13 +755,9 @@ export async function playAction(
       return
     case 'craft':
       return move('forge', { materials: m.mats, n: i }, true)
+    case 'claim':
     case 'reward':
       return move(act, { n: i })
-    case 'openVault':
-      return move('vault')
-    case 'summon':
-    case 'pure':
-      return move('summon', { i: Number(m.arg), n: i, pure: act === 'pure' }, true)
     case 'reveal':
       return decide(0)
     case 'option':

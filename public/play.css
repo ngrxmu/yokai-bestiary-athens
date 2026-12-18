@@ -2137,3 +2137,136 @@
 .command .row {
   flex-wrap: wrap;
 }
+
+/* Keep all eight starter relics readable in two rows. */
+.selection .reward {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, min(18vw, 19vh, 178px)));
+  row-gap: clamp(26px, 4vh, 36px);
+  justify-content: center;
+  padding: 0;
+}
+.selection .reward:has(> :nth-child(5)):not(:has(> :nth-child(7))) {
+  grid-template-columns: repeat(3, minmax(0, min(20vw, 19vh, 178px)));
+}
+.selection .reward:not(:has(> :nth-child(5))) {
+  display: flex;
+}
+.selection .reward > div {
+  width: 100%;
+}
+.selection .reward:not(:has(> :nth-child(5))) > div {
+  width: min(20vw, 175px);
+}
+.selection .reward .card {
+  margin-top: 0;
+}
+.energies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 13px;
+  color: #ffd777;
+}
+.energies span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.energies span + span {
+  color: #82daf9;
+}
+.markethead .matchup {
+  display: block;
+  max-width: min(35vw, 510px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.playerbar {
+  gap: clamp(8px, 1.3vw, 22px);
+}
+@media (max-width: 900px) {
+  .energies {
+    font-size: 12px;
+    gap: 8px;
+  }
+  .playerbar {
+    flex-wrap: wrap;
+  }
+  .markethead .matchup {
+    max-width: 52vw;
+  }
+}
+@media (max-width: 560px) {
+  .selection .reward,
+  .selection .reward:has(> :nth-child(5)):not(:has(> :nth-child(7))) {
+    grid-template-columns: repeat(2, minmax(0, 36vw));
+  }
+  .selection .reward:not(:has(> :nth-child(5))) > div {
+    width: 36vw;
+  }
+  .marketfoot .locknote {
+    order: 1;
+    width: 100%;
+    text-align: right;
+    color: #e0d4ad;
+  }
+  .markethead > .row small.matchup {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .playerbar .identity {
+    width: auto;
+    max-width: 40%;
+  }
+  .playerbar .identity b {
+    max-width: 25vw;
+  }
+  .playerbar .energies {
+    order: 0;
+    flex-shrink: 0;
+  }
+  .markethead .matchup {
+    max-width: 47vw;
+    font-size: 11px;
+  }
+}
+
+/* The status is part of the selectable copy, including on touch screens. */
+.usage-marks {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  justify-content: center;
+  vertical-align: middle;
+}
+.usage-marks > span {
+  font: 600 12px/1.4 var(--sans);
+  padding: 2px 5px;
+  border: 1px solid;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.usage-marks .available {
+  color: #97f7d1;
+  border-color: #5ac7ad73;
+  background: #0b332f;
+}
+.usage-marks .spent {
+  color: #e5c0ad;
+  border-color: #c38f795c;
+  background: #392729;
+}
+.optioncards > [data-usage] {
+  flex: none;
+  min-width: max-content;
+}
+.optioncards .usage-marks {
+  flex-direction: column;
+}
+.zone-card {
+  text-align: center;
+}
+.zone-card .usage-marks {
+  margin-top: 9px;
+}
