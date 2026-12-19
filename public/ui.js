@@ -58,8 +58,8 @@ export const button = (act, label, arg = '', cls = '', disabled = false) =>
   `<button ${data(act, arg)} class="btn ${cls}" ${disabled ? 'disabled' : ''}>${label}</button>`
 export const simple = (act, k, label, arg = '') =>
   `<button aria-label="${label}" title="${label}" ${data(act, arg)} class="circle">${icon(k)}</button>`
-export const art = (n) =>
-  `<img class="illustration" src="/art/card-${n}.webp" alt="" loading="lazy" draggable="false">`
+export const art = (n, full = false) =>
+  `<img class="illustration" src="art/${full ? '' : 'web-1/'}card-${n}.webp" alt="" loading="lazy" decoding="async" draggable="false">`
 export const avatar = (n) => `<span class="avatar">${art(n)}</span>`
 export const star = `<svg class="starburst" viewBox="0 0 60 60" fill="currentColor"><path d="m30 0 3 23 14-10-10 14 23 3-23 3 10 14-14-10-3 23-3-23-14 10 10-14L0 30l23-3-10-14 14 10Z"/></svg>`
 const branch = `<g fill="currentColor"><path d="M78 48Q44 46 23 15Q39 43 78 49Z"/><path d="M25 18Q19 16 14 2Q25 6 25 18M30 24Q20 24 14 16Q23 15 30 24M35 29Q25 27 19 30Q28 36 35 29M44 36Q35 33 26 39Q38 41 44 36M53 41Q44 39 36 46Q49 47 53 41M66 46Q56 45 48 52Q60 53 66 46M30 23Q24 16 30 7Q34 15 30 23M36 30Q31 20 37 13Q41 21 36 30M44 36Q38 28 44 21Q50 32 44 36M53 41Q48 35 53 28Q58 36 53 41M65 46Q57 40 61 34Q68 41 65 46"/></g>`
@@ -79,7 +79,7 @@ const sign = {
   专属: 'crown',
 }
 export const symbol = (t) => icon(sign[t], 16)
-export const portrait = (n, cls = '') => `<span class="portrait ${cls}">${art(n)}</span>`
+export const portrait = (n, cls = '') => `<span class="portrait ${cls}">${art(n, cls === 'zoom' || cls === 'full')}</span>`
 export const stats = (atk, def) =>
   `<span class="stats"><span>${icon('sword', 16)}${atk}</span><span>${icon('shield', 16)}${def}</span></span>`
 export const fieldTags = (f) =>
@@ -105,7 +105,7 @@ export const cardTitle = (c) =>
     .at(-1)
 export function card(c, act = 'detail', arg = c.n, cls = '', live = null) {
   return `<button class="card ${cls}" ${data(act, arg)} data-card="${c.n}" aria-label="${c.name} ${c.rarity} ${c.category}" data-rarity="${c.rarity}">
-    <span class="card-surface">${art(c.art)}<i class="shade"></i><i class="glint"></i></span>
+    <span class="card-surface">${art(c.art, act === 'zoom')}<i class="shade"></i><i class="glint"></i></span>
     <i class="filigree"></i><span class="rarity">${c.rarity}</span>
     <span class="element">${symbol(c.category)}</span>
     <span class="cardname">${cardTitle(c)}</span>${stats(live?.atk ?? c.attack, live ? Math.max(0, live.def) : c.defense)}</button>`

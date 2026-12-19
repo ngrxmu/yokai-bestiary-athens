@@ -1,0 +1,35 @@
+[Unit]
+Description=Yokai Bestiary - Athens
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/yokai-athens/current
+DynamicUser=yes
+StateDirectory=yokai-athens
+StateDirectoryMode=0700
+UMask=0077
+Environment=HOST=127.0.0.1
+Environment=PORT=41730
+Environment=ROOMS_DIR=/var/lib/yokai-athens/v3.3.0-r2
+Environment=TRAILER_BASE=https://raw.githubusercontent.com/ngrxmu/yokai-bestiary-athens/219b2754fa8e751187df462aedf12449d51abbfa/trailer/v3.3/output
+ExecStart=/usr/bin/node --max-old-space-size=128 server.mjs
+Restart=on-failure
+RestartSec=5
+CPUAccounting=yes
+CPUQuota=75%
+MemoryAccounting=yes
+MemoryMax=256M
+TasksMax=48
+Nice=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -120,11 +120,19 @@ input[type='range'] {
   pointer-events: none;
 }
 #scenery {
+  --home-art: url(art/web-1/athena.webp);
+  --arena-art: url(art/web-1/olympus.webp);
   background:
     linear-gradient(0deg, rgba(3, 10, 23, 0.79), transparent 22%),
     linear-gradient(90deg, #04102245, transparent 55%),
-    url(/art/athena.webp) 50% 45% / cover;
+    var(--home-art) 50% 45% / cover;
   z-index: -1;
+}
+@media (max-width: 700px) {
+  #scenery {
+    --home-art: url(art/web-1/athena-mobile.webp);
+    --arena-art: url(art/web-1/olympus-mobile.webp);
+  }
 }
 #dust {
   z-index: 3;
@@ -132,12 +140,12 @@ input[type='range'] {
 body.ingame #scenery {
   background:
     linear-gradient(180deg, #020b1cce, #05102087 35%, #050c19d9),
-    url(/art/olympus.webp) center/cover;
+    var(--arena-art) center/cover;
 }
 body.fighting #scenery {
   background:
     linear-gradient(180deg, #020b1ca8, #09152924 43%, #050c19ab),
-    url(/art/olympus.webp) center/cover;
+    var(--arena-art) center/cover;
 }
 .menu {
   min-height: 540px;
@@ -586,7 +594,7 @@ h1 img {
   }
 }
 h1 img {
-  mask-image: url(/art/title.webp);
+  mask-image: url(art/web-1/title.webp);
   mask-mode: luminance;
   mask-size: 100% 100%;
   filter: brightness(1.12) saturate(0.88);
@@ -1380,7 +1388,7 @@ table {
   #scenery {
     background:
       linear-gradient(180deg, #02091922 0%, #07152404 31%, #0411268c 48%, #020916e8 70%, #030b15 100%),
-      url(/art/athena.webp) 79% top/auto 66% no-repeat;
+      var(--home-art) 79% top/auto 66% no-repeat;
   }
   .menu:before {
     background: linear-gradient(#010b19a8, transparent 14%, transparent 47%, #0510215c 62%, transparent);

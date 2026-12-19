@@ -61,6 +61,7 @@ let catalog,
   busy = false,
   online = true,
   manual = '',
+  manualLoading = false,
   lastSeen = 0,
   lastError = 0
 const preview = installCardPreview($('#cardPreview'), () => ({ cards: catalog.cards, battle: game?.battle }))
@@ -71,7 +72,8 @@ const profile = JSON.parse(localStorage.athensProfile || 'null') || {
 }
 localStorage.athensProfile = JSON.stringify(profile)
 const args = new URLSearchParams(location.search)
-let inviteBase = location.origin
+const gameRoot = new URL('./', location.href)
+let inviteBase = gameRoot.href.slice(0, -1)
 function copyText(value) {
   const box = document.createElement('textarea')
   box.value = value
@@ -108,6 +110,7 @@ function nav(type, arg = '', extra = {}) {
   if (current()) current().scroll = $('.modalbody')?.scrollTop
   if (current()?.type === 'workshop') rememberWorkshop(current())
   panels.push({ type, arg, ...extra })
+  if (type === 'rules') loadManual()
   drawLayer()
 }
 function close(all = false) {
@@ -126,7 +129,7 @@ function setOnline(flag) {
 async function api(body) {
   let res
   try {
-    res = await fetch('/api', {
+    res = await fetch('./api', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -252,7 +255,7 @@ async function enter(route, mode = 'online', code = '', rival, playerDeck, rival
     })
     auth = { token: r.token, code: r.state.code }
     localStorage.athensResume = sessionStorage.athensRoom = JSON.stringify(auth)
-    history.replaceState({}, '', '/')
+    history.replaceState({}, '', gameRoot.pathname)
     panels = []
     game = null
     update(r)
@@ -288,7 +291,7 @@ function home(clear = false) {
   sessionStorage.removeItem('athensRoom')
   auth = game = null
   panels = []
-  history.replaceState({}, '', '/')
+  history.replaceState({}, '', gameRoot.pathname)
   render()
   drawLayer()
 }
@@ -341,7 +344,7 @@ function menu() {
     <header><button class="profile" ${data('profile')}>${avatar(profile.avatar)}<span><b>${esc(profile.name)} ${icon('edit', 14)}</b><small><i class="led"></i>${online ? '在线' : '离线'}</small></span></button>${controls()}</header>
     <div class="starlight" aria-hidden="true"></div>
     <section class="mainmenu">
-      <div class="brand">${crest}<h1><img src="/art/title.webp" alt="妖怪图鉴"></h1>
+      <div class="brand">${crest}<h1><img src="art/web-1/title.webp" alt="妖怪图鉴"></h1>
       <div class="chapter"><b></b>雅典篇<b></b></div></div>
       <div class="mainchoices">${mainButton('create', 'temple', '创建房间')}${mainButton('join', 'join', '加入房间')}
       <button class="trial" ${data('trial')}><b></b>${icon('fight', 21)}单人试炼<b></b></button>
@@ -488,6 +491,20 @@ function detail(n, side, usage) {
     'medium',
   )
 }
+async function loadManual() {
+  if (manual || manualLoading) return
+  manualLoading = true
+  try {
+    const res = await fetch('./rules')
+    if (!res.ok || !res.headers.get('content-type')?.startsWith('text/plain')) throw Error()
+    manual = await res.text()
+  } catch {
+    if (current()?.type === 'rules') toast('完整手册暂时无法载入')
+  } finally {
+    manualLoading = false
+    if (current()?.type === 'rules') drawLayer()
+  }
+}
 function rules(p) {
   const parts = manual.split(/^## /m).slice(1)
   parts.unshift(`快速上手
@@ -556,7 +573,9 @@ function rules(p) {
   if (table) html += '</table></div>'
   return modal(
     '规则手册',
-    `<div class="handbook"><aside>${parts.map((part, j) => tab('chapter', j, i, part.split('\n')[0].split('：')[0])).join('')}</aside><article><h2>${parts[i].split('\n')[0]}</h2>${html}</article></div>`,
+    `<div class="handbook"><aside>${parts.map((part, j) => tab('chapter', j, i, part.split('\n')[0].split('：')[0])).join('')}
+      ${manual ? '' : manualLoading ? '<small>正在载入完整手册…</small>' : btn('retryRules', '重新载入手册')}
+      </aside><article><h2>${parts[i].split('\n')[0]}</h2>${html}</article></div>`,
     'wide',
   )
 }
@@ -619,7 +638,7 @@ function trial(p) {
     '单人试炼',
     `<div class="trialheroes">${choices.join('')}</div>
     ${tools}
-    <section class="quick-preview" style="--vista:url(/art/card-${cards[featured[0]].art}.webp)">
+    <section class="quick-preview" style="--vista:url(art/web-1/card-${cards[featured[0]].art}.webp)">
       <div class="quick-intro">
         <button class="contract-link" ${data('heroInfo', hero)}>${heroes[hero].codename} · ${heroes[hero].contractPower.name} ${icon('next', 14)}</button>
         <div class="row"><h2>${esc(build.name)}</h2>${quickInfoButton(hero, build)}</div>
@@ -696,13 +715,17 @@ function panelContent(p) {
         '加入房间',
         `<p>输入房主分享的 6 位房间号</p><input id="code" autocomplete="off" maxlength="6" inputmode="numeric" placeholder="000000" value="${esc(p.arg)}">${btn('connect', '加入房间', '', 'gold widebtn')}`,
       )
-    case 'trailer':
+    case 'trailer': {
+      const base = esc(catalog.trailerBase || 'trailer')
+      const film = base + (i ? '/video.mp4' : '/teaser.mp4')
       return modal(
         '宙斯 9 攻，连破 3 张',
-        `<video controls playsinline autoplay ${pref.sound ? '' : 'muted'} poster="/trailer/poster.jpg" src="/trailer/${i ? 'video' : 'teaser'}.mp4" aria-label="妖怪图鉴 · 雅典篇"></video>
-        <nav>${tab('cut', 0, i, '宣传片 · 1:11')}${tab('cut', 1, i, '实机解说 · 5:27')}</nav>`,
+        `<video controls playsinline autoplay ${pref.sound ? '' : 'muted'} poster="${base}/poster.jpg" src="${film}" aria-label="妖怪图鉴 · 雅典篇"></video>
+        <nav>${tab('cut', 0, i, '宣传片 · 1:11')}${tab('cut', 1, i, '实机解说 · 5:27')}</nav>
+        ${catalog.trailerBase ? `<a class="film-link" href="${film}" target="_blank" rel="noreferrer">打开视频原文件 ↗</a>` : ''}`,
         'wide cinema',
       )
+    }
     case 'trial':
       return trial(p)
     case 'workshop':
@@ -785,7 +808,7 @@ function panelContent(p) {
         build && !panels.some((panel) => panel.type === 'quickInfo') ? quickInfoButton(i, build) : ''
       return modal(
         '契约者',
-        `<div class="detail">${portrait(h.art)}<article>${heroData(h, build)}${usageMarks(powers?.contract)}<p>${h.occupation}</p>
+        `<div class="detail">${portrait(h.art, 'full')}<article>${heroData(h, build)}${usageMarks(powers?.contract)}<p>${h.occupation}</p>
           ${build ? `<h4 class="row">${esc(build.name)}${list}</h4><p>${fmt(deckSummary(build))}</p>` : ''}</article></div>`,
         'medium',
       )
@@ -834,6 +857,10 @@ async function click(act, arg, el) {
         p.arg = i
         drawLayer()
       }
+      return
+    case 'retryRules':
+      loadManual()
+      drawLayer()
       return
     case 'profile':
     case 'join':
@@ -1079,7 +1106,7 @@ document.addEventListener('keydown', (e) => {
 })
 async function setup() {
   savePreferences()
-  catalog = await fetch('/catalog').then((r) => r.json())
+  catalog = await fetch('./catalog').then((r) => r.json())
   if (catalog.version !== '3.3.0') {
     root.innerHTML =
       '<main class="centerstage">' +
@@ -1088,18 +1115,12 @@ async function setup() {
     return
   }
   setReferences(catalog)
-  fetch('/invite')
+  fetch('./invite')
     .then((r) => r.json())
     .then((info) => {
       if (info.origin) inviteBase = info.origin.replace(/\/$/, '')
     })
     .catch(() => {})
-  fetch('/rules')
-    .then((r) => r.text())
-    .then((s) => {
-      manual = s
-      if (current()?.type === 'rules') drawLayer()
-    })
   const code = args.get('room')
   if (code && /^\d{6}$/.test(code)) {
     render()
@@ -1109,7 +1130,7 @@ async function setup() {
   const linked = catalog.cards.find((c) => c.id === args.get('card'))
   if (linked) {
     nav('detail', linked.n)
-    history.replaceState({}, '', '/')
+    history.replaceState({}, '', gameRoot.pathname)
   }
   poll()
 }

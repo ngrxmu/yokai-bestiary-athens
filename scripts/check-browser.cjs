@@ -20,7 +20,7 @@ const assert = require('node:assert/strict')
       .click({ timeout: 5000 })
   const state = async (p) =>
     p.evaluate(async () => {
-      const rr = await fetch('/api', {
+      const rr = await fetch('./api', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ route: 'state', ...JSON.parse(sessionStorage.athensRoom) }),
@@ -74,7 +74,7 @@ const assert = require('node:assert/strict')
     await action(host, 'close')
     await action(host, 'close')
     const mobile = pageList[5]
-    if (await host.evaluate(async () => (await (await fetch('/catalog')).json()).trailer)) {
+    if (await host.evaluate(async () => (await (await fetch('./catalog')).json()).trailer)) {
       for (const p of [host, mobile]) {
         assert.ok(
           await p.evaluate(
@@ -107,7 +107,7 @@ const assert = require('node:assert/strict')
     await action(mobile, 'trial')
     assert.equal(await mobile.locator('.trialheroes button').count(), 6)
     const { quickDecks, heroes } = await mobile.evaluate(async () => {
-      const { quickDecks, heroes } = await (await fetch('/catalog')).json()
+      const { quickDecks, heroes } = await (await fetch('./catalog')).json()
       return { quickDecks, heroes }
     })
     for (const [i, build] of quickDecks.entries()) {

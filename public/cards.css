@@ -19,16 +19,16 @@
   --stone: #afbcca;
 }
 .card[data-rarity="N"] {
-  --trim: url(/art/frame-n.webp);
+  --trim: url(art/web-1/frame-n.webp);
 }
 .card[data-rarity="R"] {
-  --trim: url(/art/frame-r.webp);
+  --trim: url(art/web-1/frame-r.webp);
   --tone: #acebff;
   --ink: #062b4e;
   --stone: #138bff;
 }
 .card[data-rarity="SR"] {
-  --trim: url(/art/frame-sr.webp);
+  --trim: url(art/web-1/frame-sr.webp);
   --rim: -5% -5.2% -1.6%;
   --window: 4.45% 1.6% 1.2%;
   --corners: 11% 11% 6% 6% / 7% 7% 4% 4%;
@@ -38,7 +38,7 @@
   --stone: #be50ff;
 }
 .card[data-rarity="SSR"] {
-  --trim: url(/art/frame-ssr.webp);
+  --trim: url(art/web-1/frame-ssr.webp);
   --rim: -7.3% -3% -2.7%;
   --window: 5% 2.1% 1.85%;
   --corners: 11% 11% 6% 6% / 8% 8% 4% 4%;
@@ -49,7 +49,7 @@
   --halo: #ffb7396e;
 }
 .card[data-rarity="SP"] {
-  --trim: url(/art/frame-sp.webp);
+  --trim: url(art/web-1/frame-sp.webp);
   --rim: -8.4% -3.4% -2.3%;
   --window: 7.8% 3.9% 2.3%;
   --corners: 8% / 6%;
@@ -60,7 +60,7 @@
   --halo: #f219386e;
 }
 .card[data-rarity="地"] {
-  --trim: url(/art/frame-earth.webp);
+  --trim: url(art/web-1/frame-earth.webp);
   --rim: -1.5% -2.5%;
   --window: 2.5% 3%;
   --tone: #efd9a5;
@@ -68,7 +68,7 @@
   --stone: #92c68c;
 }
 .card[data-rarity="天"] {
-  --trim: url(/art/frame-heaven.webp);
+  --trim: url(art/web-1/frame-heaven.webp);
   --rim: -6.7% -5.4% -1.4%;
   --window: 6.7% 4.7% 1.7%;
   --badge: 9.2%;
@@ -77,7 +77,7 @@
   --stone: #fff4cc;
 }
 .card[data-rarity="专属"] {
-  --trim: url(/art/frame-oath.webp);
+  --trim: url(art/web-1/frame-oath.webp);
   --rim: -2.7% -2.7% -2%;
   --window: 3.4% 3% 2.1%;
   --badge: 7%;
@@ -112,7 +112,7 @@
 }
 .card.back {
   border-radius: 5.6%/4%;
-  background: #0a1728 url(/art/back.webp) center/100% 100%;
+  background: #0a1728 url(art/web-1/back.webp) center/100% 100%;
   box-shadow: 0 5px 10px #000a;
   overflow: hidden;
 }

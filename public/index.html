@@ -5,15 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#07111e" />
     <title>妖怪图鉴 · 雅典篇</title>
-    <link rel="icon" href="/crest.svg" />
-    <link rel="preload" as="image" href="/art/athena.webp" />
-    <link rel="preload" as="image" href="/art/title.webp" />
-    <link rel="stylesheet" href="/style.css" />
-    <link rel="stylesheet" href="/cards.css" />
-    <link rel="stylesheet" href="/play.css" />
-    <link rel="stylesheet" href="/keywords.css" />
-    <link rel="stylesheet" href="/olympus.css" />
-    <link rel="stylesheet" href="/workshop.css" />
+    <link rel="icon" href="crest.svg" />
+    <link rel="preload" as="fetch" href="catalog" crossorigin="anonymous" />
+    <link rel="preload" as="image" href="art/web-1/athena-mobile.webp" media="(max-width: 700px)" />
+    <link rel="preload" as="image" href="art/web-1/athena.webp" media="(width > 700px)" />
+    <link rel="preload" as="image" href="art/web-1/title.webp" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="cards.css" />
+    <link rel="stylesheet" href="play.css" />
+    <link rel="stylesheet" href="keywords.css" />
+    <link rel="stylesheet" href="olympus.css" />
+    <link rel="stylesheet" href="workshop.css" />
   </head>
   <body>
     <div id="scenery"></div>
@@ -24,6 +26,6 @@
     <div id="effects" aria-hidden="true"></div>
     <div id="toast" role="status"></div>
     <dialog id="keywordDialog" aria-labelledby="term-title" aria-describedby="term-text"></dialog>
-    <script type="module" src="/app.js"></script>
+    <script type="module" src="app.js"></script>
   </body>
 </html>

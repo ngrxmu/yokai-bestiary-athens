@@ -10,16 +10,24 @@ import { setReferences } from '../public/keywords.js'
 
 test('每张角色牌、神器牌和契约者都有独立的 WebP 插画', () => {
   const seen = new Map()
+  const previews = new Set()
   for (const item of [...cards, ...heroes]) {
     const n = item.art
-    const path = `/art/card-${n}.webp`
-    assert.ok(art(n).includes(`src="${path}"`), item.name)
-    const file = readFileSync(new URL(`../public${path}`, import.meta.url))
+    const path = `art/card-${n}.webp`
+    const small = `art/web-1/card-${n}.webp`
+    assert.ok(art(n).includes(`src="${small}"`), item.name)
+    assert.ok(art(n, true).includes(`src="${path}"`), item.name)
+    const file = readFileSync(new URL(`../public/${path}`, import.meta.url))
+    const thumbnail = readFileSync(new URL(`../public/${small}`, import.meta.url))
+    assert.equal(thumbnail.toString('ascii', 8, 12), 'WEBP', small)
+    assert.ok(thumbnail.length < file.length, item.name)
+    previews.add(createHash('sha256').update(thumbnail).digest('hex'))
     assert.equal(file.toString('ascii', 8, 12), 'WEBP', path)
     const hash = createHash('sha256').update(file).digest('hex')
     assert.ok(!seen.has(hash), `${path} 与 ${seen.get(hash)} 重复`)
     seen.set(hash, path)
   }
+  assert.equal(previews.size, seen.size)
 })
 
 test('稀有度对应各自的卡框，翻牌前牌背不显示等级', () => {
@@ -29,9 +37,9 @@ test('稀有度对应各自的卡框，翻牌前牌背不显示等级', () => {
     const example = cards.find((c) => c.rarity === tier)
     assert.ok(card(example).includes(`data-rarity="${tier}"`))
     const rule = css.split(`.card[data-rarity="${tier}"] {`)[1]?.split('}')[0]
-    const src = rule?.match(/--trim:\s*url\((\/art\/frame-[\w-]+\.webp)\)/)?.[1]
+    const src = rule?.match(/--trim:\s*url\((art\/web-1\/frame-[\w-]+\.webp)\)/)?.[1]
     assert.ok(src, tier)
-    const file = readFileSync(new URL(`../public${src}`, import.meta.url))
+    const file = readFileSync(new URL(`../public/${src}`, import.meta.url))
     assert.equal(file.toString('ascii', 8, 12), 'WEBP', src)
     assert.ok(file.includes(Buffer.from('ALPH')), src)
     const hash = createHash('sha256').update(file).digest('hex')
@@ -40,6 +48,19 @@ test('稀有度对应各自的卡框，翻牌前牌背不显示等级', () => {
   }
   assert.doesNotMatch(back('unseal', 0), /data-card|data-rarity|filigree|illustration/)
   assert.doesNotMatch(back('reveal', 1), /data-card/)
+})
+
+test('手机背景和牌背采用小文件，放大卡牌后使用原图', () => {
+  const c = cards[0]
+  assert.ok(card(c).includes(art(c.art)))
+  assert.ok(card(c, 'zoom').includes(art(c.art, true)))
+  const image = (name) => readFileSync(new URL(`../public/art/web-1/${name}.webp`, import.meta.url))
+  for (const name of ['athena', 'olympus']) {
+    const mobile = image(name + '-mobile')
+    assert.equal(mobile.toString('ascii', 8, 12), 'WEBP')
+    assert.ok(mobile.length < image(name).length)
+  }
+  assert.ok(image('back').length < 160 * 1024)
 })
 
 test('悬停使用卡号而非操作序号，角色与神器效果完整且预览本身不会触发点击', () => {

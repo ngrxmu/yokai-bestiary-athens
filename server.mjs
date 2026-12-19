@@ -1,5 +1,5 @@
 import { createServer } from 'node:http'
-import { randomBytes, randomInt } from 'node:crypto'
+import { createHash, randomBytes, randomInt } from 'node:crypto'
 import {
   createReadStream,
   statSync,
@@ -170,7 +170,29 @@ const footage = new Map(
     join(root, 'trailer', 'v3.3', 'output', name),
   ]),
 )
-const trailer = [...footage.values()].every((path) => existsSync(path))
+const localFilm = [...footage.values()].every((path) => existsSync(path))
+const trailerBase = process.env.TRAILER_BASE?.replace(/\/+$/, '')
+if (trailerBase && new URL(trailerBase).protocol !== 'https:') throw Error('TRAILER_BASE 需要 HTTPS')
+const catalogBody = JSON.stringify({ ...catalog, trailer: localFilm || !!trailerBase, trailerBase })
+const catalogTag = createHash('sha256').update(catalogBody).digest('hex')
+
+// Only static, seat-independent responses may be reused. Weak validators work
+// for both the uncompressed origin and gzip responses from the reverse proxy.
+function cached(req, res, type, version, read, policy = 'no-cache') {
+  const tag = 'W/"' + version + '"'
+  res.setHeader('Cache-Control', policy)
+  res.setHeader('ETag', tag)
+  if (req.headers['if-none-match'] === tag) {
+    res.writeHead(304)
+    return res.end()
+  }
+  res.setHeader('Content-Type', type)
+  return res.end(req.method === 'HEAD' ? undefined : read())
+}
+function staticFile(req, res, file, type, policy) {
+  const { size, mtimeMs } = statSync(file)
+  return cached(req, res, type, size + '-' + mtimeMs, () => readFileSync(file), policy)
+}
 // Serve only the published cuts. Seeking should never buffer the movie in
 // the room server or hold up ongoing matches.
 function streamFilm(req, res, file) {
@@ -210,26 +232,25 @@ const server = createServer(async (req, res) => {
       }
       return handle(res, JSON.parse(body))
     }
-    if (path === '/catalog') return json(res, { ...catalog, trailer })
-    if (trailer && footage.has(path) && ['GET', 'HEAD'].includes(req.method))
+    if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, { error: '不支持的请求' }, 405)
+    if (path === '/catalog')
+      return cached(req, res, 'application/json; charset=utf-8', catalogTag, () => catalogBody)
+    if (localFilm && footage.has(path))
       return streamFilm(req, res, footage.get(path))
     if (path === '/invite') {
       const local = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host)
       const suggested = local && lan ? 'http://' + lan.address + ':' + port : ''
       return json(res, { origin: process.env.PUBLIC_URL || suggested })
     }
-    if (path === '/rules') {
-      res.setHeader('Content-Type', 'text/plain; charset=utf-8')
-      return res.end(readFileSync(join(root, '雅典篇规则手册.md')))
-    }
+    if (path === '/rules')
+      return staticFile(req, res, join(root, '雅典篇规则手册.md'), 'text/plain; charset=utf-8')
     const f = path === '/' ? '/index.html' : path
-    if (!/^\/(art\/)?[\w-]+\.(js|css|html|webp|svg)$/.test(f) || !existsSync(join(root, 'public', f)))
+    const file = join(root, 'public', f)
+    if (!/^\/(?:art\/(?:web-\d+\/)?[\w-]+\.webp|[\w-]+\.(?:js|css|html|svg))$/.test(f) || !existsSync(file))
       return json(res, { error: '资源不存在' }, 404)
-    res.writeHead(200, {
-      'Content-Type': mime[extname(f)],
-      'Cache-Control': f.startsWith('/art/') ? 'public,max-age=86400' : 'no-cache',
-    })
-    res.end(readFileSync(join(root, 'public', f)))
+    const policy = f.startsWith('/art/web-') ? 'public, max-age=31536000, immutable'
+      : f.startsWith('/art/') ? 'public, max-age=86400' : 'no-cache'
+    return staticFile(req, res, file, mime[extname(f)], policy)
   } catch (e) {
     if (e instanceof TypeError || e.code) console.error(e)
     json(res, { error: e.code ? '房间存档异常' : e.message }, 400)
