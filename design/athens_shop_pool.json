@@ -2,7 +2,7 @@
   "meta": {
     "game": "妖怪图鉴·雅典篇（诸神轮转版）",
     "module": "公共卡池分布与 D 牌经济机制",
-    "version": "3.3.0",
+    "version": "4.0.0",
     "standardPlayerCount": 6,
     "totalRounds": 6,
     "linkedFiles": {
@@ -73,51 +73,15 @@
       "round1GrantGold": 6,
       "startingGoldFormula": "玩家角色初始金币（athens_players.json 中 5~6 金）+ 第1轮备战基础金币 6 金（总计 11~12 金起手）"
     },
-    "deckSizeLimitsByRound": [
-      {
-        "round": 1,
-        "minDeckCards": 8,
-        "maxDeckCards": 22,
-        "recommendedDeckCards": "8~10（精简促循环）"
-      },
-      {
-        "round": 2,
-        "minDeckCards": 10,
-        "maxDeckCards": 22,
-        "recommendedDeckCards": "10~12"
-      },
-      {
-        "round": 3,
-        "minDeckCards": 12,
-        "maxDeckCards": 22,
-        "recommendedDeckCards": "12~14"
-      },
-      {
-        "round": 4,
-        "minDeckCards": 12,
-        "maxDeckCards": 22,
-        "recommendedDeckCards": "12~15"
-      },
-      {
-        "round": 5,
-        "minDeckCards": 12,
-        "maxDeckCards": 22,
-        "recommendedDeckCards": "12~16"
-      },
-      {
-        "round": 6,
-        "minDeckCards": 12,
-        "maxDeckCards": 22,
-        "recommendedDeckCards": "12~17（四强锁定牌组同为 12~22 张）"
-      }
-    ],
+    "barrierSlots": 9,
+    "deckSizeRule": "单人试炼、常规赛与淘汰赛均不设牌组总张数上限或下限。角色和入库器灵合计为出战张数。同名卡、SP与神器仍按各自持有规则计算。",
     "roundIncomeSchedule": [
       {
         "round": 1,
         "baseGold": 6,
         "subRoundBaseGold": 2,
         "winPointsPerSubRound": 5,
-        "notes": "大轮6金+起手4~6金=10~12金（买4张N/R达8张门槛+1刷）；每小轮保底2金（胜4金/败2金），小轮获胜+5分"
+        "notes": "大轮6金+起手5~6金=11~12金（可买牌或刷新商店）；每小轮保底2金（胜4金/败2金），小轮获胜+5分"
       },
       {
         "round": 2,
@@ -229,7 +193,7 @@
       },
       "artifacts": {
         "maxNonExclusiveHeld": 3,
-        "holdingAndUniquenessRule": "除专属神器外，每人最多同时持有3把神器（【器灵化形】、【千手百兵王】、【奥林匹斯神兵库】+1把，【万剑归宗·器灵主宰】+2把；备战期若已持2天+1地时购入或领取第4把地级神器，须在当次备战开战前铸造为天级或回收多余地级使非专属神器不超过上限）。任何神器均不可复数持有，相同地级神器整局每人不能重复购买/领取，相同天级神器整局每人不能重复铸造",
+        "holdingAndUniquenessRule": "除专属神器外，每人最多同时持有3把神器（牌库中存在【火神·赫菲斯托斯】+1把且不可叠加；【器灵化形】、【千手百兵王】、【奥林匹斯神兵库】+1把，【万剑归宗·器灵主宰】+2把；备战期若已持2天+1地时购入或领取第4把地级神器，须在当次备战开战前铸造为天级或回收多余地级使非专属神器不超过上限）。任何神器均不可复数持有，相同地级神器整局每人不能重复购买/领取，相同天级神器整局每人不能重复铸造",
         "地": {
           "speciesCount": 8,
           "globalLimitPerName": 6,
@@ -253,12 +217,6 @@
       },
       "specialPrepServices": [
         {
-          "name": "神殿扩建（开启拓展结界席位）",
-          "cost": "6 金币 / 席",
-          "limit": "整局至多靠金币开启 2 席（默认上限 8 → 9 → 10；卡珊德拉 9 → 10 → 11）",
-          "note": "开启1席即可满足【青铜巨人·塔罗斯】SSR→SP 的扩席条件，亦与【圣域净土】/【无尽神殿】叠加（持有【衔尾蛇传送带】时锁定5席不可扩建）"
-        },
-        {
           "name": "凡人军制晋升（N→R）",
           "cost": "1 金币（【斯巴达征兵令】免费）",
           "limit": "备战阶段不限次数（仅限4种凡人N级士兵，需公共R池有对应军官库存且未达4张重名上限）",
@@ -266,13 +224,13 @@
         },
         {
           "name": "塔罗斯造物锻造晋升",
-          "cost": "R→SR：6金币 ｜ SR→SSR：累计3胜免费 ｜ SSR→SP：结界上限≥9席或持有≥2件天级神器 + 8金币（【百工造物主】金币减半为 3金 / 4金）",
+          "cost": "R→SR：6金币 ｜ SR→SSR：累计3胜免费 ｜ SSR→SP：有SP名额时花8金币（【百工造物主】金币减半为 3金 / 4金）",
           "limit": "唯一造物逐阶晋升",
           "note": "每阶均保留永不占结界特性，并逐步解锁机关无损弹回神器、神血蒸汽焚库与1金币拧栓装填回牌顶第2张重启"
         },
         {
           "name": "自由卖牌回池（实时转阵与压牌库）",
-          "cost": "免费操作（需保证开战前牌库+洗入器灵总张数不低于本轮最低门槛）",
+          "cost": "免费操作，出战牌库总张数不限",
           "limit": "备战阶段不限次数",
           "note": "卖出的角色卡立即洗回对应稀有度公共池（秘库SP退回秘库获5金，塔罗斯晋升后不可售出）；追求12张极简循环的玩家可在后期主动卖掉过渡杂牌压缩牌库！"
         }
@@ -458,11 +416,11 @@
       },
       {
         "source": "狄奥多罗斯（玩家契约）",
-        "hook": "购买地级神器或铸造天级神器花费-2金，战中限1次免费将失灵神器铸灵锻入牌顶或牌底"
+        "hook": "购买地级神器或铸造天级神器花费-2金，战中限1次免费将失灵神器铸灵入牌库底部"
       },
       {
         "source": "卡珊德拉（玩家契约）",
-        "hook": "初始9席结界，每次海克斯选秀额外+1次独立刷新机会（R1/R3各2次、R5达3次）"
+        "hook": "每次海克斯选秀额外+1次独立刷新机会（R1/R3各2次、R5达3次）"
       }
     ]
   },
@@ -823,7 +781,7 @@
       "buyCostGold": 2,
       "sellRefundGold": 1,
       "perPlayerMax": 4,
-      "acquisitionNote": "海洋叠席基石×8张：驻场在每次己方潜航/逆流时积攒阵营【潮汐】，每满2层自动赋予己方场上角色+1/+1"
+      "acquisitionNote": "海洋叠席基石×8张：1/3驻场在每当己方的1张卡牌潜航或逆流时获得1层【潮汐】"
     },
     {
       "cardId": "sea_r_01",
@@ -836,7 +794,7 @@
       "buyCostGold": 3,
       "sellRefundGold": 1,
       "perPlayerMax": 4,
-      "acquisitionNote": "双子轮转组件×8张：战败遗言（每战1次）将结界中的波吕丢刻斯潜航控顶，自身逆流永久+1/+1"
+      "acquisitionNote": "双子轮转组件×8张：3/3战败遗言限次选结界波吕丢刻斯潜航，逆流技令下一次登场获得+3/+3"
     },
     {
       "cardId": "sea_r_02",
@@ -849,7 +807,7 @@
       "buyCostGold": 3,
       "sellRefundGold": 1,
       "perPlayerMax": 4,
-      "acquisitionNote": "双子轮转组件×8张：战败遗言（每战1次）将结界中的卡斯托尔逆流置顶，自身潜航检视牌顶3选1接力潜航"
+      "acquisitionNote": "双子轮转组件×8张：2/4战败遗言限次选结界卡斯托尔逆流，潜航技令敌方场上角色-2/-2"
     },
     {
       "cardId": "sea_n_02",
@@ -862,7 +820,7 @@
       "buyCostGold": 2,
       "sellRefundGold": 1,
       "perPlayerMax": 4,
-      "acquisitionNote": "海洋核心N×8张：登场检视牌顶3张选至多1张潜航，自身潜航时令敌方场上角色-1/-1"
+      "acquisitionNote": "海洋核心N×8张：2/2登场限次从随机三张牌中选择一张潜航"
     },
     {
       "cardId": "sea_sr_01",
@@ -875,7 +833,7 @@
       "buyCostGold": 4,
       "sellRefundGold": 2,
       "perPlayerMax": 3,
-      "acquisitionNote": "海洋SR支点×6张：潜航将结界1卡摆渡、登场限次将退场区非同名卡逆流，自身逆流下次登场+4/+4（可叠加）"
+      "acquisitionNote": "海洋SR支点×6张：3/6登场限次选结界1张牌逆流，驻场令己方海洋角色+1/+1"
     },
     {
       "cardId": "sea_sr_02",
@@ -888,7 +846,7 @@
       "buyCostGold": 4,
       "sellRefundGold": 2,
       "perPlayerMax": 3,
-      "acquisitionNote": "海洋SR支点×6张：登场将结界非同名卡逆流并将牌底1张摆渡，自身逆流（每战1次）将退场区1卡潜航"
+      "acquisitionNote": "海洋SR支点×6张：3/5登场限次将结界牌潜航，被潜航时限次摆渡一张结界牌"
     },
     {
       "cardId": "sea_r_03",
@@ -901,7 +859,7 @@
       "buyCostGold": 3,
       "sellRefundGold": 1,
       "perPlayerMax": 4,
-      "acquisitionNote": "战术R×8张：登场可选先洗切牌库再检视牌底3选至多1张逆流，战败遗言（每战1次）选结界1卡潜航"
+      "acquisitionNote": "战术点火R×8张：4/4登场限次从随机三张牌中选择一张逆流"
     },
     {
       "cardId": "sea_sr_03",
@@ -914,7 +872,7 @@
       "buyCostGold": 4,
       "sellRefundGold": 2,
       "perPlayerMax": 3,
-      "acquisitionNote": "海洋SR支点×6张：逆流技使自身本战永久获得【双连击】"
+      "acquisitionNote": "海洋SR支点×6张：5/3逆流技永久+2/+2，且下一次登场获得穿透"
     },
     {
       "cardId": "sea_ssr_01",
@@ -927,7 +885,7 @@
       "buyCostGold": 6,
       "sellRefundGold": 3,
       "perPlayerMax": 2,
-      "acquisitionNote": "神话终端：全局3张（牌组限2张），潜航技使自身永久+3/+3并将敌方牌顶1张直接拖入敌方结界区"
+      "acquisitionNote": "神话终端：全局3张（牌组限2张），潜航技永久+2/+2并将敌方牌顶1张移入敌方结界区（器灵则回手不触发归手技）"
     },
     {
       "cardId": "sea_ssr_02",
@@ -940,7 +898,7 @@
       "buyCostGold": 6,
       "sellRefundGold": 3,
       "perPlayerMax": 2,
-      "acquisitionNote": "神话终端：全局3张（牌组限2张），攻擂失败若永久防御>3可永久+1/-3改为潜航，潜航技令敌方-2防（若反杀则反转胜负）"
+      "acquisitionNote": "神话终端：全局3张（牌组限2张），4/8逆流技限次焚毁敌方结界或退场牌，潜航技永久+2/+2"
     },
     {
       "cardId": "sea_ssr_03",
@@ -953,7 +911,7 @@
       "buyCostGold": 6,
       "sellRefundGold": 3,
       "perPlayerMax": 2,
-      "acquisitionNote": "神话终端：全局3张（牌组限2张），攻擂将敌方擂主移至牌库底+三择潜航/逆流调度，驻场赋予潜航+1/+1与逆流+2/+0永久成长"
+      "acquisitionNote": "神话终端：全局3张（牌组限2张），6/7攻擂时将敌方守擂者移至牌底（装备失灵），登场限次任选一张牌逆流或潜航，逆流技限次充能失灵神器"
     },
     {
       "cardId": "flame_n_01",
@@ -966,7 +924,7 @@
       "buyCostGold": 2,
       "sellRefundGold": 1,
       "perPlayerMax": 4,
-      "acquisitionNote": "烈焰叠席火种×8张：驻场增益装备与器灵，被摆渡或本战移除后自动重燃潜航回牌库底！"
+      "acquisitionNote": "烈焰叠席火种×8张：1/1驻场令己方装备神器的角色与器灵获得+1/+0"
     },
     {
       "cardId": "flame_r_01",
@@ -979,7 +937,7 @@
       "buyCostGold": 3,
       "sellRefundGold": 1,
       "perPlayerMax": 4,
-      "acquisitionNote": "烈焰回器齿轮×8张，摆渡结界1卡将失灵地级/专属神器充能回手"
+      "acquisitionNote": "烈焰回器齿轮×8张：3/1驻场，每次充能或铸灵都可检视牌底3张并选择1张逆流"
     },
     {
       "cardId": "flame_r_02",
@@ -992,7 +950,7 @@
       "buyCostGold": 3,
       "sellRefundGold": 1,
       "perPlayerMax": 4,
-      "acquisitionNote": "烈焰挂刀载体×8张，装过神器时战败遗言限次永久+2/+0并逆流回顶"
+      "acquisitionNote": "烈焰挂刀载体×8张：本次登场装备过神器时，战败遗言不进结界区而是永久+2/+0并潜航"
     },
     {
       "cardId": "flame_n_02",
@@ -1005,7 +963,7 @@
       "buyCostGold": 2,
       "sellRefundGold": 1,
       "perPlayerMax": 4,
-      "acquisitionNote": "烈焰核心N×8张：检视牌顶1张召回器灵放归手技并穿戴，非器灵可选摆渡或自身+1/+1"
+      "acquisitionNote": "烈焰核心N×8张：登场检视牌顶3张牌，可选最多1张器灵召回手牌触发归手技，其余按顺序返回"
     },
     {
       "cardId": "flame_sr_01",
@@ -1018,7 +976,7 @@
       "buyCostGold": 4,
       "sellRefundGold": 2,
       "perPlayerMax": 3,
-      "acquisitionNote": "烈焰SR支点×6张，熔断敌方装备，无装备时焚毁敌方牌顶并获+1/+1"
+      "acquisitionNote": "烈焰SR支点×6张：攻擂时限次将敌方牌库最上方1张牌焚毁，联动菲尼克斯与提丰"
     },
     {
       "cardId": "flame_r_03",
@@ -1031,7 +989,7 @@
       "buyCostGold": 3,
       "sellRefundGold": 1,
       "perPlayerMax": 4,
-      "acquisitionNote": "核心铸灵R×8张：将手牌或失灵神器锻回牌库顶化为+2/+2强化器灵永动"
+      "acquisitionNote": "核心铸灵R×8张：3/4登场限次将手牌或失去灵力的1件神器铸灵返回牌库底部化为器灵"
     },
     {
       "cardId": "flame_sr_02",
@@ -1044,7 +1002,7 @@
       "buyCostGold": 4,
       "sellRefundGold": 2,
       "perPlayerMax": 3,
-      "acquisitionNote": "烈焰SR支点×6张，检视牌顶3张连爆器灵归手技，无器灵时可选1张摆渡"
+      "acquisitionNote": "烈焰SR支点×6张：战败遗言限次充能1件失灵神器"
     },
     {
       "cardId": "flame_sr_03",
@@ -1057,7 +1015,7 @@
       "buyCostGold": 4,
       "sellRefundGold": 2,
       "perPlayerMax": 3,
-      "acquisitionNote": "烈焰SR支点×6张，归冥入墓，每逢己方本战移除或器灵回手即限两次逆流回顶并永久+1/+1"
+      "acquisitionNote": "烈焰SR支点×6张：归冥入墓，每当己方将卡牌焚毁时从退场区逆流并永久获得+2/+2"
     },
     {
       "cardId": "flame_ssr_01",
@@ -1070,7 +1028,7 @@
       "buyCostGold": 6,
       "sellRefundGold": 3,
       "perPlayerMax": 2,
-      "acquisitionNote": "神话终端：全局3张（牌组限2张），批量充能/铸灵失灵神兵并限次允许器灵挂第二神器同步回手"
+      "acquisitionNote": "神话终端：全局3张（牌组限2张），在库神器上限+1（不可叠加），登场限次双铸灵/充能"
     },
     {
       "cardId": "flame_ssr_02",
@@ -1083,7 +1041,7 @@
       "buyCostGold": 6,
       "sellRefundGold": 3,
       "perPlayerMax": 2,
-      "acquisitionNote": "神话终端：全局3张（牌组限2张），登场与破敌双焚敌库并射出2点直伤，满3移除/焚毁解锁穿透与+2/+0"
+      "acquisitionNote": "神话终端：全局3张（牌组限2张），驻场令己方烈焰角色+2/+2，并在每次装备神器、充能、铸灵时对敌方场上角色造成2点伤害"
     },
     {
       "cardId": "flame_ssr_03",
@@ -1096,7 +1054,7 @@
       "buyCostGold": 6,
       "sellRefundGold": 3,
       "perPlayerMax": 2,
-      "acquisitionNote": "神话终端：全局3张（牌组限2张），本战移除自家结界牌换穿透高攻与双焚敌库"
+      "acquisitionNote": "神话终端：全局3张（牌组限2张），自带穿透，登场可选焚毁至多2张己方非器灵神器并对等焚毁敌方牌顶，获得本场已焚毁总牌数的攻击力"
     },
     {
       "cardId": "nature_n_01",
@@ -1447,7 +1405,7 @@
       "buyCostGold": 4,
       "sellRefundGold": 2,
       "perPlayerMax": 3,
-      "acquisitionNote": "神明SR×6张，3/5驻场扩充结界上限，按不同属性至多+3/+3"
+      "acquisitionNote": "神明SR×6张，3/5登场按结界不同属性至多+3/+3"
     },
     {
       "cardId": "deity_sr_02",
@@ -1720,7 +1678,7 @@
       "buyCostGold": null,
       "sellRefundGold": null,
       "perPlayerMax": 1,
-      "acquisitionNote": "结界上限≥9席或持有≥2件天级神器后花8金币终极晋升（百工造物主4金）：入墓1金拧栓装填回牌顶第2张重启再临"
+      "acquisitionNote": "有SP名额时花8金币终极晋升（百工造物主4金）：入墓1金拧栓装填回牌顶第2张重启再临"
     },
     {
       "cardId": "special_midas_sp",
@@ -1772,7 +1730,7 @@
       "buyCostGold": null,
       "sellRefundGold": 5,
       "perPlayerMax": 1,
-      "acquisitionNote": "海克斯专属SP奇点（商店不刷新）：在场期间己方结界席位上限无限，离场扛2张结界牌潜航回底并自移除"
+      "acquisitionNote": "海克斯专属SP奇点（商店不刷新）：离场扛2张结界牌潜航回底并自移除"
     },
     {
       "cardId": "special_pandora_sp",
@@ -1983,7 +1941,7 @@
       "craftRecipe": "任意2把地级神器 + 8金币（狄奥多罗斯/锻造台6金；同名限铸1次）",
       "sellRefundGold": null,
       "perPlayerMax": 1,
-      "notes": "全局限量3把：战败不进结界改为永久+3/+3潜航，归手逆流永久+2/+2（串联海×地重装）"
+      "notes": "全局限量3把：战败不进结界改为永久+2/+2潜航，归手限次检视牌底3张选1张逆流"
     },
     {
       "artifactId": "artifact_sea_03",
@@ -1997,7 +1955,7 @@
       "craftRecipe": "任意2把地级神器 + 8金币（狄奥多罗斯/锻造台6金；同名限铸1次）",
       "sellRefundGold": null,
       "perPlayerMax": 1,
-      "notes": "全局限量3把：单次受击锁伤上限4点，归手将牌顶1张潜航永久+2/+2"
+      "notes": "全局限量3把：单次受击锁伤上限5点，归手限次检视牌顶3张选1张潜航"
     },
     {
       "artifactId": "artifact_flame_02",
@@ -2011,7 +1969,7 @@
       "craftRecipe": "任意2把地级神器 + 8金币（狄奥多罗斯/锻造台6金；同名限铸1次）",
       "sellRefundGold": null,
       "perPlayerMax": 1,
-      "notes": "全局限量3把：移除结界牌吸半数攻防并将失灵神器铸灵置顶，归手充能失灵神器"
+      "notes": "全局限量3把：装备时检视牌底3张并选择1张逆流，归手时将1件失灵神器铸灵入库底部"
     },
     {
       "artifactId": "artifact_flame_03",
@@ -2025,7 +1983,7 @@
       "craftRecipe": "任意2把地级神器 + 8金币（狄奥多罗斯/锻造台6金；同名限铸1次）",
       "sellRefundGold": null,
       "perPlayerMax": 1,
-      "notes": "全局限量3把：装备可选摆渡结界牌或移除退场牌永久+1/+1，攻守获胜脱钩回手（限2次，串联焰×自然×冥）"
+      "notes": "全局限量3把：装备时焚毁退场牌并复制其基础攻防"
     },
     {
       "artifactId": "artifact_nature_02",
@@ -2081,7 +2039,7 @@
       "craftRecipe": "任意2把地级神器 + 8金币（狄奥多罗斯/锻造台6金；同名限铸1次）",
       "sellRefundGold": null,
       "perPlayerMax": 1,
-      "notes": "全局限量3把：永久+1/+2并获重装与免伤盾，归手充能失灵神器并挂+2/2接力（串联凡人×大地×烈焰）"
+      "notes": "全局限量3把：永久+1/+2并获首次伤害免疫，归手时对敌方场上角色造成2点伤害"
     },
     {
       "artifactId": "artifact_deity_02",
@@ -2123,7 +2081,7 @@
       "craftRecipe": null,
       "sellRefundGold": null,
       "perPlayerMax": 1,
-      "notes": "绑定玩家【卡珊德拉】开局持有（不占3把非专属上限）：看顶3三线分织，器灵回手逆流并获2层潮汐"
+      "notes": "绑定玩家【卡珊德拉】开局持有（不占3把非专属上限）：装备时限次将退场牌潜航，归手时限次摆渡结界牌"
     },
     {
       "artifactId": "exclusive_player_04_leon",
@@ -2165,7 +2123,7 @@
       "craftRecipe": null,
       "sellRefundGold": null,
       "perPlayerMax": 1,
-      "notes": "绑定玩家【狄奥多罗斯】开局持有（不占3把非专属上限）：充能失灵神器双持挂载（无失灵则永久+2/+1），器灵回手充能并令下棒+2/+1"
+      "notes": "绑定玩家【狄奥多罗斯】开局持有（不占3把非专属上限）：每战限一次充能失灵神器，器灵归手时检索牌库器灵并触发其归手技"
     }
   ]
 }

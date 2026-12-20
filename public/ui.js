@@ -92,7 +92,6 @@ export const fieldTags = (f) =>
     f.stone && '石化',
     f.mud && '泥沼',
     f.golden && '纯金雕像',
-    f.combo && '双连击',
     f.lock && '深海锁伤',
     f.heavy && f.role === '攻' && '重装 +' + f.heavy,
   ]

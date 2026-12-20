@@ -248,24 +248,13 @@ const assert = require('node:assert/strict')
         await action(p, 'close')
       }
       if (i === 5) await p.screenshot({ path: require('node:os').tmpdir() + '/athens-mobileshop.jpg' })
-      // Save the host's coins for the mid-round shop.
-      for (let j = 0; i && j < 5; j++) {
-        const { me, minimum } = await state(p)
-        if (me.deck.length >= minimum || me.patience) break
-        const opt = me.shop.findIndex((x) => x && !x.capped && x.price <= me.gold)
-        if (opt < 0) break
-        await p.locator('[data-do=buy][data-arg="' + opt + '"]').click()
-        await wait(async () => (await state(p)).me.deck.length !== me.deck.length)
-      }
+      // The v4 rules have no deck-size threshold. Keep the host's coins for
+      // the mid-round shop while still exercising a normal ready action.
       assert.equal(await p.locator('[data-do=lock], [data-do=vault], [data-do=focus]').count(), 0)
       const prep = await state(p)
       assert.equal(prep.candidates.length, 5)
       assert.deepEqual(prep.pairs, [])
       if (await p.locator('[data-do=ready]:enabled').count()) await action(p, 'ready')
-      else {
-        await action(p, 'loanInfo')
-        await action(p, 'borrow')
-      }
     })
     await all((p) => p.waitForSelector('.battle'))
     const states = await all(state)

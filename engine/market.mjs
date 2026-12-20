@@ -9,7 +9,6 @@ import {
   pick,
   shuffle,
   check,
-  minimum,
   has,
   earth,
   heaven,
@@ -25,15 +24,13 @@ export const deckSize = (p) => p.deck.length + p.gear.filter((x) => x.spirit).le
 const count = (p, n) => p.deck.filter((k) => k === n).length
 const spCount = (p) => p.deck.filter((n) => C[n].rarity === 'SP').length
 const spLimit = (p) => (has(p, 73) ? 3 : 2)
-const canAwakenTalos = (p) =>
-  (p.capacity >= 9 || p.gear.filter((x) => heaven.includes(x.n)).length >= 2) && spCount(p) < spLimit(p)
+const canAwakenTalos = (p) => spCount(p) < spLimit(p)
 const price = (p, n) =>
   p.freeBuy ? 0 : has(p, 70) && !p.half && C[n].rarity === 'SSR' ? 3 : C[n].buyCostGold
 const relicCost = (p) =>
   Math.max(1, 8 - 2 * Number(p.hero === 5) - 2 * Number(has(p, 41)) - (p.discount || 0))
-const gearLimit = (p) => trialGearLimit(p.hex)
+const gearLimit = (p) => trialGearLimit(p.hex, p.deck)
 const held = (p) => p.gear.filter((x) => C[x.n].grade !== '专属').length
-const maxDeck = (p) => check(p.deck.length < 22, '角色牌库已满，请先出售卡牌')
 export function canOwn(p, n) {
   if (isTalos(n)) return !p.deck.some(isTalos)
   if ([96, 97].includes(n) && p.deck.some((k) => k === 96 || k === 97)) return false
@@ -197,8 +194,6 @@ function oracle(g, p, i) {
   p.tickets += { 14: 5, 62: 3, 71: 2 }[i] || 0
   if (i === 12) p.patience = true
   if (i === 19 || i === 64) p.clones += i === 19 ? 2 : 3
-  if (i === 52 || i === 61) p.capacity += i === 52 ? 1 : 2
-  if (i === 60) p.capacity = 5
   const gifts = {
     0: [14],
     1: [28],
@@ -275,7 +270,6 @@ export function prepare(g, p, rank) {
   p.ready = false
   p.notice = ''
   p.shop = []
-  p.loans = []
   p.boughtEarth = false
   p.temp = p.bonusTicket || 0
   p.bonusTicket = 0
@@ -307,15 +301,9 @@ export function prepare(g, p, rank) {
     offer(g, p)
   } else income(g, p)
 }
-function validBuild(g, p, loan) {
-  check(p.deck.length <= 22, '角色至多 22 张')
+function validBuild(p) {
   check(held(p) <= gearLimit(p), '神器超出上限，请先铸造或回收多余地级神器')
   check(p.overflow == null, '请先出售逆序选秀超限的同名牌')
-  if (loan) {
-    const missing = minimum(g.round) - deckSize(p)
-    check(missing > 0)
-    p.loans = range(missing).map((j) => j % 4)
-  } else check(deckSize(p) >= minimum(g.round), '出战至少 ' + minimum(g.round) + ' 张')
 }
 export function market(g, p, a) {
   const { type, i, n } = a
@@ -370,8 +358,8 @@ export function market(g, p, a) {
   check(p.stage === 'market')
   const slot = p.shop[i]
   const validDeck = Number.isInteger(i) && i >= 0 && i < p.deck.length && p.deck[i] === n
-  if (type === 'ready' || type === 'borrow') {
-    if (!p.ready) validBuild(g, p, type === 'borrow')
+  if (type === 'ready') {
+    if (!p.ready) validBuild(p)
     p.ready = !p.ready
     if (g.playoff) {
       p.tickets = p.temp = 0
@@ -395,7 +383,6 @@ export function market(g, p, a) {
   if (type === 'request' || type === 'clone') {
     check(validDeck && (type === 'clone' || !p.patience))
     check(!isTalos(n), '塔罗斯只能拥有一张')
-    maxDeck(p)
     if (type === 'clone') {
       check(p.clones > 0 && ['N', 'R'].includes(C[n].rarity), '仅能复制 N 或 R')
       p.clones--
@@ -415,7 +402,6 @@ export function market(g, p, a) {
   if (type === 'buy') {
     check(!p.patience, '雅典娜的隐忍 · 本轮不能买牌')
     check(slot && slot.n === n && Number.isInteger(n) && g.stock[n] > 0, '商品已变动，请重新选择')
-    maxDeck(p)
     check(canOwn(p, n), '同名角色已达持有上限')
     pay(p, price(p, n))
     p.freeBuy = false
@@ -455,7 +441,7 @@ export function market(g, p, a) {
       if (n === 91) pay(p, half ? 3 : 6)
       if (n === 92) check(p.wins >= 3, '累计胜场不足')
       if (n === 93) {
-        check(canAwakenTalos(p), '需达到 9 席或持有两件天级，并留有 SP 名额')
+        check(canAwakenTalos(p), '需留有 SP 名额')
         pay(p, half ? 4 : 8)
       }
       promote(g, p, i)
@@ -510,14 +496,6 @@ export function market(g, p, a) {
     grantRelic(g, p, n)
     return
   }
-  if (type === 'expand') {
-    check(!has(p, 60), '衔尾蛇传送带将结界上限锁定为 5 席')
-    check(p.expanded < 2, '已经扩建两席')
-    pay(p, 6)
-    p.expanded++
-    p.capacity++
-    return
-  }
   throw Error('操作无效')
 }
 // Replace individual low-tier cards without breaking stacks, the democracy
@@ -570,9 +548,8 @@ export function botPrepare(g, p) {
     chooseRewards()
   }
   const democracy = has(p, 64) && !p.deck.some(high)
-  while (p.deck.length > 22 || p.overflow != null) {
-    const i =
-      p.overflow != null ? p.deck.indexOf(p.overflow) : p.deck.findIndex((n) => C[n].sellRefundGold != null)
+  if (p.overflow != null) {
+    const i = p.deck.indexOf(p.overflow)
     market(g, p, { type: 'sell', i, n: p.deck[i] })
   }
   if (!p.patience) {
@@ -583,13 +560,10 @@ export function botPrepare(g, p) {
           n != null && g.stock[n] > 0 && price(p, n) <= p.gold && canOwn(p, n) && (!democracy || !high(n))
         )
       })
-      const need = deckSize(p) < minimum(g.round)
-      if (options.length && deckSize(p) < 20) {
-        const i = options.sort((a, b) => (need ? 1 : -1) * (price(p, p.shop[a].n) - price(p, p.shop[b].n)))[0]
+      if (options.length) {
+        const i = options.sort((a, b) => price(p, p.shop[a].n) - price(p, p.shop[b].n))[0]
         market(g, p, { type: 'buy', i, n: p.shop[i].n })
-      } else if (need && (p.temp || p.tickets || p.gold >= rerollCost(p) + 2))
-        market(g, p, { type: 'refresh' })
-      else break
+      } else break
     }
   }
   const materials = () => range(p.gear.length).filter((i) => earth.includes(p.gear[i].n))
@@ -602,10 +576,8 @@ export function botPrepare(g, p) {
     const i = materials()[0]
     market(g, p, { type: 'sellGear', i, n: p.gear[i].n })
   }
-  if (p.gold >= 6 && p.expanded < 2 && !has(p, 60) && g.round >= 3) market(g, p, { type: 'expand' })
   improveRoster(g, p)
-  for (const item of p.gear) if (deckSize(p) < minimum(g.round)) item.spirit = true
-  market(g, p, { type: deckSize(p) < minimum(g.round) ? 'borrow' : 'ready' })
+  market(g, p, { type: 'ready' })
 }
 export function privateMarket(p) {
   const data = {

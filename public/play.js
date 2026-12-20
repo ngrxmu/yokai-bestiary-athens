@@ -186,13 +186,12 @@ function shop(g, c) {
   const free = p.temp + p.tickets
   const { gold } = p.refreshCost
   const limit = p.patience || (!free && p.gold < gold)
-  const full = p.deck.length >= 22
   return `<div class="shopbody">
   <div class="shelf" data-scroll="shelf">${p.shop
     .map((s, i) => {
       if (!s) return `<div class="sold">${star}已购入</div>`
       return `<div class="slot">${card(c.cards[s.n])}
-      <div class="buy">${btn('buy', full ? '牌库已满' : s.capped ? '持有已满' : '购买 ' + money(s.price), i, 'gold', full || p.patience || s.capped || p.gold < s.price)}</div>
+      <div class="buy">${btn('buy', s.capped ? '持有已满' : '购买 ' + money(s.price), i, 'gold', p.patience || s.capped || p.gold < s.price)}</div>
     </div>`
     })
     .join('')}</div>
@@ -223,7 +222,6 @@ function arsenal(g, c) {
 }
 function marketScreen(g, c) {
   const p = g.me,
-    missing = g.minimum - size(p),
     next = opponent(g),
     at = g.priority[0]
   if (p.reward?.length)
@@ -248,7 +246,7 @@ function marketScreen(g, c) {
     <div class="markethead"><div class="row"><button ${data('heroInfo', p.hero)}>${avatar(122 + p.hero)}</button><div>
     <h2>${g.playoff ? '四强终极备战 · +50 金' : g.sub === 2 ? '中场整备' : c.odds[g.round - 1].phaseName.split('（')[0]}</h2><small class="matchup">${matchup}</small></div></div>
     <div class="passives">${perks(p, c)}</div>
-    <div class="wallet">${money(p.gold)} <span>${icon('shield', 17)} ${p.capacity} 席</span>${btn('services', '神殿服务', '', 'tiny')}</div></div>
+    <div class="wallet">${money(p.gold)} <span>${icon('shield', 17)} ${p.capacity} 席</span></div></div>
     ${at != null ? `<div class="priority">限量购权　${user(g, at)} 优先铸造天级神器 ${g.priority.includes(p.id) ? btn('pass', '放弃优先', '', 'tiny') : ''}</div>` : ''}
     <div class="marketbox">
     <div class="marketnav">
@@ -258,17 +256,13 @@ function marketScreen(g, c) {
     </div>
     ${ui.tab === 'shop' ? shop(g, c) : arsenal(g, c)}
     </div>
-    <div class="deckhead"><h3>出战 <em>${size(p)} 张</em></h3><small>角色 ${p.deck.length}/22 · 至少出战 ${g.minimum} 张${p.clones ? ' · 泥偶 ×' + p.clones : ''}${p.hero === 4 && !p.sought ? ' · 点牌求购' : ''}</small>
+    <div class="deckhead"><h3>出战 <em>${size(p)} 张</em></h3><small>角色 ${p.deck.length} · 器灵 ${size(p) - p.deck.length}${p.clones ? ' · 泥偶 ×' + p.clones : ''}${p.hero === 4 && !p.sought ? ' · 点牌求购' : ''}</small>
     <div class="deckactions">${btn('mtab', ui.tab === 'shop' ? '调整器灵' : '返回商店', ui.tab === 'shop' ? 'gear' : 'shop', 'tiny')}</div></div>
-    <div class="deckline" data-scroll="deck">${p.deck.map((n, i) => card(c.cards[n], 'manage', i)).join('')}${p.gear.map((o, i) => (o.spirit ? card(c.cards[o.n], 'mtab', 'gear') : '')).join('')}${list(
-      Math.max(0, missing),
-    )
-      .map(() => '<i>+</i>')
-      .join('')}</div>
+    <div class="deckline" data-scroll="deck">${p.deck.map((n, i) => card(c.cards[n], 'manage', i)).join('')}${p.gear.map((o, i) => (o.spirit ? card(c.cards[o.n], 'mtab', 'gear') : '')).join('')}</div>
     <div class="marketfoot">
       <span>${count} 人已准备</span>
-      ${excess ? '<em>暂存位有神器，请先铸造或回收</em>' : p.overflow != null ? '<em>请出售超限的' + c.cards[p.overflow].name + '</em>' : missing > 0 ? `<span>还需 ${missing} 张 ${btn('loanInfo', '临时借牌', '', 'tiny plain')}</span>` : p.deck.length > 22 ? '<em>角色最多 22 张</em>' : g.playoff ? '<span class="locknote">锁定后无法更改，淘汰赛每场以 ' + p.gold + ' 金开战</span>' : '<small>全员就绪后揭晓对手</small>'}
-      ${big('ready', g.playoff ? '锁定牌组' : p.ready ? '取消准备' : '准备迎战', excess || p.overflow != null || missing > 0 || p.deck.length > 22 || (p.ready && g.playoff))}
+      ${excess ? '<em>暂存位有神器，请先铸造或回收</em>' : p.overflow != null ? '<em>请出售超限的' + c.cards[p.overflow].name + '</em>' : !size(p) ? '<em>出战牌库为空，无牌可翻时将判负</em>' : g.playoff ? '<span class="locknote">锁定后无法更改，淘汰赛每场以 ' + p.gold + ' 金开战</span>' : '<small>全员就绪后揭晓对手</small>'}
+      ${big('ready', g.playoff ? '锁定牌组' : p.ready ? '取消准备' : '准备迎战', excess || p.overflow != null || (p.ready && g.playoff))}
     </div>
     ${p.ready ? `<div class="waitready"><h2>等待其他契约者</h2><p>${count} 已就绪</p>${g.playoff ? '牌组已锁定 · 开战 ' + p.lockGold + ' 金' : btn('ready', '取消准备')}</div>` : ''}
   </main>`
@@ -276,7 +270,7 @@ function marketScreen(g, c) {
 function playerBar(g, c, s) {
   const p = player(g, s.id)
   const title = g.me.quick ? (g.trialDecks?.[p.id] ?? c.quickDecks[p.hero]).name : c.heroes[p.hero].codename
-  const full = s.limit !== '∞' && s.slots >= s.limit
+  const full = s.slots > s.limit
   return `<div class="playerbar ${g.battle.prompt?.actor === s.id ? 'acting' : ''}"><button class="identity" data-player="${p.id}" ${data('heroInfo', p.hero)}>${avatar(122 + p.hero)}<span><b>${esc(p.name)}</b><small>${esc(title)}</small></span></button>${money(s.gold)}
   <div class="energies"><span>${icon('bolt', 15)}${fmt('雷荷')} ${s.lightning}</span><span>${icon('wave', 15)}${fmt('潮汐')} ${s.tide}</span></div>
   <div class="passives" data-seat="${p.id}">${perks(p, c)}</div>
@@ -321,7 +315,6 @@ function fighter(g, c, s) {
             f.twice ? '双倍登场' : '',
             f.stone ? '石化' : '',
             f.golden ? '纯金雕像' : '',
-            f.combo ? '双连击' : '',
             f.lock ? '深海锁伤' : '',
             f.mud ? '泥沼' : '',
             f.role === '攻' && f.heavy ? '重装 +' + f.heavy : '',
@@ -577,25 +570,12 @@ export function playPanel(g, c, m, modal) {
       return modal(
         '我的出战牌库',
         `<small>初始牌组 · 按构筑顺序显示本战限次，隐藏实际牌序</small><div class="gridcards">${p.deck
-          .concat(
-            p.loans || [],
-            p.gear.filter((k) => k.spirit).map((k) => k.n),
-          )
+          .concat(p.gear.filter((k) => k.spirit).map((k) => k.n))
           .map((n, j) => zoneCard(c, n, rows?.[j]))
           .join('')}</div>`,
         'medium',
       )
     }
-    case 'loanInfo':
-      return modal(
-        '临时借牌',
-        `<p>借用 ${g.minimum - size(p)} 张 N 卡补齐最低张数。借牌无法出售或晋升，${g.playoff ? '将随牌组锁定至淘汰赛结束。' : '本场战后归还。'}</p>${btn('borrow', g.playoff ? '借牌并锁定牌组' : '借牌并准备', '', 'gold widebtn')}`,
-      )
-    case 'services':
-      return modal(
-        '神殿服务',
-        `<div class="row">${money(p.gold)}<small>已拓展 ${p.expanded} / 2 席</small></div>${p.hex.includes(60) ? '<p>衔尾蛇传送带将结界上限锁定为 5 席。</p>' : btn('expand', '永久扩建一席　' + money(6), '', 'widebtn gold', p.expanded >= 2 || p.gold < 6)}`,
-      )
     case 'manage': {
       if (n == null) return modal('牌库已更新', '请重新选择')
       const o = c.cards[n],
@@ -682,8 +662,6 @@ export async function playAction(
   const decide = (value) => move('move', { step: b.step, value })
   switch (act) {
     case 'manage':
-    case 'services':
-    case 'loanInfo':
     case 'log':
     case 'zone':
       return nav(act, arg)
@@ -708,9 +686,6 @@ export async function playAction(
     case 'refresh':
     case 'redraft':
       return move(act)
-    case 'borrow':
-    case 'expand':
-      return move(act, {}, true)
     case 'draft':
       return move(act, { i })
     case 'unseal':

@@ -15,8 +15,6 @@ export function duelWithDecks(left, right, seed = 1234) {
       gold: 0,
       hand: [],
       hex: [],
-      capacity: 8,
-      minimum: 8,
       ...p,
       deck: sequence.map((_, i) => p.deck[sequence.indexOf(i)]),
     })

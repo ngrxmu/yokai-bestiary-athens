@@ -11,7 +11,7 @@ import {
   pick,
   heaven,
   tournament,
-  minimum,
+  barrierSlots,
 } from './catalog.mjs'
 import { makeMatch, submit, battleView, botChoice, battleFinished } from './battle.mjs'
 import {
@@ -67,7 +67,6 @@ export function seatPlayer(g, name, hero, bot = false) {
     tickets: 0,
     sources: [],
     clones: 0,
-    expanded: 0,
     miss: 0,
     played: 0,
     wins: 0,
@@ -75,6 +74,7 @@ export function seatPlayer(g, name, hero, bot = false) {
     roundWins: 0,
     metric: 0,
     forged: 0,
+    loans: [],
     acquired: [],
     mimics: 0,
     bonusTicket: 0,
@@ -278,7 +278,7 @@ function begin(g, compact, { rival, playerDeck, rivalDeck }) {
   for (const p of g.players) {
     const h = heroes[p.hero]
     p.gold = h.startingResources.gold
-    p.capacity = h.startingResources.barrierSlots
+    p.capacity = barrierSlots
     p.gear = [{ n: h.relic, spirit: false }]
   }
   if (quick) {
@@ -303,8 +303,6 @@ function beginDuels(g) {
     const players = pair.map((id) => (id === 6 ? { ...find(g, g.mirror.src), ...g.mirror } : find(g, id)))
     const loadouts = players.map((p) => ({
       ...p,
-      minimum: p.quick ? 12 : minimum(g.round),
-      deck: p.deck.concat(p.loans || []),
       gold: p.lockGold ?? p.gold,
       seedRank: p.lockGold != null ? g.seeds.indexOf(p.id) + 1 : undefined,
     }))
@@ -589,7 +587,6 @@ export function action(g, id, a) {
     if (a.type === 'pass') check(g.priority.includes(id))
     else market(g, p, a)
     if (limited || p.ready || a.type === 'pass') g.priority = g.priority.filter((i) => i !== id)
-    if (!p.ready) p.loans = []
     autoPrepare(g)
   } else if (g.phase === 'battle') {
     check(a.type === 'move' && matchOf(g, id))
@@ -634,7 +631,6 @@ export function view(g, id) {
       offers: supply.offers.map((o) => o.n),
       choices: supply.queue[0] === id ? choices(g, p) : [],
     },
-    minimum: round ? minimum(round) : 0,
     ranking: ranking(g),
     me: privateMarket(p),
     players: g.players.map(({ id, name, hero, bot, ready, score, wins, played, hex, stage, streak }) => ({

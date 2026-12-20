@@ -1,4 +1,4 @@
-import { cards as C, hex, high, has, shuffle, check, range, heaven, earth, isTalos } from './catalog.mjs'
+import { cards as C, hex, high, has, shuffle, check, range, heaven, earth, isTalos, barrierSlots } from './catalog.mjs'
 import { cardUsage, physical, sideUsage } from './limits.mjs'
 
 // Replay the same private seed and validated decisions through all nested reactions.
@@ -29,7 +29,7 @@ const groups = (p) => {
 }
 const row = (p, x) => p.bar.filter((y) => y.seat === x.seat)
 const sparta = is(0, 4, 8)
-const innatePierce = (n) => [18, 23, 55, 88].includes(n)
+const innatePierce = (n) => [18, 23, 46, 55, 88].includes(n)
 // A stone statue or an enemy intruder cannot join a formation, even when
 // another copy of the same character is already in a normal seat.
 const formation = (p, member) =>
@@ -121,6 +121,7 @@ function* fight(b, input, seed) {
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
     return seed / 4294967296
   }
+  const randomCards = (p, count = 3) => shuffle(p.deck, rand).slice(0, count)
   const die = () => 1 + Math.floor(rand() * 6)
   const foe = (p) => b.sides[1 - p.side]
   const log = (p, text, fx = 'skill', n = p.field?.n, details) => {
@@ -172,7 +173,6 @@ function* fight(b, input, seed) {
   function refreshAuras(p) {
     if (!active(p)) return
     const f = p.field
-    if (f.origin >= 100) return
     let granted = liveBonuses.get(f)
     if (!granted) liveBonuses.set(f, (granted = new Map()))
     function maintain(source, a, d) {
@@ -187,6 +187,15 @@ function* fight(b, input, seed) {
       buff(p, source, a, d)
       granted.set(source, { a, d, attack: f.atk - atk, defense: f.max - max })
     }
+    const kindlingBoost = layers(p, 36) && (f.origin >= 100 || f.gear.length) ? layers(p, 36) : 0
+    maintain(aura(36), kindlingBoost, 0)
+    // Domain auras also reach spirits when 器灵化形 grants them barrier
+    // auras. The ordinary role path uses the same checks below.
+    const apolloBoost = layers(p, 45) && matches(p, f, '烈焰', true) ? layers(p, 45) * 2 : 0
+    maintain(aura(45) + ' · 烈焰', apolloBoost, apolloBoost)
+    const amphitriteBoost = layers(p, 29) && matches(p, f, '海洋', true) ? layers(p, 29) : 0
+    maintain(aura(29), amphitriteBoost, amphitriteBoost)
+    if (f.origin >= 100) return
     if (has(p, 45)) {
       const boost = all(p).some((y) => !y.intruder && C[y.n].rarity === 'SSR')
         ? C[f.n].rarity === 'SSR'
@@ -270,8 +279,9 @@ function* fight(b, input, seed) {
   function measure(p) {
     const seats = groups(p)
     p.slots = seats.length
-    const limit = p.capacity + Math.min(2, layers(p, 73))
-    p.limit = p.field?.skill === 98 ? '∞' : has(p, 60) ? 5 : has(foe(p), 76) ? Math.max(5, limit - 1) : limit
+    // Version 4 fixes every player's barrier at nine seats. Card and hex effects
+    // can rearrange or merge seats, but they cannot change this capacity.
+    p.limit = barrierSlots
     p.metrics[0] = Math.max(p.metrics[0], ...seats.map((g) => g.length))
   }
   function checkLimits(p) {
@@ -357,7 +367,8 @@ function* fight(b, input, seed) {
     const delta = Math.min(amount, p.initialGold + 6 - p.gold)
     if (!delta) return
     p.gold += delta
-    if (p.hero === 4 && use(p, 'auction') && active(p)) buff(p, '契约 · 暗盘点金竞拍', 1)
+    if (p.contract !== false && p.hero === 4 && use(p, 'auction') && active(p))
+      buff(p, '契约 · 暗盘点金竞拍', 1)
     log(p, '金币 ' + (delta > 0 ? '+' : '') + delta)
   }
   function spend(p, amount) {
@@ -381,7 +392,7 @@ function* fight(b, input, seed) {
   function* inspected(p) {
     p.control++
     if (p.deck.length < 2) return
-    if (p.hero === 1 && ready(p, 'star', 2) && p.deck.length >= 2) {
+    if (p.contract !== false && p.hero === 1 && ready(p, 'star', 2) && p.deck.length >= 2) {
       if (yield* yes(p, '星轨织命 · 顶底对调', '触发潜航和逆流')) {
         use(p, 'star', 2)
         yield* swapEnds(p)
@@ -412,7 +423,7 @@ function* fight(b, input, seed) {
     p.deck = shuffle(p.deck, rand)
     log(p, '洗切牌库')
   }
-  function* search(p, label) {
+  function* search(p, label, optional = false) {
     // Never disclose physical deck order through a search, even for ties.
     const arr = p.deck.slice().sort((x, y) => x.n - y.n || x.uid - y.uid)
     if (!arr.length) return
@@ -423,15 +434,14 @@ function* fight(b, input, seed) {
         C[x.n].defense + mods.reduce((s, c) => s + c.def, 0),
       ].join('/')
     })
-    return arr[
-      yield* ask(
-        p,
-        'target',
-        label + ' · 图鉴顺序',
-        arr.map((x) => name(x.n)),
-        { ...optionsFor(arr), tags },
-      )
-    ]
+    const i = yield* ask(
+      p,
+      'target',
+      label + ' · 图鉴顺序',
+      arr.map((x) => name(x.n)).concat(optional ? ['跳过'] : []),
+      { ...optionsFor(arr), tags },
+    )
+    return arr[i]
   }
   function* rearrange(p, list, label = '整理剩余牌序') {
     const sorted = yield* order(
@@ -456,8 +466,6 @@ function* fight(b, input, seed) {
       fromExit = p.exit.includes(x)
     const group = fromBar ? row(p, x) : []
     const intruder = x.intruder
-    const reignite =
-      fromBar && !intruder && x.n === 36 && ['exit', 'remove'].includes(to) && trigger(p, x, 'reignite')
     for (const zone of [p.deck, p.bar, p.exit]) take(zone, x)
     if (fromBar) {
       delete x.stone
@@ -482,6 +490,7 @@ function* fight(b, input, seed) {
     } else if (to === 'remove') {
       p.removed.push(x)
       b.removals++
+      if (source.includes('焚毁')) b.burns = (b.burns || 0) + 1
       log(p, name(x.n) + ' · 本战移除', 'leave', x.n)
     } else if (to === 'send') {
       x.intruder = true
@@ -506,7 +515,7 @@ function* fight(b, input, seed) {
         p.metrics[2]++
         for (const oak of resident(p, 47)) enhance(x, aura(47), 1, 1, true)
         if (has(p, 26) && p.spent.length && use(p, 'sunForge', 2))
-          yield* forge(p, yield* target(p, hex[26].name, p.spent), true)
+          yield* forge(p, yield* target(p, hex[26].name, p.spent))
         if (has(p, 56) && p.returns % 3 === 0 && use(p, 'tree', 2)) {
           for (let i = 0; i < 2; i++) if (!(yield* clearSeat(p, '世界树 · 摆渡整席', true))) break
           relay(p, hex[56].name, 0, 0, '双倍登场')
@@ -514,7 +523,7 @@ function* fight(b, input, seed) {
       }
       if (to === 'remove') {
         if (has(p, 9) && use(p, 'springRemove')) permanent(p, oracle(9), 1)
-        yield* phoenix(p)
+        if (source.includes('焚毁')) yield* phoenix(p)
         yield* embers(p)
         yield* flare(p)
       } else if (to === 'top' || to === 'bottom') {
@@ -540,10 +549,6 @@ function* fight(b, input, seed) {
           if (row(owner, y).every(is(56))) yield* move(owner, y, 'exit')
         }
       }
-      if (reignite && (p.exit.includes(x) || p.removed.includes(x))) {
-        take(p.removed, x)
-        yield* move(p, x, 'bottom')
-      }
       checkLimits(owner)
       if (owner !== p) checkLimits(p)
     }
@@ -554,22 +559,35 @@ function* fight(b, input, seed) {
   function* onDive(p, x) {
     const q = foe(p)
     if (x.n === 27) {
-      const list = p.deck.slice(0, 3).filter(not(27))
-      yield* move(p, yield* target(p, '波吕丢刻斯 · 潜航', list, true), 'bottom')
-      yield* inspected(p)
+      if (active(q)) {
+        buff(q, skill(27), -2, -2)
+        if (q.field?.def <= 0 && !q.field.leaving) {
+          const wasGuard = guard(q)
+          yield* leave(q, null, false, true)
+          if (wasGuard) yield* replacement(q)
+        }
+      }
     }
-    if ((x.n === 28 || x.n === 34) && active(q)) {
-      buff(q, skill(x.n), x.n === 28 ? -1 : 0, x.n === 28 ? -1 : -2)
-      if (q.field.def <= 0 && attack(q)) yield* leave(q, null, false, true)
-      else if (q.field.def <= 0 && guard(q) && !p.field && !p.hydraDive) {
-        yield* leave(q, null, false, true)
-        yield* replacement(q)
-      } else if (q.field.def <= 0 && guard(q) && attack(p)) yield* settleHits(p)
+    if (x.n === 30 && usable(p, x, 'whirlpool') && p.bar.length) {
+      const y = yield* target(p, '卡律布狄斯 · 摆渡结界牌', p.bar, true)
+      if (y) {
+        trigger(p, x, 'whirlpool')
+        yield* move(p, y, 'exit')
+      }
     }
-    if (x.n === 29) yield* clear(p)
+    if (x.n === 34) {
+      enhance(x, skill(34), 2, 2, true)
+    }
     if (x.n === 33) {
       enhance(x, skill(33), 2, 2, true)
-      if (q.deck.length && !has(q, 52) && trigger(p, x, 'kraken', 3)) yield* stuff(p)
+      if (q.deck.length && !has(q, 52)) {
+        const y = q.deck[0]
+        if (y.n >= 100) {
+          take(q.deck, y)
+          q.hand.push(y)
+          log(q, name(y.n) + ' · 克拉肯拖入手牌', 'relay', y.n)
+        } else yield* stuff(p, y)
+      }
     }
   }
   function* onReverse(p, x) {
@@ -587,18 +605,29 @@ function* fight(b, input, seed) {
         yield* move(p, y, 'bottom')
       }
     }
-    if (x.n === 26) enhance(x, skill(26), 1, 1, true)
-    if (x.n === 29) enhance(x, skill(29), 4)
-    if (x.n === 30 && usable(p, x, 'whirlpool')) {
-      const y = yield* target(p, '卡律布狄斯 · 退场牌潜航', p.exit, true)
-      if (y) {
-        trigger(p, x, 'whirlpool')
-        yield* move(p, y, 'bottom')
-      }
+    if (x.n === 26) {
+      enhance(x, skill(26), 3, 3)
     }
     if (x.n === 32) {
-      enhance(x, skill(32), 1, 0, true)
-      x.combo = true
+      enhance(x, skill(32), 2, 2, true)
+      x.nextEntryPierce = true
+    }
+    if (x.n === 34 && usable(p, x, 'hydraReverse')) {
+      const y = yield* target(p, '许德拉 · 焚毁敌方牌', foe(p).bar.concat(foe(p).exit), true)
+      if (y) {
+        trigger(p, x, 'hydraReverse')
+        p.burns++
+        log(p, '焚毁 · ' + name(y.n), 'burn', y.n)
+        yield* move(foe(p), y, 'remove', '许德拉 · 焚毁')
+        yield* flare(p)
+      }
+    }
+    if (x.n === 35 && usable(p, x, 'reverse35') && p.spent.length) {
+      const y = yield* target(p, '波塞冬 · 充能失灵神器', p.spent, true)
+      if (y) {
+        trigger(p, x, 'reverse35')
+        yield* chargeAndReact(p, y)
+      }
     }
     if (x.n === 54) {
       enhance(x, skill(54), 2, 1, true)
@@ -680,7 +709,15 @@ function* fight(b, input, seed) {
   }
   function* phoenix(p) {
     for (const x of p.exit.filter(is(43)))
-      if (p.exit.includes(x) && trigger(p, x, 'phoenix', 2)) yield* move(p, x, 'top', skill(43), 1)
+      if (p.exit.includes(x)) {
+        yield* move(p, x, 'top', skill(43), 2, 2)
+      }
+  }
+  function* apollo(p) {
+    for (const y of resident(p, 45)) {
+      if (!active(foe(p))) break
+      yield* direct(p, 2, '太阳神·阿波罗')
+    }
   }
   function* flare(p) {
     if (has(p, 55) && active(foe(p)) && use(p, 'flare' + b.turn, 2)) yield* direct(p, 2, hex[55].name)
@@ -694,7 +731,7 @@ function* fight(b, input, seed) {
     if (!x) return
     p.burns++
     log(p, '焚毁 · ' + name(x.n), 'burn', x.n)
-    yield* move(q, x, 'remove')
+    yield* move(q, x, 'remove', '焚毁')
     yield* flare(p)
     return x
   }
@@ -806,22 +843,42 @@ function* fight(b, input, seed) {
     log(p, '充能 · ' + name(x.n), 'relay', x.n)
     return x
   }
-  function* forge(p, x, bottom = false, a = 0) {
+  function* lavaHound(p) {
+    // Each resident hound responds independently to a charge or forge.
+    for (const y of resident(p, 37)) {
+      const arr = p.deck.slice(-3)
+      if (!arr.length) break
+      const chosen = yield* target(p, '熔岩猎犬 · 牌底逆流', arr)
+      if (!chosen) break
+      yield* move(p, chosen, 'top', skill(37))
+      yield* inspected(p)
+    }
+  }
+  function* chargeAndReact(p, x) {
+    if (!x) return
+    charge(p, x)
+    yield* apollo(p)
+    yield* lavaHound(p)
+    return x
+  }
+  function* forge(p, x, a = 0) {
     if (!x) return
     take(p.spent, x)
     take(p.hand, x)
-    log(p, '铸灵 · ' + name(x.n) + (bottom ? ' 置底' : ' 置顶'), 'relay', x.n)
+    log(p, '铸灵 · ' + name(x.n) + ' 置底', 'relay', x.n)
     p.metrics[1]++
     p.metrics[3]++
     enhance(x, '铸灵 · ' + name(x.n), a)
-    yield* move(p, x, bottom ? 'bottom' : 'front')
+    yield* move(p, x, 'bottom')
+    yield* apollo(p)
+    yield* lavaHound(p)
     return x
   }
   function* spent(p, x) {
     p.spent.push(x)
     log(p, '失去灵力 · ' + name(x.n), 'leave', x.n)
-    if (earth.includes(x.n) && has(p, 2) && use(p, 'fireTotem')) yield* forge(p, x, true)
-    if (heaven.includes(x.n) && has(p, 68) && trigger(p, x, 'armory')) charge(p, x)
+    if (earth.includes(x.n) && has(p, 2) && use(p, 'fireTotem')) yield* forge(p, x)
+    if (heaven.includes(x.n) && has(p, 68) && trigger(p, x, 'armory')) yield* chargeAndReact(p, x)
     yield* embers(p)
   }
   function* spirit(p, x, hooks = null) {
@@ -836,7 +893,6 @@ function* fight(b, input, seed) {
       q = foe(p),
       label = name(n)
     const times = has(p, 69) || (has(p, 42) && use(p, 'firstSpirit')) ? 2 : 1
-    yield* phoenix(p)
     for (let i = 0; i < times; i++) {
       p.metrics[1]++
       log(p, '器灵归手 · ' + label, 'relay', n)
@@ -867,18 +923,42 @@ function* fight(b, input, seed) {
           if (n === 125) relay(p, label, 1, 1)
           break
         case 104:
-        case 113:
+          yield* reverse(p, 0, equipment(n))
+          break
+        case 113: {
+          const list = p.deck.slice(-3)
+          if (ready(p, physical(x, 'return113')) && list.length) {
+            const y = yield* target(p, label + ' · 牌底逆流', list, true)
+            if (y) {
+              use(p, physical(x, 'return113'))
+              yield* move(p, y, 'top', equipment(n))
+            }
+            yield* inspected(p)
+          }
+          break
+        }
         case 123:
-          yield* reverse(p, n === 113 ? 2 : 0, equipment(n))
-          if (n === 123) tides(p, 2)
+          if (ready(p, physical(x, 'fateReturn')) && p.bar.length) {
+            const y = yield* target(p, label + ' · 摆渡结界牌', p.bar, true)
+            if (y) {
+              use(p, physical(x, 'fateReturn'))
+              yield* move(p, y, 'exit', equipment(n))
+            }
+          }
           break
         case 105:
           yield* burn(p)
           break
         case 106:
-        case 116:
-          yield* clear(p, n === 106)
+          yield* clear(p, true)
           break
+        case 116: {
+          const list = p.deck.slice(0, 3)
+          const y = yield* target(p, label + ' · 摆渡', list, true)
+          if (y) yield* move(p, y, 'exit')
+          if (list.length) yield* inspected(p)
+          break
+        }
         case 107:
         case 124:
           if (n === 124) p.freeSwap = (p.freeSwap || 0) + 1
@@ -904,13 +984,28 @@ function* fight(b, input, seed) {
           else relay(p, label, 3, 0)
           break
         case 114:
-          yield* move(p, p.deck[0], 'bottom', equipment(n), 2)
+          if (ready(p, physical(x, 'return114'))) {
+            const list = p.deck.slice(0, 3)
+            const y = yield* target(p, label + ' · 牌顶潜航', list, true)
+            if (y) {
+              use(p, physical(x, 'return114'))
+              yield* move(p, y, 'bottom', equipment(n))
+            }
+            yield* inspected(p)
+          }
           break
-        case 115:
+        case 115: {
+          const y = yield* target(p, label + ' · 铸灵', p.spent, true)
+          if (y) yield* forge(p, y)
+          break
+        }
+        case 126: {
+          const y = yield* target(p, label + ' · 召回器灵', p.deck.filter((z) => z.n >= 100), true)
+          if (y) yield* move(p, y, 'bar')
+          break
+        }
         case 120:
-        case 126:
-          charge(p, yield* target(p, label + ' · 充能', p.spent))
-          if (n !== 115) relay(p, label, 2, n === 120 ? 2 : 1)
+          yield* direct(p, 2, label)
           break
         case 117:
           yield* recover(p)
@@ -970,6 +1065,7 @@ function* fight(b, input, seed) {
     if (item.n === 114) f.lock = false
     if (!weaponPierce(q) && (f.skill !== 11 || f.gear.length < 2)) f.pierce = f.innatePierce
     yield* spent(q, item.card)
+    refreshAuras(q)
   }
   function* equip(p, x) {
     if (!x || !active(p)) return
@@ -979,7 +1075,7 @@ function* fight(b, input, seed) {
       q = foe(p)
     let n = x.n
     if (f.skill === 10 && earth.includes(n)) {
-      const opts = heaven.filter((k) => C[k].domain === type(x))
+      const opts = heaven.filter((k) => C[k].category === type(x))
       n = opts[yield* choose(p, '借神兵 · 升格本件神器', ...opts.map(name))]
     }
     const source = equipment(n)
@@ -995,13 +1091,10 @@ function* fight(b, input, seed) {
     f.everEquipped = true
     log(p, '装备 · ' + name(n), 'equip', n)
     if (f.gear.length === 1 && f.origin < 100) {
-      if (layers(p, 36)) buff(p, aura(36), layers(p, 36), 0)
       if (has(p, 48) && !isTalos(f.origin)) buff(p, oracle(48), 1)
     }
-    if (f.skill === 11) {
-      buff(p, skill(11), 2, 1)
-      if (f.gear.length >= 2) f.pierce = true
-    }
+    refreshAuras(p)
+    if (f.skill === 11 && f.gear.length >= 2) f.pierce = true
     if (blocked) {
       yield* damage(p, 3, hex[77].name)
       if (!active(p)) return
@@ -1052,19 +1145,18 @@ function* fight(b, input, seed) {
         f.lock = !broken()
         break
       case 115: {
-        const y = yield* clear(p, false, p.bar, 'remove')
-        if (y) {
-          buff(p, source, ...stats(y.n).map((v) => Math.ceil(v / 2)))
-          yield* forge(p, yield* target(p, '锻炉 · 铸灵', p.spent))
-        }
+        const list = p.deck.slice(-3)
+        const y = yield* target(p, '赫菲斯托斯锻炉 · 牌底逆流', list, true)
+        if (y) yield* move(p, y, 'top', source)
+        if (list.length) yield* inspected(p)
         break
       }
       case 116: {
-        const y = yield* target(p, '日神战车 · 摆渡结界牌或移除退场牌', all(p), true)
-        if (y && p.exit.includes(y)) {
-          yield* move(p, y, 'remove')
-          permanent(p, source, 1)
-        } else yield* move(p, y, 'exit')
+        const y = yield* target(p, '日神战车 · 焚毁退场牌', p.exit, true)
+        if (y) {
+          yield* move(p, y, 'remove', '焚毁')
+          buff(p, source, ...stats(y.n))
+        }
         break
       }
       case 117:
@@ -1096,18 +1188,13 @@ function* fight(b, input, seed) {
         break
       }
       case 123: {
-        const arr = p.deck.slice(0, 3)
-        const seat = yield* target(p, '三线分织 · 驻入结界', arr)
-        const dive = yield* target(
-          p,
-          '三线分织 · 潜航 +2/2',
-          arr.filter((y) => y !== seat),
-        )
-        yield* batch(p, [
-          [seat, 'bar'],
-          [dive, 'bottom', source, 2],
-        ])
-        if (p.field === f && active(p)) yield* inspected(p)
+        if (usable(p, x, 'fateEquip') && p.exit.length) {
+          const y = yield* target(p, '命运纺锤 · 退场牌潜航', p.exit, true)
+          if (y) {
+            trigger(p, x, 'fateEquip')
+            yield* move(p, y, 'bottom', source)
+          }
+        }
         break
       }
       case 124:
@@ -1121,16 +1208,16 @@ function* fight(b, input, seed) {
         if (p.gold >= 5) f.pierce = f.scalePierce = true
         break
       case 126:
-        if (!p.spent.length) permanent(p, source, 2, 1)
-        else if (f.items.length === 1 && usable(p, x, 'hammer')) {
-          const y = yield* target(p, '神锤 · 充能并装备', p.spent, true)
+        if (usable(p, x, 'hammer') && p.spent.length) {
+          const y = yield* target(p, '神锤 · 充能', p.spent, true)
           if (y) {
             trigger(p, x, 'hammer')
-            yield* equip(p, charge(p, y))
+            yield* chargeAndReact(p, y)
           }
         }
         break
     }
+    yield* apollo(p)
   }
   function* unequip(p, f, refund = false) {
     const dual =
@@ -1142,8 +1229,8 @@ function* fight(b, input, seed) {
       f.items.length && f.skill >= 92 && f.skill <= 94 && (f.skill === 94 || trigger(p, f.card, 'bounce'))
     for (const item of f.items) {
       const x = item.card
-      if (item === dual) charge(p, x)
-      else if (refund || bounce || f.spiritGear) p.hand.push(x)
+      if (item === dual) yield* chargeAndReact(p, x)
+      else if (refund || bounce) p.hand.push(x)
       else if (f.skill === 9 && !x.passed) {
         x.passed = true
         p.legacy.push(x)
@@ -1151,7 +1238,7 @@ function* fight(b, input, seed) {
         // A pass or an automatic return isn't a failed item. Don't spend
         // one of the two host departures on either of those events.
         recast ??= f.origin < 100 && has(p, 43) && use(p, 'recast', 2)
-        if (recast) yield* forge(p, x, true)
+        if (recast) yield* forge(p, x)
         else yield* spent(p, x)
       }
     }
@@ -1338,7 +1425,7 @@ function* fight(b, input, seed) {
         break
       case 13:
         if (!p.spent.length) return false
-        charge(p, yield* target(p, '阿喀琉斯 · 充能', p.spent))
+        yield* chargeAndReact(p, yield* target(p, '阿喀琉斯 · 充能', p.spent))
         break
       case 15:
         lightning(p, 1)
@@ -1429,123 +1516,98 @@ function* fight(b, input, seed) {
         }
         break
       case 28:
-        if (!p.deck.length) return false
-        yield* move(p, yield* target(p, label + ' · 选择潜航', top(3), true), 'bottom')
+        if (!can() || !p.deck.length) return false
+        list = randomCards(p)
+        x = yield* target(p, label + ' · 随机三张牌潜航', list, true)
+        if (x) {
+          once()
+          yield* move(p, x, 'bottom')
+        }
         yield* inspected(p)
         break
       case 29:
-        if (!can() || !p.exit.some(other)) return false
-        x = yield* target(p, '选择回到牌顶的卡牌', p.exit.filter(other), true)
+        if (!can() || !p.bar.length) return false
+        x = yield* target(p, label + ' · 结界牌逆流', p.bar, true)
         if (x) {
           once()
           yield* move(p, x, 'top')
         }
         break
       case 30:
-        if (!targetBar().length) return false
-        if ((yield* recover(p, targetBar(), 0, 0, true)) && present()) yield* move(p, p.deck.at(-1), 'exit')
+        if (!can() || !p.bar.length) return false
+        x = yield* target(p, label + ' · 结界牌潜航', p.bar, true)
+        if (x) {
+          once()
+          yield* move(p, x, 'bottom')
+        }
         break
       case 31:
-        if (!p.deck.length) return false
-        if (yield* yes(p, label, '洗切牌库')) cut(p)
-        yield* move(p, yield* target(p, '海马战车 · 从牌底逆流', p.deck.slice(-3).reverse(), true), 'top')
+        if (!can() || !p.deck.length) return false
+        list = randomCards(p)
+        x = yield* target(p, label + ' · 随机三张牌逆流', list, true)
+        if (x) {
+          once()
+          yield* move(p, x, 'top')
+        }
         yield* inspected(p)
         break
       case 35: {
-        if (defender()) {
-          yield* leave(q, 'base')
-          yield* replacement(q)
-        }
-        if (!present()) break
-        if (!p.deck.length) return attack(p)
-        const modes = p.democracy
-          ? [0, 1, 2]
-          : [yield* choose(p, label, '检索潜航', '检视牌顶 4 张，潜航至多 2 张', '牌底两张依次逆流')]
-        for (const k of modes) {
-          if (!present()) break
-          if (!k) yield* move(p, yield* search(p, label + ' · 潜航'), 'bottom')
-          if (k === 1) {
-            list = yield* select(p, '选择潜航顺序', top(4), 2)
-            yield* batch(
-              p,
-              list.map((y) => [y, 'bottom']),
-            )
-            yield* inspected(p)
-          }
-          if (k === 2)
-            yield* batch(
-              p,
-              p.deck
-                .slice(-2)
-                .reverse()
-                .map((y) => [y, 'top']),
-            )
+        if (!can() || !p.deck.length) return false
+        const action = yield* choose(p, label, '逆流', '潜航')
+        x = yield* search(p, label + ' · 选择牌', true)
+        if (x) {
+          once()
+          yield* move(p, x, action ? 'bottom' : 'top')
         }
         break
       }
       case 37:
-        if (!p.bar.length) return false
-        if ((yield* clear(p)) && present())
-          charge(
-            p,
-            yield* target(
-              p,
-              '猎犬 · 充能',
-              p.spent.filter((y) => !heaven.includes(y.n)),
-            ),
-          )
-        break
+        return false
       case 39:
         if (!p.deck.length) return false
-        if (p.deck[0].n >= 100) yield* move(p, p.deck[0], 'bar')
-        else if (!(yield* clear(p, true, top(1), 'exit', '太阳信徒 · 摆渡或跳过获得 +1/+1'))) add(1)
+        list = top(3)
+        const spirits = list.filter((y) => y.n >= 100)
+        if (spirits.length) {
+          x = yield* target(p, label + ' · 召回器灵', spirits, true)
+          if (x) yield* move(p, x, 'bar')
+        }
         yield* inspected(p)
         break
       case 40:
-        if (defender() && q.field.items.length) yield* strip(p, q)
-        else {
-          yield* burn(p)
-          add(1)
-        }
-        break
+        return false
       case 41:
-        if (!p.hand.length && !p.spent.length) return false
-        yield* forge(p, yield* target(p, '独眼巨人 · 铸灵置顶 +2/2', p.hand.concat(p.spent)), false, 2)
+        list = p.hand.concat(p.spent).filter((y) => y.n >= 100)
+        if (!usable(p, card, 'entry41') || !list.length) return false
+        x = yield* target(p, '独眼巨人 · 铸灵', list, true)
+        if (!x) return false
+        trigger(p, card, 'entry41')
+        yield* forge(p, x)
         break
       case 42:
-        if (!p.deck.length) return false
-        yield* fetchSpirits(p, false)
-        break
+        return false
       case 44:
-        if (!p.spent.length) return false
+        if (!usable(p, card, 'entry44') || !p.spent.length) return false
         list = yield* select(p, '火神 · 选择失灵神器', p.spent, 2)
+        if (!list.length) return false
+        once()
         for (const y of list) {
           if (!p.spent.includes(y)) continue
           if (yield* choose(p, label, '充能', '铸灵')) yield* forge(p, y)
-          else charge(p, y)
+          else yield* chargeAndReact(p, y)
         }
         break
       case 45:
-        yield* burn(p)
-        if (present() && active(q)) yield* direct(p, 2, label)
-        if (b.removals >= 3 && present()) {
-          f.pierce = true
-          add(2, 0)
-        }
-        break
+        return false
       case 46:
-        if (!p.bar.length) return false
-        list = yield* select(p, '提丰 · 本战移除', p.bar, 3)
-        yield* batch(
-          p,
-          list.map((y) => [y, 'remove']),
-        )
-        add(list.length * 2, list.length)
-        if (list.length >= 2 && present()) {
-          f.pierce = true
-          yield* burn(p)
-          if (present()) yield* burn(p)
+        list = yield* select(p, '提丰 · 焚毁神器', p.hand.concat(p.spent).filter((y) => y.n >= 100), 2)
+        for (const y of list) {
+          take(p.hand, y)
+          take(p.spent, y)
+          p.burns++
+          yield* move(p, y, 'remove', '焚毁')
         }
+        for (let i = 0; i < list.length; i++) if (foe(p).deck.length) yield* burn(p)
+        add(b.burns || 0, 0)
         break
       case 48:
         if (!p.bar.length && (!can() || !p.exit.some(other))) return false
@@ -1912,7 +1974,7 @@ function* fight(b, input, seed) {
         } else {
           yield* recover(p, p.exit.filter(other))
           if (!present()) break
-          charge(p, yield* target(p, '希望永存 · 充能', p.spent))
+          yield* chargeAndReact(p, yield* target(p, '希望永存 · 充能', p.spent))
           if (once()) money(p, 2)
         }
         break
@@ -1939,7 +2001,7 @@ function* fight(b, input, seed) {
       )
       yield* bolt(p, 1, 6, '冥界骨炮', true)
     }
-    if (p.hero === 2 && ready(p, 'doctor', 2) && p.bar.length) {
+    if (p.contract !== false && p.hero === 2 && ready(p, 'doctor', 2) && p.bar.length) {
       const x = yield* target(p, '冥河手术刀 · 摆渡结界牌', p.bar, true)
       if (x) {
         const prior = p.exit.slice()
@@ -1958,11 +2020,11 @@ function* fight(b, input, seed) {
         }
       }
     }
-    if (p.hero === 5 && !p.used.smith) {
+    if (p.contract !== false && p.hero === 5 && !p.used.smith) {
       const x = yield* target(p, '神匠回炉术 · 铸灵 +1/+1', p.spent, true)
       if (x) {
         use(p, 'smith')
-        yield* forge(p, x, !!(yield* choose(p, '神匠回炉术', '置顶', '潜航置底')), 1)
+        yield* forge(p, x, 1)
       }
     }
     if (has(p, 29) && p.gold && ready(p, 'altar', 2)) {
@@ -2004,7 +2066,7 @@ function* fight(b, input, seed) {
         if (list.length) cut(p)
       }
     }
-    if (!p.deck.length && has(p, 27) && p.size === p.minimum && p.exit.length && use(p, 'loop')) {
+    if (!p.deck.length && has(p, 27) && p.size === 12 && p.exit.length && use(p, 'loop')) {
       const list = yield* select(p, '极简环 · 按登场顺序回库', p.exit, 4, 4)
       yield* batch(
         p,
@@ -2042,6 +2104,11 @@ function* fight(b, input, seed) {
       q = foe(p),
       n = f.n
     const pending = charges.get(x) || []
+    if (x.nextEntryPierce) {
+      f.pierce = true
+      if (attack(p)) f.externalPierce = true
+      delete x.nextEntryPierce
+    }
     f.permanentDefense = f.base.def + pending.filter((c) => c.lasting).reduce((sum, c) => sum + c.def, 0)
     for (const c of pending.sort((a, b) => (a.def < 0) - (b.def < 0))) buff(p, c.source, c.atk, c.def)
     charges.set(
@@ -2054,7 +2121,7 @@ function* fight(b, input, seed) {
         if (use(p, 'spiritImmune')) f.immune = !broken()
       }
       if (has(p, 69)) buff(p, oracle(69), 2)
-      if (layers(p, 36)) buff(p, aura(36), layers(p, 36), 0)
+      refreshAuras(p)
       if (!has(p, 42)) return
     } else {
       for (const m of p.marks.splice(0)) {
@@ -2146,7 +2213,7 @@ function* fight(b, input, seed) {
       yield* move(p, flash, 'top')
     }
     if (x.n < 100 && p.bar.length && !forced) {
-      const leon = p.freeSwap || (p.hero === 3 && ready(p, 'phalanx', 2))
+      const leon = p.freeSwap || (p.contract !== false && p.hero === 3 && ready(p, 'phalanx', 2))
       const heavy = x.n === 4 && isAttack && ready(p, 'switch', 2)
       const options = p.bar.filter((y) => !y.intruder && (leon || (heavy && matches(p, y, '凡人'))))
       const swap = yield* target(p, leon ? '方阵换防 · 选择代战角色' : '换防 · 选择凡人攻擂', options, true)
@@ -2224,25 +2291,16 @@ function* fight(b, input, seed) {
     }
     if (!active(p) || f !== p.field || f.execution) return
     f.innatePierce = f.pierce
-    const canLend = resident(p, 44).find((x) => usable(p, x, 'spiritGear'))
     const cap = () =>
-      n >= 100 ? Number(!!canLend || has(p, 69)) : 1 + Number(f.skill === 11) + Number(has(p, 67))
+      n >= 100 ? Number(has(p, 69)) : 1 + Number(f.skill === 11) + Number(has(p, 67))
     // 代达罗斯 passes the item to the next character. A spirit with
     // extra equipment slots still cannot consume a character's relay.
     while (n < 100 && p.legacy.length && f.gear.length < cap() && active(p) && f === p.field && !f.execution)
       yield* equip(p, p.legacy.shift())
     if (f !== p.field || !active(p) || f.execution) return
-    if (f.skill === 11 && p.hand.length < 2 && f.gear.length < cap() && usable(p, x, 'lift')) {
-      const y = yield* target(p, '赫拉克勒斯 · 重举神器', p.spent, true)
-      if (y) {
-        trigger(p, x, 'lift')
-        yield* equip(p, y)
-      }
-    }
     while (p.hand.length && f.gear.length < cap() && active(p) && p.field === f && !f.execution) {
       const y = yield* target(p, '选择神器装备', p.hand, true, 'equip')
       if (!y) break
-      if (n >= 100 && canLend) f.spiritGear = trigger(p, canLend, 'spiritGear')
       yield* equip(p, y)
       if (isAttack) yield* settleHits(p)
     }
@@ -2271,11 +2329,18 @@ function* fight(b, input, seed) {
     if (!bySkill) {
       if (n === 7) yield* stuff(p)
       if (n === 59 && q.field) q.field.mud = true
-      if ([26, 27, 31].includes(n) && usable(p, x, 'lastWord')) {
-        const y = yield* target(p, name(n) + ' · 遗言', n === 31 ? p.bar : p.bar.filter(is(53 - n)), true)
+      if ([26, 27].includes(n) && usable(p, x, 'lastWord')) {
+        const y = yield* target(p, name(n) + ' · 遗言', p.bar.filter(is(53 - n)), true)
         if (y) {
           trigger(p, x, 'lastWord')
           yield* move(p, y, n === 27 ? 'top' : 'bottom')
+        }
+      }
+      if (n === 42 && usable(p, x, 'lastWord') && p.spent.length) {
+        const y = yield* target(p, name(n) + ' · 遗言充能', p.spent, true)
+        if (y) {
+          trigger(p, x, 'lastWord')
+          yield* chargeAndReact(p, y)
         }
       }
     }
@@ -2286,9 +2351,9 @@ function* fight(b, input, seed) {
     const water = x.n === 96 && trigger(p, x, 'water')
     if (mirrored) return 'bottom'
     if (!bySkill && x.n !== 96 && x.n !== 97) {
-      if (n === 38 && f.everEquipped && trigger(p, x, 'fire')) {
+      if (n === 38 && f.everEquipped) {
         enhance(x, skill(38), 2, 0, true)
-        return 'top'
+        return 'bottom'
       }
       if (
         n === 49 &&
@@ -2303,7 +2368,7 @@ function* fight(b, input, seed) {
     }
     if (f.gear.includes(102)) return 'exit'
     if (f.gear.includes(113)) {
-      enhance(x, equipment(113), 3, 3, true)
+      enhance(x, equipment(113), 2, 2, true)
       return 'bottom'
     }
     if (x.n === 96) return water ? 'bottom' : 'grave'
@@ -2380,7 +2445,7 @@ function* fight(b, input, seed) {
     if (
       f.armored ||
       [63, 65, 66, 67, 68].includes(f.skill) ||
-      f.gear.some((n) => [107, 120, 124].includes(n)) ||
+      f.gear.some((n) => [107, 124].includes(n)) ||
       (earthly && has(p, 37))
     )
       return Math.floor(f.permanentDefense / 2)
@@ -2406,7 +2471,7 @@ function* fight(b, input, seed) {
           f.helm = true
           hit = Math.max(0, hit - 2)
         }
-        if (f.lock) cap = 4
+        if (f.lock) cap = 5
       }
     }
     const uncapped = hit,
@@ -2485,7 +2550,7 @@ function* fight(b, input, seed) {
     }
   }
   function scout(p) {
-    if (p.hero === 0 && use(p, 'scout')) {
+    if (p.contract !== false && p.hero === 0 && use(p, 'scout')) {
       lightning(p, 1)
       relay(p, '猫头鹰斥候', 1, 1)
     }
@@ -2503,10 +2568,6 @@ function* fight(b, input, seed) {
         lightning(p, 1)
         if (usable(p, f.card, 'pegasus') && (yield* recover(p, p.bar.filter(not(18)), 0, 0, true)))
           trigger(p, f.card, 'pegasus')
-      }
-      if (n === 45) {
-        yield* burn(p)
-        f.sunShot = true
       }
       if (n === 88) {
         for (const k of yield* modes(
@@ -2553,15 +2614,7 @@ function* fight(b, input, seed) {
       }
     }
     if (!active(p) || p.field !== f) return
-    for (const item of f.items.slice()) {
-      if (item.n === 116 && trigger(p, item.card, 'detach', 2)) {
-        const i = f.items.indexOf(item)
-        f.items.splice(i, 1)
-        f.gear.splice(i, 1)
-        p.hand.push(item.card)
-        log(p, '日神战车 · 脱钩归手', 'relay', 116)
-      }
-    }
+    refreshAuras(p)
   }
   function* kill(p, over) {
     const q = foe(p),
@@ -2610,12 +2663,16 @@ function* fight(b, input, seed) {
   function* beforeCombat(p) {
     const q = foe(p)
     yield* settleHits(p)
+    if (active(p) && attack(p) && p.field.skill === 35 && guard(q)) {
+      yield* leave(q, 'base')
+      if (active(p)) yield* replacement(q)
+    }
+    if (active(p) && attack(p) && p.field.skill === 40 && usable(p, p.field.card, 'attack40') && q.deck.length) {
+      trigger(p, p.field.card, 'attack40')
+      yield* burn(p)
+    }
     yield* tactics(p)
     yield* tactics(q)
-    if (active(p) && q.field?.sunShot && q.field.skill === 45) {
-      q.field.sunShot = false
-      yield* direct(q, 2, name(45))
-    }
     yield* settleHits(p)
     if (active(p)) {
       p.field.heavy = heavy(p)
@@ -2657,6 +2714,7 @@ function* fight(b, input, seed) {
     if (wonAttack) defend(p)
   }
   b.removals = 0
+  b.burns = 0
   b.sides = input.map((s, side) => {
     const card = (n, i) => cardAt(side, n, i)
     const deck = shuffle(s.deck.map(card), rand)
@@ -2714,7 +2772,7 @@ function* fight(b, input, seed) {
   for (const p of [keeper, foe(keeper)]) {
     lightning(p, 2 * (Number(has(p, 0)) + Number(has(p, 53))))
     if (has(p, 7)) yield* move(p, p.deck.at(-1), 'exit')
-    if (p.hero === 0) {
+    if (p.contract !== false && p.hero === 0) {
       yield* spy(p, 1, '猫头鹰斥候 · 窥视敌方牌顶', false)
       yield* inspect(p, 3, '猫头鹰斥候', true)
     }
@@ -2796,26 +2854,6 @@ function* fight(b, input, seed) {
     }
     if (firstOver >= 0) yield* victory(p, true, firstOver)
     if (over < 0 && active(q)) {
-      if (
-        active(p) &&
-        f.skill === 34 &&
-        f.permanentDefense > 3 &&
-        (yield* yes(p, '许德拉 · 永久 +1/-3', '潜航'))
-      ) {
-        enhance(f.card, skill(34), 1, -3, true)
-        p.hydraDive = true
-        yield* leave(p, 'bottom')
-        delete p.hydraDive
-        if (!active(q)) {
-          if (q.field) yield* leave(q, null, false, true)
-          if (has(p, 13) && use(p, 'purseA')) money(p, 1)
-          if (has(p, 66)) enhance(f.card, oracle(66), 2, 2, true)
-          keeper = p
-          b.guard = p.id
-          yield* replacement(p)
-          continue
-        }
-      }
       log(q, name(q.field.n) + ' · 守擂成功', 'block')
       yield* victory(q, false)
       if (p.field) yield* leave(p, null, false, !active(p))
@@ -2875,7 +2913,7 @@ export function botChoice(prompt, b) {
   return 0
 }
 // A winner alone is not enough to score a table. Verify the terminal
-// condition against the resolved position, including both dynamic limits.
+// condition against the resolved position and the fixed barrier capacity.
 export function battleFinished(b) {
   if (b.prompt || b.winner == null || !b.sides.some((s) => s.id === b.winner)) return false
   const loser = b.sides.find((s) => s.id !== b.winner)
@@ -2919,13 +2957,13 @@ export function makeMatch(players, auto = false) {
   const input = players.map((p) => ({
     id: p.id,
     hero: p.hero,
+    contract: p.contract,
     quick: p.quick,
-    capacity: p.capacity,
+    capacity: barrierSlots,
     hex: p.hex.slice(),
     gold: p.gold,
     seedRank: p.seedRank,
     forged: p.forged,
-    minimum: p.minimum ?? 8,
     deck: p.deck.concat(p.gear.filter((g) => g.spirit).map((g) => g.n)),
     hand: p.gear.filter((g) => !g.spirit).map((g) => g.n),
   }))

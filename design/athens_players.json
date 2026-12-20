@@ -1,7 +1,7 @@
 {
   "meta": {
     "game": "妖怪图鉴·雅典篇（诸神轮转版）",
-    "version": "3.3.0",
+    "version": "4.0.0",
     "playerCount": 6,
     "genderConfig": "4男2女（支持全员自由反串）",
     "linkedFiles": {
@@ -22,7 +22,7 @@
       "recommendedArchetypes": ["雷霆疾闪蓄电流", "海洋潜航控顶流", "凡人神兵突袭流"],
       "startingResources": {
         "gold": 5,
-        "barrierSlots": 8,
+        "barrierSlots": 9,
         "hextechRerolls": { "R1": 1, "R3": 1, "R5": 2 }
       },
       "contractPower": {
@@ -68,7 +68,7 @@
       "codename": "德尔斐星语者",
       "gender": "女",
       "occupation": "普拉卡老城占星与民俗研究者",
-      "playstyle": "9席星殿 / 顶底双向潜航逆流",
+      "playstyle": "神谕多刷 / 顶底双向潜航逆流",
       "recommendedArchetypes": ["海洋潜航潮汐流", "神明星轨多色流", "三巨头跨系轮转流"],
       "startingResources": {
         "gold": 5,
@@ -77,9 +77,9 @@
       },
       "contractPower": {
         "name": "星轨织命",
-        "type": "拓席多刷 + 顶底双向轮转",
-        "description": "初始结界席位上限为9席，且每次海克斯选秀额外获得1次刷新机会（R1/R3各2次、R5为3次）；每场对战至多2次，当你执行【检视】己方牌库的效果后，可将己方【牌库顶第1张】与【牌库底第1张】互换位置（移入牌库底的牌视为【潜航】，移入牌库顶的牌视为【逆流】）。",
-        "notes": ["开局自带价值6金币的第9席并多3次海克斯刷新，把一切检视牌变成潜航+逆流双触发器"]
+        "type": "额外刷新 + 顶底双向轮转",
+        "description": "每次海克斯选秀额外获得1次刷新机会（R1/R3各2次、R5为3次）；每场对战至多2次，当你执行【检视】己方牌库的效果后，可将己方【牌库顶第1张】与【牌库底第1张】互换位置（移入牌库底的牌视为【潜航】，移入牌库顶的牌视为【逆流】）。",
+        "notes": ["三次选秀各多刷新1次，检视后可调换顶底并触发潜航与逆流"]
       },
       "exclusiveArtifact": {
         "linkedArtifactId": null,
@@ -93,10 +93,10 @@
           "name": "命运纺锤·器灵",
           "attack": 4,
           "defense": 4,
-          "returnSkill": "归手技：触发1次【逆流】，并令己方获得2层【潮汐】"
+          "returnSkill": "归手技：【一场战斗限一次】可以选择己方结界区1张牌【摆渡】"
         },
-        "skill": "装备时：检视己方牌库顶最多3张卡牌：选1张移入己方结界区（若为【器灵】则直接回手并触发【归手技】）、选1张【潜航】并令其永久获得+2/+2、其余留于牌库顶",
-        "notes": ["三线分织一键调度结界、牌底与牌顶，器灵回手逆流兼产2层潮汐即时膨胀场面"]
+        "skill": "装备时：【一场战斗限一次】可以选择己方退场区1张牌【潜航】",
+        "notes": ["装备时限次将退场区1张牌潜航，归手时限次摆渡一张结界牌"]
       }
     },
     {
@@ -109,7 +109,7 @@
       "recommendedArchetypes": ["冥府摆渡骨炮流", "自然落叶回春流", "冥木四季永动流"],
       "startingResources": {
         "gold": 5,
-        "barrierSlots": 8,
+        "barrierSlots": 9,
         "hextechRerolls": { "R1": 1, "R3": 1, "R5": 2 }
       },
       "contractPower": {
@@ -146,7 +146,7 @@
       "recommendedArchetypes": ["凡人斯巴达方阵流", "大地重装软石化流", "人地铁壁反震流"],
       "startingResources": {
         "gold": 5,
-        "barrierSlots": 8,
+        "barrierSlots": 9,
         "hextechRerolls": { "R1": 1, "R3": 1, "R5": 2 }
       },
       "contractPower": {
@@ -183,7 +183,7 @@
       "recommendedArchetypes": ["三星叠席大成流", "凡人劫掠财阀流", "神明普路托斯赎魂流"],
       "startingResources": {
         "gold": 6,
-        "barrierSlots": 8,
+        "barrierSlots": 9,
         "hextechRerolls": { "R1": 1, "R3": 1, "R5": 2 }
       },
       "contractPower": {
@@ -216,18 +216,18 @@
       "codename": "黑市锻造匠",
       "gender": "男",
       "occupation": "蒙纳斯提拉奇跳蚤市场铁匠",
-      "playstyle": "购铸双减费 / 战中顶底铸灵双锻",
+      "playstyle": "购铸双减费 / 战中自由铸灵",
       "recommendedArchetypes": ["烈焰神炉铸灵流", "凡人代达罗斯神兵流", "火木锻炉爱侣流"],
       "startingResources": {
         "gold": 5,
-        "barrierSlots": 8,
+        "barrierSlots": 9,
         "hextechRerolls": { "R1": 1, "R3": 1, "R5": 2 }
       },
       "contractPower": {
         "name": "神匠回炉术",
         "type": "锻造折扣 + 战中自由铸灵",
-        "description": "备战购买地级神器与铸造天级神器费用永久-2金币（最低1金币）；每场对战限1次，在己方翻牌前可将1件已【失去灵力】的神器免费【铸灵】锻入己方牌库顶或牌库底（锻入牌库底视为【潜航】），并令该【器灵】获得+1/+1。",
-        "notes": ["6金快抢地级/6金铸天级，战中既可置顶喂太阳信徒秒召回、亦可置底触发潜航"]
+        "description": "备战购买地级神器与铸造天级神器费用永久-2金币（最低1金币）；每场对战限1次，在己方翻牌前可将1件已【失去灵力】的神器免费【铸灵】，并令该【器灵】获得+1/+1。",
+        "notes": ["6金快抢地级/6金铸天级，战中铸灵入库底部并联动烈焰牌底逆流"]
       },
       "exclusiveArtifact": {
         "linkedArtifactId": null,
@@ -241,10 +241,10 @@
           "name": "锻造神锤·器灵",
           "attack": 4,
           "defense": 4,
-          "returnSkill": "归手技：将1件已【失去灵力】的神器【充能】收回手牌，并令己方下一张登场角色获得+2/+1"
+          "returnSkill": "归手技：选择牌库中1张【器灵】立即归手，并触发其【归手技】"
         },
-        "skill": "装备时：可将1件已【失去灵力】的神器立刻【充能】并作为第2件神器当场装备给本角色（立即结算其装备技，每场战斗限双锻1次）；若当前无失灵神器，改为令装备者永久获得+2/+1",
-        "notes": ["首发无失灵神器时稳拿永久+2/+1，中后盘一锤双锻双神器瞬秒强敌"]
+        "skill": "装备时：【一场战斗限一次】将1件已【失去灵力】的神器【充能】",
+        "notes": ["每战可将一件失灵神器充能，器灵归手时再检索牌库中的器灵触发归手技"]
       }
     }
   ]

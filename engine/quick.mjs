@@ -23,40 +23,42 @@ export const quickDecks = [
         [94, 1],
       ),
     ],
-    hex: [15, 31, 53],
+    hex: [],
     hand: [112, 111],
     spirits: [113],
     gold: 10,
   },
   {
     name: '深海逆流',
-    tip: '用塞壬歌姬让克拉肯潜航，挤占对手的结界。再用卡珊德拉的顶底互换把巨兽拉回牌顶，接棒攻擂。',
+    tip: '用波塞冬让克拉肯潜航，挤占对手的结界。再从牌底逆流斯库拉，让她下次获得 +2/+2 和穿透。',
     groups: [
       group(
         '巨兽潜航',
-        '克拉肯每次潜航永久获得 +2/+2，前三次还能把敌方牌顶拖入结界。',
+        '克拉肯潜航时永久成长并拖走敌方牌顶。许德拉潜航成长，塞壬歌姬登场时从随机三张牌中选择一张潜航。',
         [33, 2],
-        [28, 2],
+        [28, 4],
         [34, 2],
       ),
       group(
         '潮汐调度',
-        '海螺精灵驻场后，用波塞冬检索巨兽潜航，或把牌底两张牌逆流。',
+        '海螺精灵驻场后，每次潜航或逆流都能积攒潮汐。安菲特里忒还能为海洋角色加攻防。',
         [35, 2],
-        [25, 2],
-        [29, 1],
+        [25, 4],
+        [29, 3],
       ),
       group(
-        '逆流连击',
-        '用阿尔戈水手或海马战车拉回牌底的斯库拉，让她带着双连击登场。',
-        [32, 2],
-        [5, 2],
-        [31, 2],
+        '逆流穿透',
+        '海马战车登场时从随机三张牌中选择一张逆流。卡律布狄斯登场潜航结界牌，潜航后再摆渡一张结界牌。',
+        [32, 3],
+        [31, 4],
+        [30, 3],
       ),
     ],
-    hex: [8, 28, 66],
-    hand: [113, 104],
-    spirits: [114],
+    hex: [],
+    // The sea preset keeps every artifact in the deck as a spirit, including
+    // Cassandra's exclusive relic. There are no starting artifacts in hand.
+    hand: [],
+    spirits: [114, 113, 120, 123],
     gold: 8,
   },
   {
@@ -86,7 +88,7 @@ export const quickDecks = [
         [85, 1],
       ),
     ],
-    hex: [7, 25, 56],
+    hex: [],
     hand: [122, 110],
     spirits: [106],
     gold: 8,
@@ -119,7 +121,7 @@ export const quickDecks = [
         [9, 1],
       ),
     ],
-    hex: [4, 30, 57],
+    hex: [],
     hand: [119, 107],
     spirits: [120],
     gold: 8,
@@ -150,36 +152,42 @@ export const quickDecks = [
         [11, 1],
       ),
     ],
-    hex: [13, 47, 62],
+    hex: [],
     hand: [109, 118],
     spirits: [111],
     gold: 17,
   },
   {
     name: '日月锻炉',
-    tip: '用花神宁芙把退场牌送回牌库，触发日月锻炉盟约，把失灵神器铸成器灵。器灵归手时，归手技会结算两次。',
+    tip: '熔岩猎犬驻场后，每次充能或铸灵都能从牌底逆流一张牌。阿波罗驻场还能让这两种操作和装备神器各打出 2 点直伤。',
     groups: [
       group(
-        '日月共席',
-        '阿波罗登场焚毁敌方牌顶。退场牌回库越多，阿尔忒弥斯射出的月影箭越多。',
-        [45, 1],
-        [55, 1],
-        [47, 2],
-        [48, 1],
+        '失灵重铸',
+        '熔岩猎犬驻场可从牌底三张中逆流一张。厄喀德那战败可充能一件失灵神器，锻炉独眼巨人能将神器铸成器灵。',
+        [36, 4],
+        [37, 4],
+        [41, 4],
       ),
       group(
-        '失灵重铸',
-        '用火神或锻炉独眼巨人把神器铸灵置顶。薪火精灵驻场时，器灵也能加攻。',
-        [44, 1],
-        [41, 1],
-        [36, 3],
-        [56, 1],
+        '器灵轮转',
+        '太阳信徒能从牌顶三张中召回一件器灵。不熄炎灵装备过神器后战败，永久加攻并潜航。',
+        [38, 4],
+        [39, 4],
+        [42, 3],
       ),
-      group('器灵归手', '用火焰妖姬召回牌顶三张中的器灵，唤回退场区的不死鸟。', [42, 1], [39, 3], [43, 1]),
+      group(
+        '神兵齐射',
+        '火神登场可处理两件失灵神器。阿波罗驻场时，赫拉克勒斯双持能连续触发两次直伤。',
+        [44, 2],
+        [45, 2],
+        [11, 2],
+      ),
     ],
-    hex: [2, 26, 69],
-    hand: [105, 107],
-    spirits: [108, 116],
+    hex: [],
+    // Move the forge hammer into the spirit pool and use Hephaestus's forge
+    // as the extra starting artifact shown with the two requested artifacts.
+    hand: [115, 116, 120],
+    spirits: [126, 119],
     gold: 8,
   },
 ].map((build) => ({
@@ -188,18 +196,19 @@ export const quickDecks = [
   deck: build.groups.flatMap(({ cards }) => cards.flatMap(([n, count]) => Array(count).fill(n))),
 }))
 
-export const quickExpansion = 2
-
 export function equipQuickDeck(p, custom) {
   const build = custom ?? quickDecks[p.hero]
   p.quick = true
+  p.contract = Boolean(custom)
   p.deck = build.deck.slice()
   p.hex = build.hex.slice()
   p.gold = build.gold
-  p.expanded = quickExpansion
-  p.capacity = custom?.barrierSlots ?? p.capacity + p.expanded
   // Presets inherit the initial relic. Edited decks explicitly place it.
   if (custom) p.gear = []
   for (const n of build.hand) p.gear.push({ n, spirit: false })
-  for (const n of build.spirits) p.gear.push({ n, spirit: true })
+  for (const n of build.spirits) {
+    const held = p.gear.find((g) => g.n === n)
+    if (held) held.spirit = true
+    else p.gear.push({ n, spirit: true })
+  }
 }

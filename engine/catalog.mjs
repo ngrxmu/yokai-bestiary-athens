@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { quickDecks, quickExpansion } from './quick.mjs'
+import { quickDecks } from './quick.mjs'
 const load = (name) =>
   JSON.parse(readFileSync(new URL('../design/athens_' + name + '.json', import.meta.url), 'utf8'))
 export const shop = load('shop_pool'),
@@ -67,16 +67,15 @@ heroes.forEach((h, i) => {
   h.relic = cards.find((c) => c.name === h.exclusiveArtifact.name).n
 })
 export const odds = shop.dCardMechanics.roundShopOdds
+export const barrierSlots = shop.gameFlowAndEconomy.barrierSlots
 export const catalog = {
   version: base.meta.version,
-  build: base.meta.version + '-r2',
+  build: base.meta.version + '-r1',
+  barrierSlots,
   customTrial: true,
   cards,
   heroes,
-  quickDecks: quickDecks.map((build, i) => ({
-    ...build,
-    barrierSlots: heroes[i].startingResources.barrierSlots + quickExpansion,
-  })),
+  quickDecks: quickDecks.map((build) => ({ ...build, barrierSlots })),
   hex,
   odds,
   domains: base.domains,
@@ -96,7 +95,6 @@ export function shuffle(values, random = Math.random) {
 export function check(ok, msg = '当前无法执行此操作') {
   if (!ok) throw new Error(msg)
 }
-export const minimum = (r) => shop.gameFlowAndEconomy.deckSizeLimitsByRound[r - 1].minDeckCards
 export const has = (p, n) => p.hex.includes(n)
 export const earth = cards.filter((c) => c.grade === '地').map((c) => c.n),
   heaven = cards.filter((c) => c.grade === '天').map((c) => c.n)

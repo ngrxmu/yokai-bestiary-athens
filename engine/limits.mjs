@@ -8,7 +8,6 @@ const limits = {
   5: [['pirate5', '偷金', 1, '同名']],
   6: [['entry6', '登场']],
   8: [['lastStand', '驻场']],
-  11: [['lift', '重举']],
   13: [['heel', '疾闪']],
   16: [['entry16', '逆流']],
   18: [['pegasus', '逆流']],
@@ -18,14 +17,24 @@ const limits = {
   ],
   26: [['lastWord', '遗言']],
   27: [['lastWord', '遗言']],
+  28: [['entry28', '登场']],
   29: [['entry29', '登场逆流']],
-  30: [['whirlpool', '逆流技']],
-  31: [['lastWord', '遗言']],
-  33: [['kraken', '塞牌', 3]],
-  36: [['reignite', '离席']],
-  38: [['fire', '遗言']],
-  43: [['phoenix', '冥响', 2]],
-  44: [['spiritGear', '器灵装备']],
+  30: [
+    ['entry30', '登场'],
+    ['whirlpool', '潜航技'],
+  ],
+  31: [['entry31', '登场']],
+  42: [['lastWord', '遗言']],
+  34: [['hydraReverse', '逆流技']],
+  35: [
+    ['entry35', '登场'],
+    ['reverse35', '逆流技'],
+  ],
+  40: [['attack40', '攻擂时']],
+  41: [['entry41', '登场']],
+  44: [
+    ['entry44', '登场'],
+  ],
   48: [['entry48', '登场逆流']],
   49: [['centaur', '遗言']],
   50: [['wood', '摆渡技']],
@@ -72,7 +81,6 @@ const limits = {
   108: [['coin', '归手获金', 2]],
   111: [['spear', '击破获金', 2]],
   112: [['flash', '疾闪']],
-  116: [['detach', '脱钩', 2]],
   118: [
     ['coin', '归手获金'],
     ['fleece', '逆流', 2],
@@ -80,7 +88,13 @@ const limits = {
   121: [['aegis', '双倍登场']],
   122: [['ruby', '退场回库']],
   125: [['coin', '归手获金', 2]],
-  126: [['hammer', '双锻']],
+  126: [['hammer', '充能']],
+  113: [['return113', '逆流']],
+  114: [['return114', '潜航']],
+  123: [
+    ['fateEquip', '潜航'],
+    ['fateReturn', '摆渡'],
+  ],
 }
 
 // Read the original owner's counters even for cards planted in enemy seats.
@@ -148,7 +162,7 @@ const augments = {
 export function sideUsage(p) {
   const status = ([key, label, max = 1]) => ({ label, used: p.used[key] || 0, max })
   return {
-    contract: contracts[p.hero] ? [status(contracts[p.hero])] : [],
+  contract: p.contract === false || !contracts[p.hero] ? [] : [status(contracts[p.hero])],
     augments: Object.fromEntries(p.hex.filter((n) => augments[n]).map((n) => [n, augments[n].map(status)])),
   }
 }

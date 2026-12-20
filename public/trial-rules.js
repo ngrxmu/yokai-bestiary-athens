@@ -1,7 +1,7 @@
 // Shared by the editor and server. In a custom list the contract relic is
 // explicit so it, too, can start in the deck instead of the hand.
-export const trialGearLimit = (hex) =>
-  3 + Number(hex.includes(42)) + Number(hex.includes(67) || hex.includes(68)) + 2 * Number(hex.includes(69))
+export const trialGearLimit = (hex, deck = []) =>
+  3 + Number(deck.includes(44)) + [42, 67, 68].filter((n) => hex.includes(n)).length + 2 * Number(hex.includes(69))
 
 export function trialError(c, d) {
   if (!d || !Number.isInteger(d.hero) || !c.heroes[d.hero]) return '请选择契约者'
@@ -9,7 +9,6 @@ export function trialError(c, d) {
   const { deck, hand, spirits, hex } = d
   if (![deck, hand, spirits, hex].every((a) => Array.isArray(a) && a.every(Number.isInteger)))
     return '牌组格式有误'
-  if (!deck.length || deck.length > 22) return '请加入 1 至 22 张角色牌'
   if (hex.length > 3 || new Set(hex).size !== hex.length || hex.some((n) => !c.hex[n]))
     return '最多选择 3 枚不同的海克斯'
   for (const n of hex) {
@@ -31,7 +30,7 @@ export function trialError(c, d) {
   const own = gear.filter((n) => c.cards[n].grade === '专属')
   if (own.length !== 1 || (own[0] !== c.heroes[d.hero].relic && !(d.hero === 0 && own[0] === 101)))
     return '请携带本契约者的专属神器'
-  const limit = trialGearLimit(hex)
+  const limit = trialGearLimit(hex, deck)
   if (gear.length > limit + 1) return '非专属神器最多 ' + limit + ' 件，手牌和器灵合计'
   return ''
 }
@@ -48,8 +47,6 @@ export function trialBuild(c, d) {
     hand: d.hand.slice(),
     spirits: d.spirits.slice(),
     gold: base.gold,
-    barrierSlots: hex.includes(60)
-      ? 5
-      : base.barrierSlots + Number(hex.includes(52)) + 2 * Number(hex.includes(61)),
+    barrierSlots: c.barrierSlots,
   }
 }

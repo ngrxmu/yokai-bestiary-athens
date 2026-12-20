@@ -11,7 +11,7 @@ StateDirectoryMode=0700
 UMask=0077
 Environment=HOST=127.0.0.1
 Environment=PORT=41730
-Environment=ROOMS_DIR=/var/lib/yokai-athens/v3.3.0-r2
+Environment=ROOMS_DIR=/var/lib/yokai-athens/v4.0.0-r1
 Environment=TRAILER_BASE=https://raw.githubusercontent.com/ngrxmu/yokai-bestiary-athens/219b2754fa8e751187df462aedf12449d51abbfa/trailer/v3.3/output
 ExecStart=/usr/bin/node --max-old-space-size=128 server.mjs
 Restart=on-failure

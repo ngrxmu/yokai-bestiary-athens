@@ -5,6 +5,7 @@ const storageKey = 'athensTrialDecks'
 export function savedDecks(c) {
   const data = JSON.parse(localStorage.getItem(storageKey) || '[]')
   return data.filter((d) => typeof d?.id === 'string' && !trialError(c, d))
+    .map((d) => ({ ...d, barrierSlots: c.barrierSlots }))
 }
 
 function freeName(c, name) {
@@ -65,7 +66,7 @@ const stepper = (d, c) => {
   return `<div class="ws-step" data-count="${quantity}">
     <button ${data('wsMinus', c.n)} aria-label="移除一张${c.name}" ${quantity ? '' : 'disabled'}>−</button>
     <b>${quantity}</b>
-    <button ${data('wsPlus', c.n)} aria-label="加入一张${c.name}" ${quantity >= c.perPlayerMax || d.deck.length >= 22 ? 'disabled' : ''}>+</button>
+    <button ${data('wsPlus', c.n)} aria-label="加入一张${c.name}" ${quantity >= c.perPlayerMax ? 'disabled' : ''}>+</button>
   </div>`
 }
 const gearButtons = (d, n) => `<div class="ws-gear">
@@ -124,9 +125,9 @@ function selection(c, d) {
       item(n, gearButtons(d, n) + (c.cards[n].grade === '专属' ? '' : drop('wsRemove', n, c.cards[n].name))),
     )
     .join('')
-  return `<h3>角色 <small>${d.deck.length} / 22</small></h3>
+  return `<h3>角色 <small>${d.deck.length} 张</small></h3>
     ${[...new Set(d.deck)].map((n) => item(n, stepper(d, c.cards[n]))).join('') || '<small>从角色卡池加入第一张牌</small>'}
-    <h3>神器 <small>专属 1 · 其余 ${gear.length - 1} / ${trialGearLimit(d.hex)}</small></h3>
+    <h3>神器 <small>专属 1 · 其余 ${gear.length - 1} / ${trialGearLimit(d.hex, d.deck)}</small></h3>
     ${relics}
     <h3>海克斯 <small>${d.hex.length} / 3</small></h3>
     ${d.hex.map((n) => `<div class="ws-picked" style="color:${tierColor[c.hex[n].tier]}"><button ${data('hexInfo', n)}>${icon('gem', 16)}${c.hex[n].name}</button>${drop('wsHex', n, c.hex[n].name)}</div>`).join('') || '<small>可选至多三枚，允许同阶</small>'}`
@@ -138,7 +139,7 @@ export function workshop(c, p, modal) {
   const filters = p.tab === 2 ? Object.keys(tierColor) : domains
   const ranks = p.tab === 0 ? ['N', 'R', 'SR', 'SSR', 'SP'] : ['地', '天', '专属']
   const help = [
-    '同名可叠放，按卡牌持有上限组牌。点击卡面查看技能。',
+    '总张数不限，同名卡和 SP 仍有持有上限。点击卡面查看技能。',
     '选择起手手牌或入库器灵。再次点选可移除，专属神器跟随契约者。',
     '可选同阶，互斥组合除外。直接进入战斗，跳过选秀赠品与备战。',
   ]
@@ -170,7 +171,7 @@ export function workshop(c, p, modal) {
       </section>
       <aside class="ws-roster">${selection(c, d)}</aside>
     </div>
-    <div class="ws-note" role="status">${esc(trialError(c, d) || '保存在当前浏览器 · 短牌组也能试炼，推荐 18 张出战牌')}</div>`,
+    <div class="ws-note" role="status">${esc(trialError(c, d) || (total ? '保存在当前浏览器 · 结界固定 9 席' : '出战牌库为空，首次需要翻牌时若仍无牌可翻将判负'))}</div>`,
     'workshop',
   )
 }
@@ -225,7 +226,7 @@ export function workshopAction(c, p, action, n) {
       else {
         if (before) remove(d[before], n)
         if (action !== 'wsRemove' && key !== before) {
-          if (!before && d.hand.length + d.spirits.length - 1 >= trialGearLimit(d.hex))
+          if (!before && d.hand.length + d.spirits.length - 1 >= trialGearLimit(d.hex, d.deck))
             return '神器栏已满，请先移除或提高上限'
           d[key].push(n)
         }
