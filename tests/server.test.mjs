@@ -7,12 +7,12 @@ import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 
-test('HTTP 实机房间的独立席位、越权拒绝、重复操作与重启恢复', { timeout: 15000 }, async (t) => {
+function roomServer(t, platform = false) {
   const dir = mkdtempSync(join(tmpdir(), 'athens-test-'))
   let proc, url
   async function launch() {
     proc = spawn(process.execPath, [fileURLToPath(new URL('../server.mjs', import.meta.url))], {
-      env: { ...process.env, ROOMS_DIR: dir, HOST: '127.0.0.1', PORT: '0' },
+      env: { ...process.env, ROOMS_DIR: dir, HOST: '127.0.0.1', PORT: '0', OPENPLAYYARD_SSO: platform ? '1' : '0' },
       stdio: ['ignore', 'pipe', 'inherit'],
     })
     const [data] = await once(proc.stdout, 'data')
@@ -28,18 +28,26 @@ test('HTTP 实机房间的独立席位、越权拒绝、重复操作与重启恢
     await stop()
     rmSync(dir, { recursive: true, force: true })
   })
-  const post = async (body) =>
-    (
-      await fetch(url + '/api', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      })
-    ).json()
+  const get = (path, headers) => fetch(url + path, { headers })
+  const post = async (body, headers) => {
+    const response = await fetch(url + '/api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+    })
+    return response.json()
+  }
+  return { dir, launch, stop, get, post, get url() { return url } }
+}
+
+test('HTTP 实机房间的独立席位、越权拒绝、重复操作与重启恢复', { timeout: 15000 }, async (t) => {
+  const server = roomServer(t)
+  const { dir, launch, stop, post } = server
   const oldFile = join(dir, '654321.json')
   const oldRoom = JSON.stringify({ game: { code: '654321', phase: 'battle' }, updated: Date.now() })
   writeFileSync(oldFile, oldRoom)
   await launch()
+  const { url } = server
   for (const path of ['/', '/app.js', '/play.css', '/rules', '/catalog', '/art/web-1/card-9.webp']) {
     const res = await fetch(url + path)
     assert.equal(res.status, 200, path)
@@ -56,8 +64,8 @@ test('HTTP 实机房间的独立席位、越权拒绝、重复操作与重启恢
   const noType = await fetch(url + '/api', { method: 'POST' })
   assert.equal(noType.headers.get('cache-control'), 'no-store')
   const catalog = await (await fetch(url + '/catalog')).json()
-  assert.equal(catalog.version, '3.3.0')
-  assert.equal(catalog.build, '3.3.0-r2')
+  assert.equal(catalog.version, '4.0.0')
+  assert.equal(catalog.build, '4.0.0-r1')
   assert.equal((await fetch(url + '/trailer/narration.wav')).status, 404)
   if (catalog.trailer) {
     for (const film of ['teaser', 'video']) {
@@ -135,7 +143,8 @@ test('HTTP 实机房间的独立席位、越权拒绝、重复操作与重启恢
   )
   const quick = await post({ ...trial, rival: 1 })
   assert.equal(quick.state.players[1].hero, 1)
-  assert.ok(quick.state.players.every((p) => p.hex.length === 3))
+  for (const player of quick.state.players)
+    assert.deepEqual(player.hex, catalog.quickDecks[player.hero].hex)
   const pr = quick.state.battle.prompt
   assert.equal(pr.kind, 'roll')
   const invalid = await post({
@@ -155,4 +164,79 @@ test('HTTP 实机房间的独立席位、越权拒绝、重复操作与重启恢
   const resumed = await post({ route: 'state', token: mirror.token, code: mirror.state.code })
   assert.deepEqual(resumed.state.trialDecks, mirror.state.trialDecks)
   assert.deepEqual(resumed.state.battle, mirror.state.battle)
+})
+
+const identity = (id, nickname) => ({
+  'X-OPY-User-Id': String(id),
+  'X-OPY-Username': 'player' + id,
+  'X-OPY-Nickname': encodeURIComponent(nickname),
+})
+
+test('独立运行时不接受代理身份，保留原有昵称与席位逻辑', { timeout: 15000 }, async (t) => {
+  const { launch, get, post } = roomServer(t)
+  await launch()
+  const headers = identity(1, '平台身份')
+  assert.equal((await (await get('/api/me', headers)).json()).user, null)
+  const created = await post({ route: 'create', name: '独立昵称' }, headers)
+  assert.equal(created.state.me.name, '独立昵称')
+})
+
+test('OpenPlayYard 账号绑定、昵称同步、重连、换号隔离和席位释放', { timeout: 15000 }, async (t) => {
+  const { launch, get, post, stop } = roomServer(t, true)
+  const name = '超过十六字的昵称 · 雅典娜 & 猫头鹰 🦉'
+  const host = identity(101, name)
+  const guest = identity(202, name)
+  const me = async (headers) => {
+    const res = await get('/api/me', headers)
+    assert.equal(res.status, 200)
+    assert.equal(res.headers.get('cache-control'), 'no-store')
+    return res.json()
+  }
+  await launch()
+  for (const path of ['/', '/catalog', '/api/me', '/art/web-1/card-9.webp']) {
+    assert.equal((await get(path)).status, 401)
+  }
+  assert.equal((await get('/api/me', identity('0', '失败'))).status, 401)
+  assert.equal((await get('/api/me', { ...host, 'X-OPY-Nickname': '%ZZ' })).status, 401)
+  assert.ok((await post({ route: 'create', accountId: '101', name: '伪造' })).error)
+  assert.deepEqual((await me(host)).user, { id: '101', username: 'player101', nickname: name })
+  const room = await post({ route: 'create', name: '伪造' }, host)
+  const { code } = room.state
+  assert.equal(room.state.me.name, name)
+  assert.equal((await me(guest)).resume, undefined)
+  assert.ok((await post({ route: 'join', code, accountId: '101' }, guest)).error)
+  const second = await post({ route: 'join', code }, guest)
+  assert.notEqual(second.state.me.id, room.state.me.id)
+  assert.notEqual(second.token, room.token)
+  assert.equal(second.state.players.length, 2)
+  assert.doesNotMatch(JSON.stringify(second), /accounts|player101|player202/)
+  const key = { code, token: room.token }
+  const send = (headers, token, type, extra = {}) =>
+    post({ route: 'action', code, token, revision: 0, move: { type, ...extra } }, headers)
+  assert.ok((await post({ route: 'state', ...key }, guest)).error)
+  assert.ok((await send(guest, room.token, 'leave')).error)
+  assert.ok((await send(guest, room.token, 'chat', { text: '冒名消息' })).error)
+  const renamed = identity(101, '神谕')
+  const chat = await send(renamed, room.token, 'chat', { text: '准备好了吗' })
+  assert.equal(chat.chat.length, 1)
+  assert.equal(chat.chat[0].name, '神谕')
+  assert.equal(chat.state.me.name, '神谕')
+  const left = await send(guest, second.token, 'leave')
+  assert.ok(left.left)
+  assert.equal((await me(guest)).resume, undefined)
+  const started = await send(renamed, room.token, 'start', { fill: true })
+  assert.equal(started.state.phase, 'prep')
+  await stop()
+  await launch()
+  assert.deepEqual((await me(renamed)).resume, key)
+  const restored = await post({ route: 'join', code }, renamed)
+  assert.equal(restored.token, room.token)
+  assert.equal(restored.state.me.id, room.state.me.id)
+  assert.equal(restored.state.phase, 'prep')
+  assert.ok((await post({ route: 'join', code }, guest)).error)
+  const trial = await post({ route: 'create', mode: 'quick' }, renamed)
+  const trialKey = { code: trial.state.code, token: trial.token }
+  assert.deepEqual((await me(renamed)).resume, trialKey)
+  assert.ok((await post({ route: 'join', code: trialKey.code }, guest)).error)
+  assert.equal((await post({ route: 'join', code: trialKey.code }, renamed)).token, trial.token)
 })

@@ -224,6 +224,14 @@ body.fighting #scenery {
 .profile b .ic {
   color: #ddc18d;
 }
+.account-info {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.account-info a {
+  color: var(--gold);
+  text-underline-offset: 4px;
+}
 .profile small {
   color: #d0d8d9;
   font-size: 12px;

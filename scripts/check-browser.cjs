@@ -53,7 +53,7 @@ const assert = require('node:assert/strict')
       await page.locator('.handbook aside [data-do=chapter]').filter({ hasText: title }).click()
       return page.locator('.handbook article').innerText()
     }
-    assert.match(await chapter(host, '第二章'), /7\/9[\s\S]*10\/10/)
+    assert.match(await chapter(host, '第二章'), /波塞冬[\s\S]*8\/9[\s\S]*8\/6/)
     assert.match(await chapter(host, '第四章'), /本人翻牌与换防[\s\S]*牌库仅在需要翻牌/)
     assert.match(await chapter(host, '第五章'), /SSR 天命保底/)
     assert.match(await chapter(host, '附录 C'), /幻影双生镜/)
@@ -117,7 +117,8 @@ const assert = require('node:assert/strict')
       assert.ok(fan.every((n) => build.deck.includes(n)))
       await action(mobile, 'quickInfo')
       const list = mobile.locator('.quick-list')
-      assert.match(await list.locator('.quick-stats').innerText(), /牌库 18 张/)
+      const size = build.deck.length + build.spirits.length
+      assert.ok((await list.locator('.quick-stats').innerText()).includes(`牌库 ${size} 张`))
       assert.ok(await list.evaluate((el) => el.scrollWidth <= el.clientWidth))
       const ids = (selector) =>
         list.locator(selector + ' .quick-entry').evaluateAll((items) =>
@@ -129,7 +130,8 @@ const assert = require('node:assert/strict')
         )
       assert.deepEqual(await ids('.quick-groups'), build.deck)
       assert.deepEqual(await ids('.quick-kit > :first-child'), build.spirits)
-      assert.deepEqual(await ids('.quick-kit > :last-child'), [heroes[i].relic, ...build.hand])
+      const hand = build.spirits.includes(heroes[i].relic) ? build.hand : [heroes[i].relic, ...build.hand]
+      assert.deepEqual(await ids('.quick-kit > :last-child'), hand)
       if (i === 2) {
         const bones = list.locator('[data-card="81"]')
         assert.equal(await bones.count(), 1)
@@ -147,9 +149,7 @@ const assert = require('node:assert/strict')
     assert.equal(await mobile.locator('.quick-intro h2').innerText(), '深海逆流')
     await mobile.selectOption('#trialRival', '0')
     await action(mobile, 'quickInfo')
-    await mobile.locator('.quick-list .perk').first().click()
-    assert.equal(await mobile.locator('.modalhead h2').innerText(), '爱琴海季风航线')
-    await action(mobile, 'close')
+    assert.equal(await mobile.locator('.quick-list .perk').count(), 0)
     await action(mobile, 'close')
     assert.equal(await mobile.inputValue('#trialRival'), '0')
     await action(mobile, 'close')
@@ -165,7 +165,7 @@ const assert = require('node:assert/strict')
     const opening = await state(trial)
     assert.deepEqual(
       opening.battle.sides.map((s) => s.deck),
-      [18, 18],
+      [31, 18],
     )
     assert.deepEqual(opening.me.deck, quickDecks[5].deck)
     for (const i of [5, 2]) {

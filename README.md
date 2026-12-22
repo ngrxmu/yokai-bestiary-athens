@@ -99,7 +99,8 @@ HOST=127.0.0.1 PORT=4173 PUBLIC_URL=https://game.example.org node server.mjs
 
 | 环境变量 | 默认值 | 作用 |
 | --- | --- | --- |
-| HOST | 0.0.0.0 | 监听地址 |
+| HOST | 0.0.0.0 | 监听地址，启用平台登录时固定为 127.0.0.1 |
+| OPENPLAYYARD_SSO | 0 | 设为 1 时要求本机网关验证平台账号 |
 | PORT | 4173 | 网页和房间 API 端口 |
 | PUBLIC_URL | 自动 | 复制邀请和图鉴链接的地址前缀 |
 | TRAILER_BASE | 本地影片 | 影片的外部 HTTPS 目录，包含 `poster.jpg`、`teaser.mp4` 和 `video.mp4`，点击播放时才请求 |
@@ -107,7 +108,26 @@ HOST=127.0.0.1 PORT=4173 PUBLIC_URL=https://game.example.org node server.mjs
 
 本次修订的规则版本为 v4.0.0，运行版本为 `4.0.0-r1`。连锁中的决策次序有变化，启动器会单独识别此版本。已开始的房间请在原服务继续，修复版请新建房间。原存档保留在原目录。自定义 `ROOMS_DIR` 时请为每个运行版本使用独立目录，每个目录只运行一个服务实例。
 
-房间由服务端保存到磁盘，7 天无操作后清理。进程重启可以读取同版本存档。客户端的席位凭据保存在浏览器，清除站点数据会丢失凭据。当前面向好友房间，没有账号系统和跨设备找回。进程直接提供 HTTP，公网部署可在入口配置 HTTPS。
+房间由服务端保存到磁盘，7 天无操作后清理。进程重启可以读取同版本存档。独立运行时，席位凭据保存在浏览器，清除站点数据会丢失凭据。进程直接提供 HTTP，公网部署可在入口配置 HTTPS。
+
+### 接入 OpenPlayYard
+
+从大厅进入 `/athens/` 后，游戏使用平台的登录状态和昵称。打开邀请链接时，如果还没登录，登录后会回到原来的房间邀请。点头像可更换游戏头像或前往平台个人中心改名。头像、设置、对局记录和自定义牌组按账号保存在当前浏览器。
+
+席位绑定平台用户 ID。换设备登录同一账号，可用「返回对局」恢复最近更新的未结束房间，也可以输入房间号找回其他席位。主动退出会释放席位。退出平台或账号被停用后，后续请求需要重新登录。
+
+服务器使用 Node.js 20 或更高版本。在全新目录部署时执行以下命令。
+
+```sh
+git clone --depth 1 https://github.com/ngrxmu/yokai-bestiary-athens.git /opt/yokai-athens/current
+cd /opt/yokai-athens/current
+install -m 0644 deploy/yokai-athens.service /etc/systemd/system/
+install -Dm 0644 deploy/openplayyard.conf /etc/systemd/system/yokai-athens.service.d/openplayyard.conf
+systemctl daemon-reload
+systemctl enable --now yokai-athens
+```
+
+平台仓库的 `deploy/Caddyfile` 在 `athens_route` 中先清除外部的 `X-OPY-*` 头，再通过 `/api/auth/verify` 验证会话。保留原始路径完成验证后，去掉 `/athens` 前缀，转发到 `127.0.0.1:41730`。游戏只接收平台用户 ID、用户名和编码后的昵称，无需访问平台数据库或 Cookie。校验并重载 Caddy 后，在平台游戏管理中将入口设为 `/athens/`，以当前标签页打开。平台配置使用仓库里的本地影片。
 
 ### 与其他游戏共用服务器
 

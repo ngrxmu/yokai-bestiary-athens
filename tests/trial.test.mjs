@@ -50,10 +50,14 @@ test('改编任一预组保留初始牌数和神器区域，编辑不会修改�
   for (const [i, base] of catalog.quickDecks.entries()) {
     const original = structuredClone(base)
     const p = openWorkshop(catalog, i, null, false)
+    const saved = saveDeck(catalog, p.draft, false)
+    assert.deepEqual(savedDecks(catalog).at(-1), saved)
     const g = start(p.draft, p.draft)
     const [a, b] = g.matches[0].input
     assert.deepEqual(a.deck, [...base.deck, ...base.spirits])
-    assert.deepEqual(a.hand, [catalog.heroes[i].relic, ...base.hand])
+    const relic = catalog.heroes[i].relic
+    assert.deepEqual(a.hand, base.spirits.includes(relic) ? base.hand : [relic, ...base.hand])
+    assert.equal([...a.hand, ...a.deck].filter((n) => n === relic).length, 1)
     assert.deepEqual(a.hex, base.hex)
     assert.deepEqual(a.deck, b.deck)
     assert.notEqual(a.deck, b.deck)
@@ -71,7 +75,8 @@ test('从零组牌，换契约者和专属神器时保留入库选择，双方�
   const p = openWorkshop(catalog, 0, null, true)
   assert.deepEqual(p.draft.deck, [])
   assert.deepEqual(p.draft.hand, [100])
-  assert.ok(trialError(catalog, p.draft))
+  assert.equal(trialError(catalog, p.draft), '')
+  assert.deepEqual(start(p.draft).matches[0].input[0].deck, [])
   const act = (a, n) => workshopAction(catalog, p, a, n)
   act('wsPlus', 81)
   act('wsPlus', 81)
@@ -93,7 +98,7 @@ test('从零组牌，换契约者和专属神器时保留入库选择，双方�
   assert.deepEqual(b.deck, [81, 81, 102, 122])
   assert.deepEqual(b.hand, [110])
   assert.deepEqual(b.hex, [27, 25, 56])
-  assert.equal(b.minimum, 12)
+  assert.equal(b.capacity, catalog.barrierSlots)
   assert.equal(b.hero, 2)
   assert.equal(view(g, 0).battle.sides[1].hand, 1)
   assert.equal(view(g, 0).battle.sides[1].handUsage, undefined)
@@ -104,16 +109,15 @@ test('试炼允许独立指定人机牌组，结界上限和天级锻造数来�
   const [a, b] = g.matches[0].input
   assert.equal(a.deck.length, 18)
   assert.deepEqual(b.deck, deck.deck.concat(112))
-  assert.equal(b.capacity, 13)
+  assert.equal(b.capacity, 9)
   assert.equal(b.forged, 2)
   assert.equal(b.gold, catalog.quickDecks[0].gold)
   assert.equal(g.players[1].bot, true)
-  assert.equal(trialBuild(catalog, { ...deck, hex: [60] }).barrierSlots, 5)
+  assert.equal(trialBuild(catalog, { ...deck, hex: [60] }).barrierSlots, 9)
   assert.ok(!('bot' in view(g, 0).trialDecks[1]))
 })
 test('非法自定义输入在投骰前拒绝，联赛不能导入试炼构筑', () => {
   for (const invalid of [
-    { deck: [] },
     { deck: [-1] },
     { deck: ['0'] },
     { deck: [112] },

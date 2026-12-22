@@ -1,9 +1,10 @@
 import { art, button as btn, card, cardTitle, data, esc, icon } from './ui.js'
 import { trialBuild, trialError, trialGearLimit } from './trial-rules.js'
+import { read, write } from './storage.js'
 
 const storageKey = 'athensTrialDecks'
 export function savedDecks(c) {
-  const data = JSON.parse(localStorage.getItem(storageKey) || '[]')
+  const data = read(storageKey, [])
   return data.filter((d) => typeof d?.id === 'string' && !trialError(c, d))
     .map((d) => ({ ...d, barrierSlots: c.barrierSlots }))
 }
@@ -27,7 +28,8 @@ export function openWorkshop(c, hero, selected, fresh) {
           name: freeName(c, fresh ? '新牌组' : base.name + ' · 改编'),
           deck: fresh ? [] : base.deck.slice(),
           spirits: fresh ? [] : base.spirits.slice(),
-          hand: [c.heroes[hero].relic, ...(fresh ? [] : base.hand)],
+          hand: fresh ? [c.heroes[hero].relic]
+            : [c.heroes[hero].relic, ...base.hand].filter((n) => !base.spirits.includes(n)),
           hex: fresh ? [] : base.hex.slice(),
         }
   return { draft, tab: 0, query: '', filter: '', rarity: '', list: false, dirty: false }
@@ -45,12 +47,12 @@ export function saveDeck(c, d, copy) {
   const i = list.findIndex((item) => item.id === id)
   if (i < 0) list.push(build)
   else list[i] = build
-  localStorage.setItem(storageKey, JSON.stringify(list))
+  write(storageKey, list)
   return build
 }
 
 export function deleteDeck(c, id) {
-  localStorage.setItem(storageKey, JSON.stringify(savedDecks(c).filter((d) => d.id !== id)))
+  write(storageKey, savedDecks(c).filter((d) => d.id !== id))
 }
 
 const options = (values, current) =>

@@ -32,6 +32,7 @@ import {
   finishPlayback,
   positionEffects,
   preferences as pref,
+  loadPreferences,
   savePreferences,
 } from './fx.js'
 import { battleSpeeds } from './combat-timing.js'
@@ -47,6 +48,7 @@ import {
   changeHero,
 } from './workshop.js'
 import { trialError } from './trial-rules.js'
+import { read, write, useAccount } from './storage.js'
 const $ = (s) => document.querySelector(s)
 const root = $('#root'),
   layer = $('#layer'),
@@ -65,12 +67,7 @@ let catalog,
   lastSeen = 0,
   lastError = 0
 const preview = installCardPreview($('#cardPreview'), () => ({ cards: catalog.cards, battle: game?.battle }))
-const profile = JSON.parse(localStorage.athensProfile || 'null') || {
-  name: '旅行者' + Math.floor(1000 + Math.random() * 9000),
-  avatar: 122,
-  hero: 0,
-}
-localStorage.athensProfile = JSON.stringify(profile)
+let account, profile
 const args = new URLSearchParams(location.search)
 const gameRoot = new URL('./', location.href)
 let inviteBase = gameRoot.href.slice(0, -1)
@@ -97,7 +94,7 @@ async function copyLink(url) {
     return copyText(url)
   }
 }
-const saved = () => JSON.parse(localStorage.athensResume || 'null')
+const saved = () => read('athensResume')
 const current = () => panels.at(-1)
 let toastTimer
 function toast(msg) {
@@ -126,13 +123,25 @@ function setOnline(flag) {
   if (!game) render()
   else toast(flag ? '已恢复连接' : '连接中断，正在重连…')
 }
+async function request(path, options) {
+  const res = await fetch(path, options)
+  if (res.status === 401 || res.status === 409) {
+    // Re-enter through the gateway to refresh the account or sign in, retaining
+    // the room tab and any invitation parameters.
+    location.reload()
+    throw Error('正在重新验证平台账号')
+  }
+  if (res.status >= 500) throw Error('服务器暂时不可用')
+  return res
+}
+const fetchAccount = () => request('./api/me').then((res) => res.json())
 async function api(body) {
   let res
   try {
-    res = await fetch('./api', {
+    res = await request('./api', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      body: JSON.stringify({ ...body, accountId: account?.id }),
       signal: AbortSignal.timeout(8000),
     })
   } catch {
@@ -168,6 +177,7 @@ function update(r) {
   const previous = changedDuel ? beforeImpact() : {}
   live = r.live
   game = r.state
+  if (account) profile.name = game.me.name
   chat = r.chat
   const p = game.me,
     pr = game.battle?.prompt
@@ -196,7 +206,7 @@ function update(r) {
     ui.sink = -1
   }
   if (game.phase === 'end') {
-    const history = JSON.parse(localStorage.athensHistory || '[]')
+    const history = read('athensHistory', [])
     if (!history.some((h) => h.code === game.code)) {
       history.unshift({
         code: game.code,
@@ -207,9 +217,9 @@ function update(r) {
         wins: p.wins,
         score: p.score,
       })
-      localStorage.athensHistory = JSON.stringify(history.slice(0, 25))
+      write('athensHistory', history.slice(0, 25))
     }
-    if (saved()?.code === game.code) localStorage.removeItem('athensResume')
+    if (saved()?.code === game.code) write('athensResume', null)
   }
   const rerender =
     !old ||
@@ -246,7 +256,7 @@ async function enter(route, mode = 'online', code = '', rival, playerDeck, rival
     const r = await api({
       route,
       code,
-      name: profile.name,
+      name: account ? undefined : profile.name,
       hero: playerDeck?.hero ?? profile.hero,
       mode,
       rival,
@@ -254,7 +264,8 @@ async function enter(route, mode = 'online', code = '', rival, playerDeck, rival
       rivalDeck,
     })
     auth = { token: r.token, code: r.state.code }
-    localStorage.athensResume = sessionStorage.athensRoom = JSON.stringify(auth)
+    write('athensResume', auth)
+    write('athensRoom', auth, sessionStorage)
     history.replaceState({}, '', gameRoot.pathname)
     panels = []
     game = null
@@ -270,14 +281,14 @@ async function resume(key) {
   try {
     const r = await api({ route: 'state', ...key })
     auth = key
-    sessionStorage.athensRoom = JSON.stringify(auth)
+    write('athensRoom', auth, sessionStorage)
     panels = []
     update(r)
   } catch (e) {
     toast(e.message)
     if (online) {
-      sessionStorage.removeItem('athensRoom')
-      if (saved()?.code === key.code) localStorage.removeItem('athensResume')
+      write('athensRoom', null, sessionStorage)
+      if (saved()?.code === key.code) write('athensResume', null)
     } else {
       auth = key
     }
@@ -287,8 +298,8 @@ async function resume(key) {
 function home(clear = false) {
   finishing = null
   clearEffects()
-  if (clear && auth?.code === saved()?.code) localStorage.removeItem('athensResume')
-  sessionStorage.removeItem('athensRoom')
+  if (clear && auth?.code === saved()?.code) write('athensResume', null)
+  write('athensRoom', null, sessionStorage)
   auth = game = null
   panels = []
   history.replaceState({}, '', gameRoot.pathname)
@@ -331,6 +342,9 @@ async function poll() {
     setTimeout(poll, game?.phase === 'battle' ? 410 : 1050)
   }
 }
+function platformButton() {
+  return account ? btn('platform', '返回 OpenPlayYard 大厅', '', 'widebtn') : ''
+}
 function controls() {
   return `<div class="controls">${simple('sound', pref.sound ? 'volume' : 'mute', pref.sound ? '关闭声音' : '开启声音')}${simple('full', 'full', '切换全屏')}${simple('settings', 'settings', '游戏设置')}</div>`
 }
@@ -341,7 +355,7 @@ function mainButton(action, sign, label) {
 function menu() {
   const save = saved()
   return `<main class="menu">
-    <header><button class="profile" ${data('profile')}>${avatar(profile.avatar)}<span><b>${esc(profile.name)} ${icon('edit', 14)}</b><small><i class="led"></i>${online ? '在线' : '离线'}</small></span></button>${controls()}</header>
+    <header><button class="profile" ${data('profile')}>${avatar(profile.avatar)}<span><b>${esc(profile.name)} ${icon('edit', 14)}</b><small><i class="led"></i>${online ? (account ? 'OpenPlayYard' : '在线') : '离线'}</small></span></button>${controls()}</header>
     <div class="starlight" aria-hidden="true"></div>
     <section class="mainmenu">
       <div class="brand">${crest}<h1><img src="art/web-1/title.webp" alt="妖怪图鉴"></h1>
@@ -495,7 +509,7 @@ async function loadManual() {
   if (manual || manualLoading) return
   manualLoading = true
   try {
-    const res = await fetch('./rules')
+    const res = await request('./rules')
     if (!res.ok || !res.headers.get('content-type')?.startsWith('text/plain')) throw Error()
     manual = await res.text()
   } catch {
@@ -509,7 +523,7 @@ function rules(p) {
   const parts = manual.split(/^## /m).slice(1)
   parts.unshift(`快速上手
 ### 01　进入雅典
-在主界面点左上角的头像可以改名。房主创建房间后点击「邀请好友」复制链接。其他玩家也可输入同一服务器上的六位房间号。选定契约者，等客人确认准备后，由房主开始游戏。
+${account ? '昵称随 OpenPlayYard 账号同步。使用同一账号输入房间号可以找回席位。' : '在主界面点左上角的头像可以改名。'}房主创建房间后点击「邀请好友」复制链接。其他玩家也可输入同一服务器上的六位房间号。选定契约者，等客人确认准备后，由房主开始游戏。
 在「单人试炼」中切换契约者可预览对应流派，点「完整牌组」查看每组角色的张数、配合方式、神器和神谕。器灵会洗入牌库，起手神器单独计数。快速对决可指定或随机匹配另一套成型牌组，直接打一场擂台战。六人联赛仍从启程包开始。
 点「改编预组」复制当前流派，或点「自定义组牌」从零开始。牌组保存在当前浏览器，保存后可在「对手」里指定人机使用。自定义试炼允许短牌组和同阶海克斯，跳过选秀和备战奖励。
 ### 02　从启程包到备战
@@ -587,7 +601,7 @@ function pickTrial(p, hero, id) {
   profile.hero = hero
   profile.trialDeck = id
   if (!id && p.rival === hero) p.rival = undefined
-  localStorage.athensProfile = JSON.stringify(profile)
+  write('athensProfile', profile)
 }
 function quickInfoButton(i, build) {
   const size = build.deck.length + build.spirits.length
@@ -711,7 +725,10 @@ function panelContent(p) {
     case 'profile':
       return modal(
         '旅行者档案',
-        `<div class="avatarlist">${[122, 123, 124, 125, 126, 127, 79, 23, 35, 68, 90, 55].map((n) => `<button class="${(p.image ?? profile.avatar) === n ? 'chosen' : ''}" ${data('avatar', n)}>${avatar(n)}</button>`).join('')}</div><label>昵称<input id="name" maxlength="16" value="${esc(p.name ?? profile.name)}"></label>${btn('saveName', '保存档案', '', 'gold widebtn')}`,
+        `<div class="avatarlist">${[122, 123, 124, 125, 126, 127, 79, 23, 35, 68, 90, 55].map((n) => `<button class="${(p.image ?? profile.avatar) === n ? 'chosen' : ''}" ${data('avatar', n)}>${avatar(n)}</button>`).join('')}</div>${account
+          ? `<p class="account-info">${esc(profile.name)} · @${esc(account.username)}<br><a href="/#profile">在 OpenPlayYard 修改昵称</a></p>`
+          : `<label>昵称<input id="name" maxlength="16" value="${esc(p.name ?? profile.name)}"></label>`}
+        ${btn('saveName', account ? '保存头像' : '保存档案', '', 'gold widebtn')}${platformButton()}`,
       )
     case 'join':
       return modal(
@@ -769,7 +786,7 @@ function panelContent(p) {
           )
           .join('')}</select></label>
           <label>音量<input type="range" min="0" max="100" id="loud" value="${pref.volume}"></label><button ${data('full')}>切换全屏 ${icon('full')}</button></div>
-    ${game ? btn('home', '返回主界面 · 保留席位', '', 'widebtn gold') + btn('leave', '退出房间', '', 'widebtn') : ''}<center class="muted">妖怪图鉴 · 雅典篇　诸神轮转版　v${catalog.version}</center>`,
+    ${game ? btn('home', '返回主界面 · 保留席位', '', 'widebtn gold') + btn('leave', '退出房间', '', 'widebtn') : ''}${platformButton()}<center class="muted">妖怪图鉴 · 雅典篇　诸神轮转版　v${catalog.version}</center>`,
       )
     case 'leave':
       return modal(
@@ -777,7 +794,7 @@ function panelContent(p) {
         `<p>${game.phase === 'lobby' ? '将释放你的房间席位。' : game.mode === 'online' ? '你的席位将交由人机接管，无法再返回本局。' : '退出后将无法恢复当前进度。'}</p>${btn('quit', '确认退出', '', 'widebtn gold')}`,
       )
     case 'history': {
-      const records = JSON.parse(localStorage.athensHistory || '[]')
+      const records = read('athensHistory', [])
       return modal(
         '对局记录',
         records.length
@@ -906,15 +923,17 @@ async function click(act, arg, el) {
       if (current()?.type === 'atlas') $('#entries').scrollTop = current().y || 0
       return
     case 'avatar':
-      p.name = $('#name').value
+      if (!account) p.name = $('#name').value
       p.image = i
       drawLayer()
       return
     case 'saveName':
-      if (!$('#name').value.trim()) return toast('请输入昵称')
-      profile.name = $('#name').value.trim()
+      if (!account) {
+        if (!$('#name').value.trim()) return toast('请输入昵称')
+        profile.name = $('#name').value.trim()
+      }
       profile.avatar = p.image ?? profile.avatar
-      localStorage.athensProfile = JSON.stringify(profile)
+      write('athensProfile', profile)
       close()
       render()
       return
@@ -935,6 +954,8 @@ async function click(act, arg, el) {
         toast('当前窗口不支持全屏')
       }
       return
+    case 'platform':
+      return location.assign('/#lobby')
     case 'create':
       return enter('create')
     case 'connect': {
@@ -1108,8 +1129,8 @@ document.addEventListener('keydown', (e) => {
   }
 })
 async function setup() {
-  savePreferences()
-  catalog = await fetch('./catalog').then((r) => r.json())
+  const [info, content] = await Promise.all([fetchAccount(), request('./catalog').then((r) => r.json())])
+  catalog = content
   if (catalog.version !== '4.0.0') {
     root.innerHTML =
       '<main class="centerstage">' +
@@ -1117,18 +1138,45 @@ async function setup() {
       '</main>'
     return
   }
+  account = info.user
+  useAccount(account)
+  loadPreferences()
+  profile = read('athensProfile') || {
+    name: '旅行者' + Math.floor(1000 + Math.random() * 9000),
+    avatar: 122,
+    hero: 0,
+  }
+  if (account) {
+    profile.name = account.nickname
+    write('athensResume', info.resume)
+    document.addEventListener('visibilitychange', async () => {
+      if (document.hidden) return
+      try {
+        const { user } = await fetchAccount()
+        if (user?.id !== account.id) return location.reload()
+        if (profile.name !== user.nickname) {
+          profile.name = user.nickname
+          if (!game) render()
+        }
+      } catch {
+        setOnline(false)
+      }
+    })
+  }
+  write('athensProfile', profile)
   setReferences(catalog)
-  fetch('./invite')
+  request('./invite')
     .then((r) => r.json())
     .then((info) => {
       if (info.origin) inviteBase = info.origin.replace(/\/$/, '')
     })
     .catch(() => {})
   const code = args.get('room')
+  const tab = read('athensRoom', null, sessionStorage)
   if (code && /^\d{6}$/.test(code)) {
     render()
     nav('join', code)
-  } else if (sessionStorage.athensRoom) await resume(JSON.parse(sessionStorage.athensRoom))
+  } else if (tab) await resume(tab)
   else render()
   const linked = catalog.cards.find((c) => c.id === args.get('card'))
   if (linked) {

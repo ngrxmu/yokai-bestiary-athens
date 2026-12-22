@@ -1,10 +1,12 @@
 import { impactPlan, impactCanvas } from './impact.js'
 import { esc, icon } from './ui.js'
 import { battleNotice, battleSpeed, impactMs } from './combat-timing.js'
-export const preferences = Object.assign(
-  { sound: true, music: true, fx: true, volume: 40, battleSpeed: 'normal' },
-  JSON.parse(localStorage.athensSettings || '{}'),
-)
+import { read, write } from './storage.js'
+export const preferences = { sound: true, music: true, fx: true, volume: 40, battleSpeed: 'normal' }
+export function loadPreferences() {
+  Object.assign(preferences, read('athensSettings', {}))
+  savePreferences()
+}
 const canvas = document.querySelector('#dust'),
   ctx = canvas.getContext('2d')
 const stars = Array.from({ length: 75 }, () => Array.from({ length: 5 }, () => Math.random()))
@@ -140,7 +142,7 @@ export function quietForFilm(playing) {
   if (master) master.gain.value = !playing && preferences.sound ? preferences.volume / 65 : 0
 }
 export function savePreferences() {
-  localStorage.athensSettings = JSON.stringify(preferences)
+  write('athensSettings', preferences)
   document.body.classList.toggle('still', !preferences.fx)
   if (!preferences.fx) clearEffects()
   if (master) master.gain.value = preferences.sound ? preferences.volume / 65 : 0

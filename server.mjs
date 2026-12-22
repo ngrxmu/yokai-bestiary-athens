@@ -19,6 +19,9 @@ import { createGame, seatPlayer, view, action, tick } from './engine/game.mjs'
 
 const root = dirname(fileURLToPath(import.meta.url))
 const port = Number(process.env.PORT || 4173)
+const platform = process.env.OPENPLAYYARD_SSO === '1'
+// Only the local gateway can supply verified OpenPlayYard headers.
+const host = platform ? '127.0.0.1' : process.env.HOST || '0.0.0.0'
 const lan = Object.values(networkInterfaces())
   .flat()
   .find((info) => info.family === 'IPv4' && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(info.address))
@@ -83,7 +86,39 @@ const json = (res, data, code = 200) => {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
   res.end(JSON.stringify(data))
 }
-function handle(res, a) {
+function platformUser(headers) {
+  const id = headers['x-opy-user-id']
+  const username = headers['x-opy-username']
+  if (!/^[1-9]\d*$/.test(id) || !username || !/^[\w-]{3,32}$/.test(username)) return null
+  try {
+    const nickname = decodeURIComponent(headers['x-opy-nickname'] || '').trim() || username
+    return { id, username, nickname }
+  } catch {
+    return null
+  }
+}
+// Bindings live alongside the private room tokens, never in the public game view.
+function accountSeat(room, user) {
+  return Object.keys(room.accounts).find((seat) => room.accounts[seat] === user.id)
+}
+function lastSeat(user) {
+  let latest, seat
+  for (const room of rooms.values()) {
+    const g = room.game
+    if (!room.accounts || g.rulesVersion !== catalog.version || g.phase === 'end') continue
+    if (latest && latest.updated >= room.updated) continue
+    const id = accountSeat(room, user)
+    if (id !== undefined) {
+      latest = room
+      seat = { code: g.code, token: room.tokens[id] }
+    }
+  }
+  return seat
+}
+function handle(res, a, user) {
+  // An old tab must not create or join a room as a newly signed-in account.
+  if (user && a.accountId != null && a.accountId !== user.id)
+    return json(res, { error: '平台账号已切换，请刷新页面' }, 409)
   const creating = a.route === 'create',
     enter = creating || a.route === 'join'
   let room,
@@ -95,6 +130,7 @@ function handle(res, a) {
     while (rooms.has(code))
     const mode = ['quick', 'solo'].includes(a.mode) ? a.mode : 'online'
     room = { game: createGame(code, mode), tokens: {}, chat: [] }
+    if (user) room.accounts = {}
   } else {
     check(typeof a.code === 'string' && rooms.has(a.code), '找不到房间，请核对房间号')
     room = rooms.get(a.code)
@@ -102,15 +138,19 @@ function handle(res, a) {
   }
   const g = room.game
   check(g.rulesVersion === catalog.version, '旧版房间无法用新规则重放，请新建房间')
-  if (enter) {
+  check(!!room.accounts === !!user, '房间登录方式不匹配')
+  const existing = user && accountSeat(room, user)
+  if (enter && existing == null) {
     check(creating || g.mode === 'online', '此房间为单人试炼')
+    const name = user ? user.nickname : a.name
     check(
-      typeof a.name === 'string' && a.name.trim().length > 0 && a.name.trim().length <= 16,
+      typeof name === 'string' && name.trim().length > 0 && (user || name.trim().length <= 16),
       '请输入 1 至 16 字的昵称',
     )
-    id = seatPlayer(g, a.name.trim(), a.hero).id
+    id = seatPlayer(g, name.trim(), a.hero).id
     token = randomBytes(24).toString('hex')
     room.tokens[id] = token
+    if (user) room.accounts[id] = user.id
     if (g.mode !== 'online')
       action(g, id, {
         type: 'start',
@@ -121,10 +161,14 @@ function handle(res, a) {
       })
     save(room)
   } else {
-    id = Number(Object.keys(room.tokens).find((i) => room.tokens[i] === token))
-    check(Number.isInteger(id), '席位已失效')
+    // A second device joining by room code recovers the same seat, even after kickoff.
+    if (enter) token = room.tokens[existing]
+    id = Number(user ? existing : Object.keys(room.tokens).find((i) => room.tokens[i] === token))
+    check(Number.isInteger(id) && token && room.tokens[id] === token, '席位已失效')
+    const p = g.players.find((p) => p.id === id)
+    const renamed = user && p.name !== user.nickname
+    if (renamed) p.name = user.nickname
     if (a.route === 'action') {
-      const p = g.players.find((p) => p.id === id)
       if (a.move.type === 'chat') {
         const content = String(a.move.text ?? '')
           .trim()
@@ -138,13 +182,17 @@ function handle(res, a) {
         p.revision++
         if (a.move.type === 'leave') {
           delete room.tokens[id]
+          if (user) delete room.accounts[id]
           online.delete(token)
           save(room)
           return json(res, { left: true })
         }
       }
       save(room)
-    } else check(a.route === 'state')
+    } else {
+      check(enter || a.route === 'state')
+      if (renamed) save(room)
+    }
   }
   online.set(token, Date.now())
   const live = g.players
@@ -222,6 +270,8 @@ const server = createServer(async (req, res) => {
   try {
     const path = new URL(req.url, 'http://local').pathname
     res.setHeader('X-Content-Type-Options', 'nosniff')
+    const user = platform ? platformUser(req.headers) : null
+    if (platform && !user) return json(res, { error: '请先登录 OpenPlayYard' }, 401)
     if (req.method === 'POST' && path === '/api') {
       check(req.headers['content-type']?.startsWith('application/json'))
       let body = ''
@@ -230,9 +280,10 @@ const server = createServer(async (req, res) => {
         body += chunk
         check(body.length < 8192)
       }
-      return handle(res, JSON.parse(body))
+      return handle(res, JSON.parse(body), user)
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, { error: '不支持的请求' }, 405)
+    if (path === '/api/me') return json(res, { user, resume: user && lastSeat(user) })
     if (path === '/catalog')
       return cached(req, res, 'application/json; charset=utf-8', catalogTag, () => catalogBody)
     if (localFilm && footage.has(path))
@@ -256,8 +307,8 @@ const server = createServer(async (req, res) => {
     json(res, { error: e.code ? '房间存档异常' : e.message }, 400)
   }
 })
-server.listen(port, process.env.HOST || '0.0.0.0', () => {
+server.listen(port, host, () => {
   console.log('妖怪图鉴 · 雅典篇  http://localhost:' + server.address().port)
-  if (lan && process.env.HOST !== '127.0.0.1')
+  if (lan && host !== '127.0.0.1')
     console.log('局域网  http://' + lan.address + ':' + server.address().port)
 })
