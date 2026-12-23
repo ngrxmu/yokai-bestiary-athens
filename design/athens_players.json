@@ -1,7 +1,7 @@
 {
   "meta": {
     "game": "妖怪图鉴·雅典篇（诸神轮转版）",
-    "version": "4.0.0",
+    "version": "5.0.0",
     "playerCount": 6,
     "genderConfig": "4男2女（支持全员自由反串）",
     "linkedFiles": {

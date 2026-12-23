@@ -11,7 +11,7 @@ StateDirectoryMode=0700
 UMask=0077
 Environment=HOST=127.0.0.1
 Environment=PORT=41730
-Environment=ROOMS_DIR=/var/lib/yokai-athens/v4.0.0-r3
+Environment=ROOMS_DIR=/var/lib/yokai-athens/v5.0.0
 ExecStart=/usr/bin/node --max-old-space-size=128 server.mjs
 Restart=on-failure
 RestartSec=5

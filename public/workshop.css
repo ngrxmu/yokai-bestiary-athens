@@ -427,3 +427,36 @@
     min-height: 220px;
   }
 }
+
+.trial-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.practice .card {
+  width: min(25vw, 125px);
+}
+.practice h3 {
+  margin-top: 18px;
+  color: var(--gold);
+  text-align: center;
+}
+.practice p {
+  margin: 12px 0;
+}
+.practice-choices {
+  display: grid;
+  gap: 8px;
+}
+.practice-choices .btn {
+  white-space: normal;
+}
+.practice-choices .attempt {
+  border-color: #df877a;
+}
+.practice-choices .gold:disabled {
+  opacity: 1;
+}
+.practice [role='status'] {
+  color: var(--gold);
+}

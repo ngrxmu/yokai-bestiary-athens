@@ -2,7 +2,7 @@
   "meta": {
     "game": "妖怪图鉴·雅典篇（诸神轮转版）",
     "system": "雅典海克斯强化系统（三阶固定递进体系）",
-    "version": "4.0.0",
+    "version": "5.0.0",
     "totalAugments": 78,
     "tierCounts": {"白银": 24, "黄金": 29, "棱彩": 25},
     "categories": ["种族构筑", "牌组调度", "经济发育", "战力强化", "神器联动", "SSR联动", "SP联动", "敌方干扰"]
@@ -326,7 +326,7 @@
       "tier": "黄金",
       "category": "牌组调度",
       "availableStages": [2],
-      "effect": "开战牌库至多12张时，空库需翻牌可将至多4张退场牌按所选顺序回库（每战限1次）。",
+      "effect": "开战牌库至多16张时，空库需翻牌可将至多4张退场牌按所选顺序回库，它们永久获得+1/+1（每战限1次）。",
       "synergyTags": ["牌组调度"],
       "exclusiveWith": []
     },
@@ -546,7 +546,7 @@
       "tier": "黄金",
       "category": "敌方干扰",
       "availableStages": [2],
-      "effect": "己方神器失灵时，【焚毁】敌方牌顶1张牌（每战限3次）。",
+      "effect": "己方神器失灵时，【焚毁】敌方牌顶1张牌（每战限1次）。",
       "synergyTags": ["焚毁", "敌方干扰"],
       "exclusiveWith": []
     },
@@ -766,7 +766,7 @@
       "tier": "棱彩",
       "category": "SSR联动",
       "availableStages": [3],
-      "effect": "随机获得1张SSR。开战时每有1张SSR，己方SSR获得+1/+1（最多+4/+4）。",
+      "effect": "随机获得1张SSR。开战时牌库中每有1张SSR，己方每战前4次登场的SSR获得+1/+1（最多+2/+2）。",
       "synergyTags": ["SSR联动"],
       "exclusiveWith": []
     },
@@ -826,7 +826,7 @@
       "tier": "棱彩",
       "category": "敌方干扰",
       "availableStages": [3],
-      "effect": "开战时【焚毁】敌方牌顶2张牌和牌底2张牌。",
+      "effect": "开战时【焚毁】敌方牌顶和牌底各1张牌。",
       "synergyTags": ["焚毁", "敌方干扰"],
       "exclusiveWith": []
     }

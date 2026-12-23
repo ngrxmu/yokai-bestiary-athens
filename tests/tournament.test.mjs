@@ -60,6 +60,7 @@ function checkScreens(g) {
     if (state.me.stage === 'spectator' && state.battle) {
       assert.ok(state.battle.sides.every((s) => typeof s.hand === 'number'))
       assert.equal(state.battle.prompt.kind, 'wait')
+      assert.equal(state.battle.recap, undefined)
     }
   }
 }
@@ -70,18 +71,26 @@ function supply(g, rarity) {
   if (rarity !== '地') {
     assert.equal(g.supply.offers.length, 6)
     assert.ok(g.supply.offers.every((o) => cards[o.n].rarity === rarity))
+    assert.deepEqual(view(g, queue[1]).supply.choices, [])
+    assert.throws(() => action(g, queue[1], { type: 'claim', n: 0 }), /顺位/)
+  } else {
+    assert.ok(queue.every((id) => view(g, id).supply.choices.length > 0))
+    queue.reverse()
   }
-  assert.deepEqual(view(g, queue[1]).supply.choices, [])
-  assert.throws(() => action(g, queue[1], { type: 'claim', n: 0 }), /顺位/)
   checkScreens(g)
   for (const id of queue) {
     const p = g.players[id],
       s = view(g, id).supply
-    assert.equal(s.queue[0], id)
+    if (rarity !== '地') assert.equal(s.queue[0], id)
     const n = s.choices[0]
     action(g, id, { type: 'claim', n })
-    if (rarity === '地') assert.equal(p.gear.at(-1).n, n)
-    else assert.equal(p.deck.at(-1), n)
+    if (rarity === '地') {
+      assert.equal(p.gear.at(-1).n, n)
+      if (g.phase === 'supply') {
+        assert.deepEqual(view(g, id).supply.choices, [])
+        assert.throws(() => action(g, id, { type: 'claim', n }), /已领取/)
+      }
+    } else assert.equal(p.deck.at(-1), n)
   }
 }
 for (const n of [4, 5, 6])
@@ -127,6 +136,13 @@ for (const n of [4, 5, 6])
       for (const p of g.players) {
         assert.equal(p.played, k + 1)
         assert.equal(p.history.length, k + 1)
+        const state = view(g, p.id)
+        const last = p.history.at(-1)
+        assert.equal(last.recap.roles, p.deck.length)
+        assert.ok(last.recap.unplayed >= last.recap.missed.length)
+        assert.deepEqual(last.recap, state.battle.recap)
+        assert.ok(state.players.every((q) => !q.history && !q.recap))
+        if (last.id === 6) assert.equal(last.mirrorOf, g.mirror.src)
         assert.equal(
           p.score,
           p.history.reduce((acc, h, i) => acc + (h.won ? 6 + 3 * (i >> 1) : 0), 0),

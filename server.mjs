@@ -31,6 +31,8 @@ mkdirSync(dir, { recursive: true, mode: 0o700 })
 const rooms = new Map(),
   online = new Map()
 const file = (code) => join(dir, code + '.json')
+// An overridden ROOMS_DIR can contain older saves. Never replay or expire them.
+const compatible = (g) => g.rulesVersion === catalog.version && g.rulesBuild === catalog.build
 function save(room) {
   const { game: g } = room
   if (!g.players.some((p) => !p.bot)) {
@@ -55,7 +57,7 @@ setInterval(() => {
   for (const room of rooms.values()) {
     const g = room.game
     if (
-      g.rulesVersion !== catalog.version ||
+      !compatible(g) ||
       g.phase !== 'battle' ||
       !Object.values(room.tokens).some(recent)
     )
@@ -76,7 +78,7 @@ setInterval(() => {
 }, 850).unref()
 setInterval(() => {
   for (const [key, room] of rooms)
-    if (room.game.rulesVersion === catalog.version && Date.now() - room.updated > 7 * 86400000) {
+    if (compatible(room.game) && Date.now() - room.updated > 7 * 86400000) {
       rooms.delete(key)
       unlinkSync(file(key))
     }
@@ -105,7 +107,7 @@ function lastSeat(user) {
   let latest, seat
   for (const room of rooms.values()) {
     const g = room.game
-    if (!room.accounts || g.rulesVersion !== catalog.version || g.phase === 'end') continue
+    if (!room.accounts || !compatible(g) || g.phase === 'end') continue
     if (latest && latest.updated >= room.updated) continue
     const id = accountSeat(room, user)
     if (id !== undefined) {
@@ -137,7 +139,7 @@ function handle(res, a, user) {
     if (a.route !== 'state') room = structuredClone(room)
   }
   const g = room.game
-  check(g.rulesVersion === catalog.version, '旧版房间无法用新规则重放，请新建房间')
+  check(compatible(g), '旧版房间无法用新规则重放，请新建房间')
   check(!!room.accounts === !!user, '房间登录方式不匹配')
   const existing = user && accountSeat(room, user)
   if (enter && existing == null) {

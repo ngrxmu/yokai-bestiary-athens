@@ -1,3 +1,5 @@
+import { practice, lessons } from './practice.js'
+import { tutorialChapters } from './tutorial.js'
 import { beforeImpact, combatMotion } from './motion.js'
 import {
   esc,
@@ -36,7 +38,8 @@ import {
   savePreferences,
 } from './fx.js'
 import { battleSpeeds } from './combat-timing.js'
-import { stage, heroData, perks, playPanel, playAction, ui } from './play.js'
+import { automaticChoice } from './strategy.js'
+import { stage, heroData, perks, playPanel, playAction, recapMarkup, ui } from './play.js'
 import {
   workshop,
   workshopAction,
@@ -99,18 +102,17 @@ const current = () => panels.at(-1)
 let toastTimer, autoStepTimer
 function scheduleAutoStep() {
   clearTimeout(autoStepTimer)
-  if (!pref.autoStep || !game || game.phase !== 'battle' || finishing) return
-  const b = game.battle,
-    pr = b?.prompt
+  if (!game || game.phase !== 'battle' || finishing || current()) return
+  const b = game.battle, pr = b?.prompt
   if (!pr || pr.actor !== game.me.id) return
-  if (!['flip', 'stand', 'attack', 'roll'].includes(pr.kind)) return
-  if (pr.options?.length !== 1 || pr.options[0] === '确认无牌可翻') return
-  const step = b.step
+  const value = automaticChoice(pr, pref.autoStep, ui.skipSwap)
+  if (value == null) return
   autoStepTimer = setTimeout(() => {
-    if (!pref.autoStep || busy || game?.battle?.step !== step) return
-    move('move', { step, value: 0 })
-  }, 340)
+    if (busy || current() || game?.battle !== b || keywordDialog.open) return
+    move('move', { step: b.step, value })
+  }, pr.kind === 'target' ? 550 : 340)
 }
+keywordDialog.addEventListener('close', scheduleAutoStep)
 function toast(msg) {
   $('#toast').textContent = msg
   $('#toast').classList.add('show')
@@ -203,6 +205,7 @@ function update(r) {
   const lastMove = changedDuel && !pr && game.battle.winner != null && !!game.battle.reason
   if (lastMove) finishing = Symbol()
   if (!finishing && (stageChange || switchedTable || old.playoff !== game.playoff)) clearEffects()
+  if (stageChange || switchedTable || old?.playoff !== game.playoff) ui.skipSwap = false
   if (stageChange) {
     panels = panels.filter((x) =>
       ['atlas', 'detail', 'rules', 'chat', 'heroInfo', 'hexInfo'].includes(x.type),
@@ -230,6 +233,11 @@ function update(r) {
         rank: game.ranking.indexOf(p.id) + 1,
         wins: p.wins,
         score: p.score,
+        seats: game.players.length,
+        rounds: [...p.history, ...(p.knockout || [])].map(({ turn, won, reason, recap, mirrorOf }) => ({
+          turn, won, reason, recap,
+          mirror: mirrorOf == null ? undefined : game.players.find((q) => q.id === mirrorOf)?.name,
+        })),
       })
       write('athensHistory', history.slice(0, 25))
     }
@@ -393,7 +401,8 @@ function topbar() {
     ${simple('settings', 'back', '返回与设置')}
     <button class="roomcode" ${data('copy')} title="复制邀请链接"><small>${game.mode === 'quick' ? '单人试炼' : game.mode === 'solo' ? '人机联赛' : '房间号'}</small>${game.code} ${game.mode === 'online' ? icon('copy', 14) : ''}</button>
     <div class="status">${lobby ? '契约大厅' : game.phase === 'end' ? '对局结束' : game.playoff ? { tiebreak: '四强资格加赛', shop: '四强终极备战', semi: '半决赛', final: '总决赛' }[game.playoff] : game.mode === 'quick' ? '擂台对决' : `第 ${game.round} 大轮 <i>◆</i> 第 ${game.sub} 战`}</div>
-    <nav>${!lobby ? `<button ${data('rank')}>${icon('crown')}<span>排行</span></button>` : ''}
+    <nav>${game.phase === 'battle' && game.battle?.sides.some((s) => s.id === game.me.id) ?
+      `<button class="auto-control" aria-pressed="${pref.autoStep}" aria-label="自动推进无抉择步骤" ${data('toggle', 'autoStep')}>${pref.autoStep ? '自动中' : '自动推进'}</button>${ui.skipSwap ? btn('resumeSwap', '恢复换防', '', 'tiny') : ''}` : ''}${!lobby ? `<button ${data('rank')}>${icon('crown')}<span>排行</span></button>` : ''}
       ${game.mode === 'online' ? `<button ${data('chat')}>${icon('chat')}<span>聊天</span>${unread ? '<b>' + unread + '</b>' : ''}</button>` : ''}
       <button ${data('atlas')}>${icon('cards')}<span>图鉴</span></button>
       <button ${data('rules')}>${icon('book')}<span>规则</span></button>${simple('settings', 'settings', '游戏设置')}</nav>
@@ -416,15 +425,6 @@ function modal(title, html, cls = '') {
   return `<div class="veil"><section class="modal ${cls}" role="dialog" aria-modal="true" aria-label="${title}"><div class="modalhead">${panels.length > 1 ? simple('close', 'back', '返回') : star}<h2>${title}</h2>${simple('close', 'close', '关闭')}</div><div class="modalbody">${html}</div></section></div>`
 }
 const tab = (a, b, c, t) => `<button ${data(a, b)} class="tab ${b === c ? 'selected' : ''}">${t}</button>`
-const tutorialChapters = [
-  [0, '攻守胜负'],
-  [111.67, '五区顺序'],
-  [147.57, '牌库调度'],
-  [224.27, '结界退场'],
-  [286.17, '交战词条'],
-  [369.43, '神器器灵'],
-  [452.07, '六人联赛'],
-]
 const book = ['角色卡', '神器', '神谕', '契约者']
 function atlas(p) {
   p.page ??= 0
@@ -515,7 +515,7 @@ function detail(n, side, usage) {
     <div class="attributes">${c.grade ? fmt('器灵') + ' ' : ''}${stats(c.attack, c.defense)} ${c.grade ? '装备 ' + stats('+' + c.equip.attack, '+' + c.equip.defense) : ''}</div>
     ${usageMarks(usage)}${currentStats}<h4 class="skill-title">${c.grade ? '装备技能' : '角色技能'}<small>点击下划线词条查看说明</small></h4><p>${fmt(c.skill)}</p>
     ${c.spirit ? '<h4>' + fmt('器灵归手') + '</h4><p>' + fmt(c.spirit.returnSkill.replace('归手技：', '')) + '</p>' : ''}
-    ${n === 94 ? '<p>仅由黄金海克斯「百工造物主」获得。</p>' : ''}
+    ${n === 94 ? '<p>仅由黄金神谕「百工造物主」获得。</p>' : ''}
     <p class="muted">公共库存 ${c.publicCopies}　储备 ${c.reserveCopies} ${c.buyCostGold != null ? '　买入 ' + c.buyCostGold + ' 金' : ''}${c.sellRefundGold != null ? '　卖出 ' + c.sellRefundGold + ' 金' : ''}</p>
     <div class="row">${links.map((x) => btn('detail', x.name, x.n, 'tiny')).join('')}${btn('atlas', icon('cards', 17) + ' 进入图鉴', '', 'tiny')}${btn('cardLink', icon('copy', 16) + ' 卡牌链接', n, 'tiny')}</div>
   </article></div>`,
@@ -541,21 +541,21 @@ function rules(p) {
   parts.unshift(`快速上手
 ### 01　进入雅典
 ${account ? '昵称随 OpenPlayYard 账号同步。使用同一账号输入房间号可以找回席位。' : '在主界面点左上角的头像可以改名。'}房主创建房间后点击「邀请好友」复制链接。其他玩家也可输入同一服务器上的六位房间号。选定契约者，等客人确认准备后，由房主开始游戏。
-在「单人试炼」中切换契约者可预览对应流派，点「完整牌组」查看每组角色的张数、配合方式、神器和神谕。器灵会洗入牌库，起手神器单独计数。快速对决可指定或随机匹配另一套成型牌组，直接打一场擂台战。六人联赛仍从启程包开始。
-点「改编预组」复制当前流派，或点「自定义组牌」从零开始。牌组保存在当前浏览器，保存后可在「对手」里指定人机使用。自定义试炼允许短牌组和同阶海克斯，跳过选秀和备战奖励。
+先到「单人试炼」里的「战术练习」试试破防、满席与器灵归手。切换契约者可预览对应流派，点「完整牌组」查看每组角色的张数、配合方式、神器和神谕。器灵会洗入牌库，起手神器单独计数。快速对决可指定或随机匹配另一套成型牌组，直接打一场擂台战。六人联赛仍从启程包开始。
+点「改编预组」复制当前流派，或点「自定义组牌」从零开始。牌组保存在当前浏览器，保存后可在「对手」里指定人机使用。原版预组关闭契约技能，保留专属神器。改编和自定义牌组启用契约，允许短牌组和同阶神谕，跳过选秀和备战奖励。
 ### 02　从启程包到备战
 选择一项神谕，逐张点击启程包的牌背，N 与 R 各选一张退回，保留两张 N 和两张 R，再免费选一把地级神器。商店里的卡面可以点开查阅，点下方的购买按钮才会花费金币。
 主备战和中场整备开始时，商店都会免费刷新一次。每次刷新全部更换五个槽位。普通刷新优先使用限时券、永恒券，券用完后每次花 2 金，可以连续刷新。
-出战牌组总张数不限。同名卡、SP 和神器仍有各自的持有上限。点击「我的神器」可将神器改为器灵，洗入牌库并计入张数。牌库里的角色可以卖出、晋升或用泥偶复制。常规赛可调整配置。任意两把地级加 8 金可铸造天级神器。
+联赛中角色与入库器灵合计最多 ${catalog.maxLeagueDeckSize} 张，无需凑满。单人试炼不限总张数。同名卡、SP 和神器仍有各自的持有上限。点击「我的神器」可将神器改为器灵，洗入牌库并计入张数。牌库里的角色可以卖出、晋升或用泥偶复制。常规赛可调整配置。任意两把地级加 8 金可铸造天级神器。
 ### 03　手动翻牌
 点数较高的一方选择先攻或先守。守擂者先翻牌登场。轮到你时，点发光的牌库或「翻开卡牌」。结算接力与登场效果后，你可以装备神器。攻方确认攻击后才会对比数值。
-伤害达到剩余防御则击破，攻方留场转为守方。否则守方扣除伤害继续守擂，攻方换下一张。每次穿透也要由守方亲自翻牌。
+伤害达到剩余防御则击破，攻方留场转为守方。否则守方扣除伤害继续守擂，攻方换下一张。穿透时守方补翻。顶部「自动推进」可代为掷骰、翻牌、确认攻守。装备、技能、排序和空库确认仍由你决定。
 ### 04　查看场面
 点击卡牌查看详情。「结界」按席位展示叠牌。「退场」可查看入墓和本战移除的牌。「神器」列出手牌和失灵神器。点「擂台战报」可追溯最近的效果。图鉴支持输入名称或关键词，关闭后回到当前操作。
 选择同名牌时，每张牌下方显示本战技能的使用情况。绿色表示还有次数，发动仍需满足卡面条件。标有「同名」或「全队」的效果共享次数。复制技能时按施放者自己的次数结算。
 ### 05　胜负与重连
-最后一张牌可以正常出战。再次需要翻牌时，若处理完回库效果仍无牌可翻，点击「确认无牌可翻」后判负。结界固定 9 席，满 9 席仍安全，占用第 10 席即判负。退场区没有上限。擂台和结算页都会显示胜负原因。
-六个大轮各有两场对战，每胜获得轮次 × 5 分。第 2、4 轮后按排名倒序选牌。前四名各领 50 金终极备战，锁牌后进行半决赛和总决赛，高种子直接选择先手。刷新页面会恢复席位，在设置中返回主界面可以保留对局。主动退出联机房间会由人机接管。
+最后一张牌可以正常出战。再次需要翻牌时，若处理完回库效果仍无牌可翻，点击「确认无牌可翻」后判负。结界固定 ${catalog.barrierSlots} 席，满席仍安全，占用第 ${catalog.barrierSlots + 1} 席即判负。只移出叠席中的一张牌通常不能腾出整席。退场区没有上限。擂台和结算页都会显示胜负原因。
+六个大轮各有两场对战，各轮每胜依次获得 ${catalog.winVP.join('、')} 分。第 2、4 轮后按排名倒序选牌。前五轮结束同时领取地级神器。前四名各领 ${catalog.playoffGold} 金终极备战，锁牌后进行半决赛和总决赛，高种子选择攻守并可整理牌顶三张。刷新页面会恢复席位，在设置中返回主界面可以保留对局。主动退出联机房间会由人机接管。
 `)
   const i = p.chapter || 0
   const content = parts[i]
@@ -565,7 +565,7 @@ ${account ? '昵称随 OpenPlayYard 账号同步。使用同一账号输入房�
         : s.includes('Top[')
           ? '角色战败默认进入结界，同名或指定角色共享席位。潜航置底，逆流置顶，摆渡进入退场区。失灵神器可充能回手或铸灵置底。'
           : s.includes('SF1[')
-            ? '暗序双循环 → 第六轮卡位战 → 前四名获 50 金终极备战 → 锁定牌组 → 半决赛 → 总决赛。'
+            ? `暗序双循环 → 第六轮卡位战 → 前四名获 ${catalog.playoffGold} 金终极备战 → 锁定牌组 → 半决赛 → 总决赛。`
             : '选秀与收入 → 主备战 → 第一战和发奖 → 中场整备 → 第二战和发奖 → 大轮结榜。',
     )
     .split('\n')
@@ -643,10 +643,12 @@ function trial(p) {
       ${portrait(h.art)}<b>${h.name.split('·')[0]}</b><small>${quickDecks[i].name}</small>
     </button>`
   })
+  // Paired practice opponents from the quick match matrix in docs/balance-v5.0.0.md.
+  const practiceRival = [4, 3, 5, 1, 0, 2][hero]
   const rivals = quickDecks.map((b, i) =>
     i === hero && !p.build
       ? ''
-      : `<option value="${i}" ${p.rival === i ? 'selected' : ''}>${b.name} · ${heroes[i].name.split('·')[0]}</option>`,
+      : `<option value="${i}" ${p.rival === i ? 'selected' : ''}>${b.name} · ${heroes[i].name.split('·')[0]}${!p.build && practiceRival === i ? ' · 推荐练习' : ''}</option>`,
   )
   const mine = (active) =>
     library
@@ -671,7 +673,7 @@ function trial(p) {
     ${tools}
     <section class="quick-preview" style="--vista:url(art/web-1/card-${cards[featured[0]].art}.webp)">
       <div class="quick-intro">
-        <button class="contract-link" ${data('heroInfo', hero)}>${heroes[hero].codename} · ${heroes[hero].contractPower.name} ${icon('next', 14)}</button>
+        <button class="contract-link" ${data('heroInfo', hero)}>${heroes[hero].codename} · 契约${p.build ? '开启' : '关闭'} · ${build.hex.length} 枚神谕 ${icon('next', 14)}</button>
         <div class="row"><h2>${esc(build.name)}</h2>${quickInfoButton(hero, build)}</div>
         <p>${fmt(deckSummary(build))}</p>
         <div class="passives">${perks(build, catalog)}</div>
@@ -687,7 +689,10 @@ function trial(p) {
         <optgroup label="预组">${rivals.join('')}</optgroup></select></label>
       ${btn('quick', icon('fight') + ' 快速对决', '', 'gold big')}
     </div>
-    <button class="league-link" ${data('solo')}>${icon('people')} 六人联赛 <small>从启程包开始 · 五名人机陪练</small>${icon('next', 16)}</button>`,
+    <div class="trial-links">
+      <button class="league-link" ${data('practice')}>${icon('cards')} 战术练习 <small>基础与 SP · ${lessons.length} 题</small></button>
+      <button class="league-link" ${data('solo')}>${icon('people')} 六人联赛 <small>从启程包开始 · 五名人机陪练</small>${icon('next', 16)}</button>
+    </div>`,
     'medium trial-panel',
   )
 }
@@ -722,7 +727,7 @@ function quickInfo(i, custom) {
     esc(build.name),
     `<div class="quick-list ${custom ? 'quick-custom' : ''}">
       <div class="row quick-stats">${btn('heroInfo', h.codename, i, 'tiny')}${money(build.gold)}
-        <small>结界 ${build.barrierSlots} 席</small>
+        <small>契约${custom ? '开启' : '关闭'} · 结界 ${build.barrierSlots} 席</small>
         <span>牌库 <em>${build.deck.length + build.spirits.length}</em> 张 <small>角色 ${build.deck.length} · 器灵 ${build.spirits.length}</small></span>
       </div>
       <div class="passives">${perks(build, catalog)}</div>
@@ -758,9 +763,18 @@ function panelContent(p) {
       return modal(
         '新手教程 · 从翻牌到夺冠',
         `<video controls playsinline autoplay ${pref.sound ? '' : 'muted'} poster="tutorial/poster.jpg" src="tutorial/video.mp4" aria-label="雅典篇游戏教程"></video>
-        <nav aria-label="跳转章节">${tutorialChapters.map(([time, title]) => btn('seekTutorial', title, time, 'tiny')).join('')}</nav>`,
+        <nav aria-label="跳转章节">
+          ${tutorialChapters.map(([time, title]) => btn('seekTutorial', title, time, 'tiny')).join('')}
+          <select id="tutorialTopic" aria-label="按词条跳转">
+            <option value="">按词条跳转</option>
+            ${tutorialChapters.map(([, title, topics]) => `<optgroup label="${esc(title)}">${topics
+              .map(([time, term]) => `<option value="${time}">${esc(term)}</option>`).join('')}</optgroup>`).join('')}
+          </select>
+        </nav>`,
         'wide cinema',
       )
+    case 'practice':
+      return practice(catalog, p, modal)
     case 'trial':
       return trial(p)
     case 'workshop':
@@ -802,13 +816,19 @@ function panelContent(p) {
           )
           .join('')}</select></label>
           <label>音量<input type="range" min="0" max="100" id="loud" value="${pref.volume}"></label><button ${data('full')}>切换全屏 ${icon('full')}</button></div>
-    ${game ? btn('home', '返回主界面 · 保留席位', '', 'widebtn gold') + btn('leave', '退出房间', '', 'widebtn') : ''}${platformButton()}<center class="muted">妖怪图鉴 · 雅典篇　诸神轮转版　v${catalog.version}</center>`,
+    ${game ? btn('home', '返回主界面 · 保留席位', '', 'widebtn gold') + btn('leave', '退出房间', '', 'widebtn') : ''}${platformButton()}<center class="muted">妖怪图鉴 · 雅典篇　诸神轮转版　v${catalog.build}</center>`,
       )
     case 'leave':
       return modal(
         '退出房间',
         `<p>${game.phase === 'lobby' ? '将释放你的房间席位。' : game.mode === 'online' ? '你的席位将交由人机接管，无法再返回本局。' : '退出后将无法恢复当前进度。'}</p>${btn('quit', '确认退出', '', 'widebtn gold')}`,
       )
+    case 'record': {
+      const record = read('athensHistory', []).find((h) => h.code === p.arg)
+      return modal('逐战复盘', record?.rounds?.map((r) =>
+        `<h3>${esc(r.turn)}${r.mirror ? ' · ' + esc(r.mirror) + '的幻影' : ''} · ${r.won ? '胜' : '负'} · ${esc(r.reason)}</h3>${recapMarkup(r.recap, catalog)}`
+      ).join('') || '暂无记录', 'medium')
+    }
     case 'history': {
       const records = read('athensHistory', [])
       return modal(
@@ -817,7 +837,7 @@ function panelContent(p) {
           ? records
               .map(
                 (h) =>
-                  `<div class="record">${avatar(122 + h.hero)}<span>${h.mode === 'quick' ? '快速对决' : '六人联赛'}<small>${h.date}</small></span><em>${h.mode === 'quick' ? (h.wins ? '胜利' : '落败') : '第 ' + h.rank + ' 名 · ' + h.score + ' VP'}</em></div>`,
+                  `<div class="record">${avatar(122 + h.hero)}<span>${h.mode === 'quick' ? '快速对决' : (Number(h.seats) || 6) + ' 人联赛'}<small>${esc(h.date)}</small></span><em>${h.mode === 'quick' ? (h.wins ? '胜利' : '落败') : '第 ' + Number(h.rank) + ' 名 · ' + Number(h.score) + ' VP'}</em>${h.rounds?.length ? btn('record', '复盘', h.code, 'tiny') : ''}</div>`,
               )
               .join('')
           : '<p class="empty">尚无战绩，完成一场试炼或联赛后可在这里回顾。</p>',
@@ -865,7 +885,7 @@ function drawLayer(keep = false) {
   layer.innerHTML = p ? panelContent(p) : ''
   if (oldFilm || p?.type === 'tutorial') quietForFilm(p?.type === 'tutorial')
   document.body.classList.toggle('obscured', !!p)
-  if (!p) return
+  if (!p) return scheduleAutoStep()
   $('.modalbody').scrollTop = scroll || 0
   if (p.type === 'atlas') listEntries()
   if (p.type === 'workshop') {
@@ -900,13 +920,25 @@ async function click(act, arg, el) {
       loadManual()
       drawLayer()
       return
+    case 'answerLesson':
+      p.answer = i
+      drawLayer(true)
+      return
+    case 'goLesson':
+      p.index = i
+      p.answer = null
+      p.scroll = 0
+      drawLayer()
+      return
     case 'profile':
     case 'join':
+    case 'practice':
     case 'tutorial':
     case 'trial':
     case 'quickInfo':
     case 'hexInfo':
     case 'history':
+    case 'record':
     case 'atlas':
     case 'rules':
     case 'settings':
@@ -954,6 +986,12 @@ async function click(act, arg, el) {
       write('athensProfile', profile)
       close()
       render()
+      return
+    case 'pauseSwap':
+    case 'resumeSwap':
+      ui.skipSwap = act === 'pauseSwap'
+      render()
+      scheduleAutoStep()
       return
     case 'sound':
     case 'toggle': {
@@ -1094,6 +1132,11 @@ document.addEventListener('click', (e) => {
   if (!$('#layer video')) audio()
   click(el.dataset.do, el.dataset.arg, el)
 })
+layer.addEventListener('change', ({ target }) => {
+  if (target.id !== 'tutorialTopic' || !target.value) return
+  click('seekTutorial', target.value)
+  target.selectedIndex = 0
+})
 document.addEventListener('input', (e) => {
   const { id, value } = e.target,
     p = current()
@@ -1149,7 +1192,7 @@ document.addEventListener('keydown', (e) => {
 async function setup() {
   const [info, content] = await Promise.all([fetchAccount(), request('./catalog').then((r) => r.json())])
   catalog = content
-  if (catalog.version !== '4.0.0') {
+  if (catalog.version !== '5.0.0') {
     root.innerHTML =
       '<main class="centerstage">' +
       heading('当前服务仍是旧版', '请重新运行「启动游戏.command」打开诸神轮转版。') +

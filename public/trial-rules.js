@@ -13,7 +13,7 @@ export function trialError(c, d) {
   if (![deck, hand, spirits, hex].every((a) => Array.isArray(a) && a.every(Number.isInteger)))
     return '牌组格式有误'
   if (hex.length > 3 || new Set(hex).size !== hex.length || hex.some((n) => !c.hex[n]))
-    return '最多选择 3 枚不同的海克斯'
+    return '最多选择 3 枚不同的神谕'
   for (const n of hex) {
     const conflict = hex.find((i) => c.hex[n].exclusiveWith.includes(c.hex[i].id))
     if (conflict != null) return c.hex[n].name + ' 与 ' + c.hex[conflict].name + ' 互斥'
@@ -25,7 +25,7 @@ export function trialError(c, d) {
     if (deck.filter((i) => i === n).length > card.perPlayerMax)
       return card.name + ' 最多 ' + card.perPlayerMax + ' 张'
   }
-  if (deck.includes(94) !== hex.includes(48)) return '塔罗斯仅由海克斯「百工造物主」获得'
+  if (deck.includes(94) !== hex.includes(48)) return '塔罗斯仅由神谕「百工造物主」获得'
   if (deck.includes(96) && deck.includes(97)) return '普罗透斯的不同形态合计限 1 张'
   const sp = hex.includes(73) ? 3 : 2
   if (deck.filter((n) => c.cards[n].rarity === 'SP').length > sp) return 'SP 角色最多 ' + sp + ' 张'

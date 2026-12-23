@@ -1,3 +1,4 @@
+import { leagueComparison } from './strategy.js'
 import { art, button as btn, card, cardTitle, data, esc, icon } from './ui.js'
 import { trialBuild, trialError, trialGearLimit } from './trial-rules.js'
 import { read, write } from './storage.js'
@@ -146,7 +147,7 @@ function selection(c, d) {
     ${[...new Set(d.deck)].map((n) => item(n, stepper(d, c.cards[n]))).join('') || '<small>从角色卡池加入第一张牌</small>'}
     <h3>神器 <small>专属 1 · 其余 ${gear.length - 1} / ${trialGearLimit(d.hex, d.deck)}</small></h3>
     ${relics}
-    <h3>海克斯 <small>${d.hex.length} / 3</small></h3>
+    <h3>神谕 <small>${d.hex.length} / 3</small></h3>
     ${d.hex.map((n) => `<div class="ws-picked" style="color:${tierColor[c.hex[n].tier]}"><button ${data('hexInfo', n)}>${icon('gem', 16)}${c.hex[n].name}</button>${drop('wsHex', n, c.hex[n].name)}</div>`).join('') || '<small>可选至多三枚，允许同阶</small>'}`
 }
 
@@ -172,12 +173,12 @@ export function workshop(c, p, modal) {
     </div>
     <div class="ws-summary">
       <span>${icon('cards', 16)} 出战 <b>${total}</b> 张</span>
-      <small>角色 ${d.deck.length} · 器灵 ${d.spirits.length} · 手牌 ${d.hand.length} · 海克斯 ${d.hex.length}/3</small>
+      <small>角色 ${d.deck.length} · 器灵 ${d.spirits.length} · 手牌 ${d.hand.length} · 神谕 ${d.hex.length}/3</small>
       ${btn('wsList', p.list ? '返回卡池' : '查看已选', '', 'tiny')}
     </div>
     <div class="ws-work ${p.list ? 'show-selection' : ''}">
       <section class="ws-source">
-        <nav>${['角色', '神器', '海克斯'].map((name, i) => `<button aria-pressed="${p.tab === i}" ${data('wsTab', i)}>${name}</button>`).join('')}</nav>
+        <nav>${['角色', '神器', '神谕'].map((name, i) => `<button aria-pressed="${p.tab === i}" ${data('wsTab', i)}>${name}</button>`).join('')}</nav>
         <div class="ws-filters">
           <input type="search" id="wsSearch" aria-label="搜索卡池" placeholder="名称或技能" value="${esc(p.query)}">
           <select id="wsFilter" aria-label="分类"><option value="">${p.tab === 2 ? '全部阶级' : '全部神域'}</option>${options(filters, p.filter)}</select>
@@ -186,7 +187,7 @@ export function workshop(c, p, modal) {
         <p>${help[p.tab]}</p>
         <div class="ws-pool ${p.tab === 2 ? 'hex-pool' : ''}">${poolMarkup(c, p)}</div>
       </section>
-      <aside class="ws-roster">${selection(c, d)}</aside>
+      <aside class="ws-roster"><p class="league-check">契约开启 · ${leagueComparison(c, d)}</p>${selection(c, d)}</aside>
     </div>
     <div class="ws-note" role="status">${esc(trialError(c, d) || (total ? '保存在当前浏览器 · 结界固定 9 席' : '出战牌库为空，首次需要翻牌时若仍无牌可翻将判负'))}</div>`,
     'workshop',

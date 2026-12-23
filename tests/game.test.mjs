@@ -69,24 +69,58 @@ function verifyField(f) {
   }
 }
 test('每套预组的连招组件齐全，同名角色按实际张数入库并遵守持有上限', () => {
-  // Required copies and augments for the combinations taught in the trial.
+  // The preview introduces the three packages. Check their main combinations
+  // and the artifact zones independently of the expanded list.
   const plans = [
-    { 14: 3, 22: 2, 23: 2, 24: 2 },
-    { 28: 4, 32: 3, 33: 2, 35: 2 },
-    { 57: 2, 81: 4, 82: 4, 89: 2, 90: 2 },
-    { 0: 2, 4: 2, 8: 1, 58: 4, 60: 4, 61: 3, 68: 2 },
-    { 72: 4, 74: 3, 77: 2, 78: 2, 95: 1 },
-    { 36: 4, 39: 4, 41: 4, 44: 2, 45: 2, 11: 2 },
+    {
+      preview: [23, 15, 22],
+      core: { 13: 2, 14: 4, 15: 4, 16: 4, 19: 3, 21: 3, 22: 2, 23: 2 },
+      hand: [111],
+      spirits: [100, 103, 112],
+    },
+    {
+      preview: [33, 35, 32],
+      core: { 5: 3, 25: 3, 28: 3, 30: 2, 32: 2, 33: 2, 34: 2, 35: 2 },
+      hand: [],
+      spirits: [123, 113, 114, 104],
+    },
+    {
+      preview: [89, 57, 90],
+      core: { 47: 3, 48: 2, 55: 2, 57: 2, 81: 4, 82: 3, 89: 2, 90: 2 },
+      hand: [122],
+      spirits: [106, 110],
+    },
+    {
+      preview: [68, 63, 8],
+      core: { 0: 1, 4: 1, 8: 1, 58: 2, 60: 1, 61: 2, 63: 2, 66: 2, 68: 2 },
+      hand: [119],
+      spirits: [107],
+    },
+    {
+      preview: [95, 74, 80],
+      core: { 69: 3, 71: 4, 72: 4, 74: 3, 78: 2, 79: 2, 80: 2, 95: 1, 99: 1 },
+      hand: [],
+      spirits: [125, 109, 121, 118],
+    },
+    {
+      preview: [44, 77, 45],
+      core: { 11: 2, 37: 2, 39: 3, 41: 3, 44: 2, 45: 2, 77: 2 },
+      hand: [115, 120],
+      spirits: [126, 116, 105],
+    },
   ]
+  const featured = new Set()
   assert.equal(catalog.quickDecks.length, plans.length)
   for (const [i, build] of catalog.quickDecks.entries()) {
     const { deck, groups, preview, spirits, hand, hex } = build
     const entries = groups.flatMap((g) => g.cards)
     assert.equal(new Set(entries.map(([n]) => n)).size, entries.length)
-    assert.equal(new Set(preview).size, 3)
+    assert.deepEqual(preview, plans[i].preview)
+    assert.deepEqual(hand, plans[i].hand)
+    assert.deepEqual(spirits, plans[i].spirits)
     assert.ok(preview.every((n) => deck.includes(n)))
     assert.deepEqual(hex, [])
-    for (const [id, count] of Object.entries(plans[i]))
+    for (const [id, count] of Object.entries(plans[i].core))
       assert.equal(deck.filter((n) => n === Number(id)).length, count, cards[id].name)
 
     const player = { deck: [], hex }
@@ -107,9 +141,9 @@ test('每套预组的连招组件齐全，同名角色按实际张数入库并�
         privateMarket({ ...player, shop: [] }).gearLimit,
     )
     assert.ok(!deck.includes(94))
-    if (i === 5) {
-      assert.deepEqual(hand, [115, 120])
-      assert.deepEqual(spirits, [126, 119, 116])
+    for (const n of new Set([...deck, ...gear, heroes[i].relic])) {
+      assert.ok(!featured.has(n), build.name + ' 与另一套预组共用 ' + cards[n].name)
+      featured.add(n)
     }
   }
 })
@@ -126,7 +160,7 @@ test('快速对决的六套流派与图鉴一致，人机和玩家共享构筑�
       const build = builds[p.hero]
       const loadout = g.matches[0].input.find((s) => s.id === p.id)
       assert.deepEqual(loadout.deck.slice().sort(), [...build.deck, ...build.spirits].sort())
-      assert.equal(loadout.deck.length, [34, 31, 31, 35, 35, 32][p.hero])
+      assert.equal(loadout.deck.length, [30, 25, 29, 23, 26, 22][p.hero])
       const physical = g.matches[0].state.sides.find((s) => s.id === p.id).deck
       assert.equal(new Set(physical.map((x) => x.uid)).size, loadout.deck.length)
       assert.deepEqual(physical.map((x) => x.n).sort(), loadout.deck.slice().sort())
@@ -344,7 +378,10 @@ test('莫比乌斯极简环可在牌库空时先回收退场牌，继续翻牌',
   assert.equal(m.state.sides[1].deck.length, 1)
   assert.deepEqual(m.state.prompt.options, ['翻开卡牌'])
   step(m, 'flip')
-  assert.equal(m.state.sides[1].field.n, 4)
+  const { field } = m.state.sides[1]
+  assert.equal(field.n, 4)
+  const buff = field.buffs.find((b) => b.source.includes('极简环'))
+  assert.deepEqual([buff.atk, buff.def], [1, 1])
   assert.equal(m.state.winner, null)
 })
 test('点金之触使角色沉默并归零攻击，防御和攻防来源仍可核对', () => {
@@ -667,6 +704,95 @@ function handbookAttack(player) {
   for (const kind of ['flip', 'equip', 'stand']) step(m, kind)
   return m
 }
+// Only fix the opening order. Use the preset's real hand, spirits, gold and
+// remaining copies, including the original contract setting.
+function presetAttack(hero, top) {
+  const loadout = quickMatch(hero).matches[0].input[0]
+  const rest = loadout.deck.slice()
+  for (const n of top) {
+    const i = rest.indexOf(n)
+    assert.ok(i >= 0, cards[n].name)
+    rest.splice(i, 1)
+  }
+  return handbookAttack({ ...loadout, id: 1, deck: top.concat(rest) })
+}
+test('神王雷霆起手给侍女装备雷霆矛，宙斯耗三层后仍有一层雷荷', () => {
+  const m = presetAttack(0, [15, 23])
+  for (const kind of ['flip', 'equip', 'attack', 'flip']) step(m, kind)
+  assert.equal(m.state.sides[1].lightning, 4)
+  step(m, 'choose', 3)
+  const p = m.state.sides[1]
+  assert.deepEqual([p.lightning, p.discharged], [1, 3])
+})
+test('深海逆流可指定克拉肯潜航挤占敌方结界，或让斯库拉逆流准备穿透', () => {
+  for (const n of [33, 32]) {
+    const m = presetAttack(1, [35])
+    step(m, 'flip')
+    step(m, 'choose', n === 33 ? 1 : 0)
+    step(m, 'target', m.state.prompt.cards.indexOf(n))
+    const [q, p] = m.state.sides
+    if (n === 33) {
+      assert.equal(p.deck.at(-1).n, 33)
+      assert.equal(q.slots, 1)
+    } else {
+      assert.equal(p.deck[0].n, 32)
+      assert.ok(p.deck[0].nextEntryPierce)
+    }
+  }
+})
+test('冥界四季的宁芙摆渡骸骨兵造成直伤，接着取回同一张牌', () => {
+  const m = presetAttack(2, [81, 48])
+  step(m, 'flip')
+  const uid = m.state.sides[1].field.card.uid
+  step(m, 'equip', 2)
+  for (const kind of ['attack', 'flip', 'target', 'target']) step(m, kind)
+  const p = m.state.sides[1]
+  assert.deepEqual([p.deck[0].uid, p.returns, p.slots], [uid, 1, 0])
+  assert.ok(m.state.events.some((e) => e.source === cards[81].name && e.hit === 4 && !e.combat))
+})
+test('戈耳工石阵合席后保留两名驻场角色，盖亚享受矮人加防与重装', () => {
+  const m = presetAttack(3, [58, 61, 66])
+  for (let i = 0; i < 2; i++) {
+    step(m, 'flip')
+    step(m, 'equip', 2)
+    step(m, 'attack')
+  }
+  step(m, 'flip')
+  step(m, 'choose', 1)
+  step(m, 'target')
+  step(m, 'equip', 2)
+  const p = m.state.sides[1]
+  assert.deepEqual(p.bar.map((x) => x.n), [58, 61])
+  assert.equal(p.slots, 1)
+  assert.deepEqual([p.field.def, p.field.heavy], [9, 4])
+})
+test('点金王庭用一金让潘多拉指定点数，彩虹女神接力迈达斯点金', () => {
+  const m = presetAttack(4, [99, 71, 71, 74, 95, 80])
+  step(m, 'flip')
+  step(m, 'choose', 1)
+  step(m, 'choose', 0)
+  for (const kind of ['attack', 'flip', 'peek', 'attack', 'flip']) step(m, kind)
+  const [q, p] = m.state.sides
+  assert.deepEqual([p.gold, p.field.n, p.field.twice], [7, 95, true])
+  assert.deepEqual([q.field.golden, q.field.silent, q.field.atk], [true, true, 0])
+})
+test('日月锻炉让月神效仿独眼巨人，连续铸灵两件起手神器并触发阿波罗', () => {
+  const m = presetAttack(5, [45, 41, 77])
+  step(m, 'flip')
+  step(m, 'equip', 2)
+  for (const kind of ['attack', 'flip', 'target']) step(m, kind)
+  step(m, 'equip', 1)
+  step(m, 'attack')
+  step(m, 'flip')
+  step(m, 'target', m.state.prompt.cards.indexOf(41))
+  step(m, 'target')
+  const p = m.state.sides[1]
+  assert.deepEqual(p.deck.slice(-2).map((x) => x.n), [115, 120])
+  assert.deepEqual([p.field.n, p.hand.length], [77, 0])
+  // The defender's Golden Fleece heals after each hit.
+  const hits = m.state.events.filter((e) => e.source === cards[45].name && !e.combat)
+  assert.deepEqual(hits.map((e) => e.hit), [1, 1])
+})
 test('赫利俄斯满足岩土矮人大地光环条件，登场加成翻倍', () => {
   const m = handbookAttack({ deck: [58, 78, 14] })
   for (const kind of ['flip', 'attack', 'flip']) step(m, kind)

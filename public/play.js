@@ -1,3 +1,4 @@
+import { deckSize as size, seatWarning, shopNote, oracleNote, rosterSummary, rosterOrder, stackPairs } from './strategy.js'
 import {
   esc,
   data,
@@ -17,12 +18,11 @@ import {
 } from './ui.js'
 import { fmt } from './keywords.js'
 import { buffBadge } from './buffs.js'
-export const ui = { tab: 'shop', skip: null, returnR: null, order: [], sink: -1, flip: -1 }
+export const ui = { tab: 'shop', skip: null, returnR: null, order: [], sink: -1, flip: -1, grouped: false, skipSwap: false }
 const list = (n) => Array.from({ length: n }, (_, i) => i)
 const player = (g, id) => (id === 6 ? g.mirror : g.players.find((p) => p.id === id))
 const user = (g, id) => esc(player(g, id)?.name)
 const opponent = (g) => g.pairs?.find((arr) => arr.includes(g.me.id))?.find((id) => id !== g.me.id)
-const size = (p) => p.deck.length + p.gear.filter((x) => x.spirit).length
 const big = (act, label, disabled = false) => btn(act, label, '', 'big gold', disabled)
 const choiceLabel = (pr, i, title) => {
   const ids = pr.cards
@@ -40,7 +40,7 @@ const zoneCard = (c, n, usage) =>
   `<div class="zone-card" ${usageData(usage)}>${card(c.cards[n])}${usageMarks(usage)}</div>`
 export function heroData(h, build) {
   const start = build || h.startingResources
-  return `<h3>${h.codename} · ${h.name}</h3><small>${h.playstyle}</small><h4>契约之力 · ${fmt(h.contractPower.name)}</h4><p>${fmt(h.contractPower.description)}</p>
+  return `<h3>${h.codename} · ${h.name}</h3><small>${h.playstyle}</small><h4>契约之力 · ${fmt(h.contractPower.name)}${build?.groups ? '（预组关闭）' : ''}</h4><p>${fmt(h.contractPower.description)}</p>
   <div class="row">${money(start.gold)}<small>结界 ${start.barrierSlots} 席</small>${btn('detail', h.exclusiveArtifact.name, h.relic, 'tiny')}</div>`
 }
 function lobby(g, c, live) {
@@ -150,9 +150,11 @@ function draft(g, c) {
     <div class="oracles">${p.options
       .map((i) => {
         const h = c.hex[i]
+        const note = oracleNote(c, p, i)
         return `<article class="oracle-card" style="--slot:${p.options.indexOf(i)}"><small>${h.category}</small>
       <i>${icon(hicon(i), 43)}</i><h3>${h.name}</h3><p>${fmt(h.effect)}</p>
-      <button class="oracle-accept" ${data('draft', i)} aria-label="接受神谕 · ${esc(h.name)}">${star} 接受神谕 ${star}</button></article>`
+      ${note ? '<div class="oracle-note">' + esc(note) + '</div>' : ''}
+      <button class="oracle-accept"  ${data('draft', i)} aria-label="接受神谕 · ${esc(h.name)}">${star} 接受神谕 ${star}</button></article>`
       })
       .join('')}</div>
     ${btn('redraft', icon('refresh', 18) + ' 刷新神谕　' + p.reroll + ' 次', '', '', !p.reroll)}</main>`
@@ -190,7 +192,8 @@ function shop(g, c) {
   <div class="shelf" data-scroll="shelf">${p.shop
     .map((s, i) => {
       if (!s) return `<div class="sold">${star}已购入</div>`
-      return `<div class="slot">${card(c.cards[s.n])}
+      const note = shopNote(c, p, s.n)
+      return `<div class="slot">${card(c.cards[s.n])}<span class="slot-note">${esc(note)}</span>
       <div class="buy">${btn('buy', s.capped ? '持有已满' : '购买 ' + money(s.price), i, 'gold', p.patience || s.capped || p.gold < s.price)}</div>
     </div>`
     })
@@ -239,12 +242,13 @@ function marketScreen(g, c) {
       ? '候选对手 · ' + candidates.join('、')
       : '下一战　VS　' + (candidates?.[0] ?? user(g, next))
   const excess = p.gear.length - 1 > p.gearLimit
+  const summary = rosterSummary(p)
   const overDeck = c.maxLeagueDeckSize != null && size(p) > c.maxLeagueDeckSize
   const roster = g.players.filter((x) => x.stage !== 'spectator')
   const count = roster.filter((x) => x.ready).length + ' / ' + roster.length
   return `<main class="market">
     <div class="markethead"><div class="row"><button ${data('heroInfo', p.hero)}>${avatar(122 + p.hero)}</button><div>
-    <h2>${g.playoff ? '四强终极备战 · +30 金' : g.sub === 2 ? '中场整备' : c.odds[g.round - 1].phaseName.split('（')[0]}</h2><small class="matchup">${matchup}</small></div></div>
+    <h2>${g.playoff ? '四强终极备战 · +' + c.playoffGold + ' 金' : g.sub === 2 ? '中场整备' : c.odds[g.round - 1].phaseName.split('（')[0]}</h2><small class="matchup">${matchup}</small></div></div>
     <div class="passives">${perks(p, c)}</div>
     <div class="wallet">${money(p.gold)} <span>${icon('shield', 17)} ${p.capacity} 席</span></div></div>
     ${at != null ? `<div class="priority">限量购权　${user(g, at)} 优先铸造天级神器 ${g.priority.includes(p.id) ? btn('pass', '放弃优先', '', 'tiny') : ''}</div>` : ''}
@@ -256,9 +260,9 @@ function marketScreen(g, c) {
     </div>
     ${ui.tab === 'shop' ? shop(g, c) : arsenal(g, c)}
     </div>
-    <div class="deckhead"><h3>出战 <em>${size(p)}${c.maxLeagueDeckSize ? '/' + c.maxLeagueDeckSize : ''} 张</em></h3><small>角色 ${p.deck.length} · 器灵 ${size(p) - p.deck.length}${p.clones ? ' · 泥偶 ×' + p.clones : ''}${p.hero === 4 && !p.sought ? ' · 点牌求购' : ''}</small>
-    <div class="deckactions">${btn('mtab', ui.tab === 'shop' ? '调整器灵' : '返回商店', ui.tab === 'shop' ? 'gear' : 'shop', 'tiny')}</div></div>
-    <div class="deckline" data-scroll="deck">${p.deck.map((n, i) => card(c.cards[n], 'manage', i)).join('')}${p.gear.map((o, i) => (o.spirit ? card(c.cards[o.n], 'mtab', 'gear') : '')).join('')}</div>
+    <div class="deckhead"><h3>出战 <em>${size(p)} 张</em></h3><small>上限 ${c.maxLeagueDeckSize} · ${summary.names} 种角色 · ${summary.clearing} 张可腾席 · ${size(p) - p.deck.length} 件器灵${p.clones ? ' · 泥偶 ×' + p.clones : ''}${p.hero === 4 && !p.sought ? ' · 点牌求购' : ''}</small>
+    <div class="deckactions">${btn('roster', '构筑分析', '', 'tiny')}${btn('groupDeck', ui.grouped ? '原顺序' : '按神域', '', 'tiny')}${btn('mtab', ui.tab === 'shop' ? '调整器灵' : '返回商店', ui.tab === 'shop' ? 'gear' : 'shop', 'tiny')}</div></div>
+    <div class="deckline" data-scroll="deck">${rosterOrder(c, p, ui.grouped).map(({ n, i }) => card(c.cards[n], 'manage', i)).join('')}${p.gear.map((o, i) => (o.spirit ? card(c.cards[o.n], 'mtab', 'gear') : '')).join('')}</div>
     <div class="marketfoot">
       <span>${count} 人已准备</span>
       ${excess ? '<em>暂存位有神器，请先铸造或回收</em>' : p.overflow != null ? '<em>请出售超限的' + c.cards[p.overflow].name + '</em>' : overDeck ? '<em>出战牌库超出 ' + c.maxLeagueDeckSize + ' 张上限，请出售多余角色或将器灵移回手牌</em>' : !size(p) ? '<em>出战牌库为空，无牌可翻时将判负</em>' : g.playoff ? '<span class="locknote">锁定后无法更改，淘汰赛每场以 ' + p.gold + ' 金开战</span>' : '<small>全员就绪后揭晓对手</small>'}
@@ -270,11 +274,11 @@ function marketScreen(g, c) {
 function playerBar(g, c, s) {
   const p = player(g, s.id)
   const title = g.me.quick ? (g.trialDecks?.[p.id] ?? c.quickDecks[p.hero]).name : c.heroes[p.hero].codename
-  const full = s.slots > s.limit
+  const warning = seatWarning(s)
   return `<div class="playerbar ${g.battle.prompt?.actor === s.id ? 'acting' : ''}"><button class="identity" data-player="${p.id}" ${data('heroInfo', p.hero)}>${avatar(122 + p.hero)}<span><b>${esc(p.name)}</b><small>${esc(title)}</small></span></button>${money(s.gold)}
   <div class="energies"><span>${icon('bolt', 15)}${fmt('雷荷')} ${s.lightning}</span><span>${icon('wave', 15)}${fmt('潮汐')} ${s.tide}</span></div>
   <div class="passives" data-seat="${p.id}">${perks(p, c)}</div>
-  <button ${data('zone', s.id + ':bar')}>${icon('shield', 18)} 结界 <em class="${full ? 'danger' : ''}">${s.slots}/${s.limit}</em></button>
+  <button ${data('zone', s.id + ':bar')}>${icon('shield', 18)} 结界 <em class="${warning ? 'danger' : ''}">${s.slots}/${s.limit}</em>${warning ? '<span class="seat-warning">' + warning + '</span>' : ''}</button>
   <button ${data('zone', s.id + ':exit')}>${icon('moon', 18)} 退场 <em>${s.exit.length}</em></button>
   <button ${data('zone', s.id + ':hand')}>${icon('gem', 18)} 神器 ${Array.isArray(s.hand) ? s.hand.length : s.hand}</button></div>`
 }
@@ -342,6 +346,19 @@ function outcome(g) {
       : '我方'
   return `<p class="outcome">${side}${esc(b.reasonDetail || b.reason)}。</p>`
 }
+function targetNote(pr, i, source) {
+  if (pr.label.endsWith('选择技能来源')) {
+    const text = source.skill.includes('【登场】') ? '登场技按条件发动' : '无登场技 · 溢流 +2/+2'
+    return `<span class="move-note">${text}</span>`
+  }
+  const seat = pr.seats?.[i]
+  if (!seat) return ''
+  const effect = seat.frees
+    ? pr.incoming == null ? '腾 1 席' : '原席可腾空，换入牌另计'
+    : '同席余 ' + seat.left + ' 张'
+  return `<span class="move-note${seat.frees ? ' frees' : ''}">${effect}</span>`
+}
+
 function promptArea(g, c) {
   const pr = g.battle.prompt,
     b = g.battle
@@ -353,6 +370,7 @@ function promptArea(g, c) {
       ${g.phase === 'battle' ? btn('rank', '等待其他擂台 · 查看进度', '', 'tiny') : ''}</div>`
   }
   const { actor, kind, options, cards } = pr
+  const field = b.sides.find((s) => s.id === actor)?.field
   const label = fmt(pr.label)
   if (kind === 'wait')
     return `<div class="command waiting"><h3>等待 ${user(g, actor)} 行动<span></span></h3><small>可点击场上卡牌查看技能</small></div>`
@@ -375,8 +393,15 @@ function promptArea(g, c) {
       <div class="row">${btn('reset', '重排')}${btn('sorted', '确认顺序', '', 'gold')}</div></div>`
   }
   if (kind === 'target' || kind === 'equip')
-    return `<div class="command extended"><h3>${label}</h3>
-    <div class="optioncards" data-scroll="targets">${cards.map((n, i) => `<div ${usageData(pr.usage?.[i])}>${pr.tags?.[i] ? '<small class="origin-tag">' + esc(pr.tags[i]) + '</small>' : ''}${entry(pr, i, c, 'option')}${btn('detail', '查看详情', n, 'tiny plain')}</div>`).join('')}</div>
+    return `<div class="command extended"><div class="target-title"><h3>${label}</h3>
+    ${pr.incoming != null ? '<small>刚翻开 ' + esc(c.cards[pr.incoming].name) + '，换防时先入结界</small>' : ''}
+    ${pr.label.startsWith('方阵换防') ? btn('pauseSwap', '本战跳过换防', '', 'tiny') : ''}
+    ${pr.label.startsWith('拟态') ? (field?.origin === 97
+      ? '<small>保留 6/6，登场技结算两次，通常离场进退场区</small>'
+      : '<small>保留 4/4，通常首次战败潜航，再次战败进退场区</small>') : ''}
+    ${pr.label.startsWith('效仿') ? '<small>保留本体，只结算目标的登场技</small>' : ''}
+    ${pr.label.startsWith('重塑') ? '<small>改用目标的基础攻防与技能，保留已有加成</small>' : ''}</div>
+    <div class="optioncards" data-scroll="targets">${cards.map((n, i) => `<div ${usageData(pr.usage?.[i])}>${pr.tags?.[i] ? '<small class="origin-tag">' + esc(pr.tags[i]) + '</small>' : ''}${entry(pr, i, c, 'option')}${targetNote(pr, i, c.cards[n])}${btn('detail', '查看详情', n, 'tiny plain')}</div>`).join('')}</div>
     ${options.length > cards.length ? btn('option', options.at(-1), cards.length, 'gold') : ''}</div>`
   const sign =
     kind === 'roll'
@@ -426,17 +451,29 @@ function selection(c, title, hint, items, act, allowed = items) {
 }
 function supply(g, c) {
   const { queue, rarity, offers, choices } = g.supply
-  const mine = queue[0] === g.me.id
+  const mine = choices.length > 0
   const title = rarity === '地' ? '地级神器补给' : rarity + ' 逆序选秀'
   const hint = mine
     ? rarity === '地'
-      ? '轮到你免费选取一件'
+      ? '所有人同时选择 · 免费领取一件未获得过的神器'
       : '轮到你免费选取一张'
-    : '等待 ' + user(g, queue[0]) + ' 选择'
+    : rarity === '地' ? '等待其余玩家领取' : '等待 ' + user(g, queue[0]) + ' 选择'
   const items = rarity === '地' ? choices : offers
   if (!items.length) return `<main class="centerstage">${heading(title, hint)}${rankList(g, c)}</main>`
   return selection(c, title, hint + '　·　剩余 ' + queue.length + ' 人', items, 'claim', choices)
 }
+export function recapMarkup(r, c) {
+  if (!r) return ''
+  const names = (ns) => ns.map((n) => esc(c.cards[n].name)).join('、')
+  const note = (e, label) => e ? `<span>第 ${e.turn} 回合 · ${label} ${esc(c.cards[e.n].name)}</span>` : ''
+  return `<div class="battle-recap">
+    <strong>余牌 ${r.remaining} 张　结界 ${r.slots}/${c.barrierSlots} 席　角色登场 ${r.roles - r.unplayed}/${r.roles}</strong>
+    ${note(r.lastClear, '最近腾席')}${note(r.lastSeat, r.lastSeat?.forced ? '被迫新开席' : '最近新开席')}
+    ${r.missed.length ? '<span>未登场的 SSR / SP　' + names(r.missed) + '</span>' : ''}
+    ${r.inHand.length ? '<span>结束时仍在手中　' + names(r.inHand) + '</span>' : ''}
+  </div>`
+}
+
 function results(g, c) {
   const b = g.battle,
     p = g.me,
@@ -461,12 +498,18 @@ function results(g, c) {
     <div class="resultstats paper">
     ${h ? `<h3>${won ? '胜利' : '落败'}　<em>+${h.delta[0]} VP</em></h3>` : g.playoff ? `<h3>常规赛 #${g.seeds.indexOf(p.id) + 1}　·　${end ? '最终第 ' + (rank + 1) + ' 名' : g.tables.map((t) => user(g, t.winner) + ' 晋级').join('　')}</h3>` : ''}
     ${outcome(g)}
+    ${recapMarkup(b.recap, c)}
     ${h ? `<div class="row center">${money((h.delta[1] >= 0 ? '+' : '') + h.delta[1])} ${h.bonus.map((t) => '<em>' + t + '</em>').join('')}</div>` : ''}</div>
     ${g.mode !== 'quick' ? rankList(g, c) : ''}
+    ${h && p.played === 1 ? '<small>可在顶部开启「自动推进」，装备和技能仍由你选择。</small>' : ''}
     <div class="row center">${btn('log', '擂台战报')}${g.mode === 'quick' ? btn('newTrial', '再选流派') : ''}${end ? big('home', '返回主界面') : p.spoils ? '<small>完胜战利品</small>' + btn('next', '永恒刷新券 ×1', 'ticket', 'gold') + btn('next', '下轮神器减 2 金', 'discount') : big('next', p.ready ? '等待其他玩家' : next, p.ready)}</div></main>`
 }
 function rankList(g, c) {
-  return `<div class="ranking">${g.ranking
+  const fourth = player(g, g.ranking[3])
+  const remaining = c.winVP.flatMap((n) => [n, n]).slice(g.me.played).reduce((a, b) => a + b, 0)
+  const progress = !g.playoff && fourth && g.phase !== 'end' ?
+    `<p class="race">${g.players.length === 4 ? '全员晋级 · 争夺高种子' : '当前第四名 ' + fourth.score + ' VP'}　·　你还可争取 ${remaining} VP</p>` : ''
+  return `${progress}<div class="ranking">${g.ranking
     .map((id, i) => {
       const p = player(g, id)
       return `<div class="rankline ${g.me.id === id ? 'mine' : ''}"><em>${i + 1}</em>${avatar(122 + p.hero)}<span>${esc(p.name)}${p.bot ? '<small> 人机</small>' : ''}</span>${g.phase === 'end' ? '<small>' + c.titles[i].title + '</small>' : `<div class="passives">${perks(p, c)}</div>`}
@@ -507,12 +550,14 @@ export function playPanel(g, c, m, modal) {
     case 'start':
       return modal(
         '补齐空位',
-        `<p>当前有 ${g.players.length} 名真人玩家。空余的 ${6 - g.players.length} 个席位将由人机参与本次联赛。</p>${btn('fill', '补齐并开始', '', 'gold widebtn')}${[4, 5].includes(g.players.length) ? btn('compact', g.players.length === 4 ? '四人紧凑局' : '五人镜像局', '', 'widebtn') : ''}${btn('close', '等待好友', '', 'widebtn')}`,
+        `<p>当前有 ${g.players.length} 名真人玩家。空余的 ${6 - g.players.length} 个席位可由人机补齐。</p>${g.players.length === 4 ? '<p>四人紧凑局全员晋级，常规赛争夺选攻守与整理牌顶的种子特权。</p>' : g.players.length === 5 ? '<p>五人镜像局每战一人挑战相邻排名的幻影。前四名晋级。</p>' : ''}${btn('fill', '补齐并开始', '', 'gold widebtn')}${[4, 5].includes(g.players.length) ? btn('compact', g.players.length === 4 ? '四人紧凑局' : '五人镜像局', '', 'widebtn') : ''}${btn('close', '等待好友', '', 'widebtn')}`,
       )
     case 'rank':
       return modal(
         '联赛排行',
         rankList(g, c) +
+          (g.round && !g.playoff && !p.quick ? '<p>本轮每胜 +' + c.winVP[g.round - 1] + ' VP · 桂冠「' + c.highlights[g.round - 1].award + '」当前成绩 ' + p.metric + '</p><p>' + fmt(c.highlights[g.round - 1].condition) + '获得永恒刷新券 ×1。</p>' : '') +
+          (p.history.some((h) => h.mirrorOf != null) ? '<p>幻影对战　' + p.history.filter((h) => h.mirrorOf != null).map((h) => h.turn + ' · ' + user(g, h.mirrorOf) + '的幻影 ' + (h.won ? '胜' : '负')).join('　') + '</p>' : '') +
           (g.candidates
             ? '<p>候选对手 · ' +
               g.candidates.map((id) => (id === 6 ? '幻影镜像' : user(g, id))).join('、') +
@@ -522,7 +567,7 @@ export function playPanel(g, c, m, modal) {
         'medium',
       )
     case 'log':
-      return modal('擂台战报', log(g), 'medium')
+      return modal('擂台战报', recapMarkup(g.battle.recap, c) + (g.battle.seq > 60 ? '<small>显示最近 60 条记录</small>' : '') + log(g), 'medium')
     case 'zone': {
       const [id, z] = m.arg.split(':'),
         s = g.battle.sides.find((x) => x.id === Number(id))
@@ -576,6 +621,21 @@ export function playPanel(g, c, m, modal) {
         'medium',
       )
     }
+    case 'roster': {
+      const r = rosterSummary(p)
+      const stacks = stackPairs(c, p).map((pair) => pair.map((k) => esc(c.cards[k].name)).join(' ＋ '))
+      const copies = [...new Set(p.deck)].map((k) => [k, p.deck.filter((x) => x === k).length])
+      const active = p.hex.map((k) => oracleNote(c, p, k)).filter(Boolean)
+      return modal('构筑分析', `<div class="roster-review">
+        <h3>${size(p)} 张出战 · 上限 ${c.maxLeagueDeckSize} 张</h3>
+        <p>${p.deck.length} 张角色，${r.names} 种名字，${r.duplicates} 张重复。${size(p) - p.deck.length} 件器灵入库，离场通常归手。</p>
+        <p>结界有 ${p.capacity} 席。同名和官兵可共席，石化与敌方入侵会打破叠席。牌库越厚，关键角色越可能来不及上场。</p>
+        ${stacks.length ? '<p>可共席的不同角色　' + stacks.join('、') + '</p>' : ''}
+        <p>${r.clearing} 张角色能主动移出结界牌或合席，发动仍需满足技能条件。${r.producing + r.using ? '产雷荷 ' + r.producing + ' 张，耗雷荷 ' + r.using + ' 张。' : ''}</p>
+        ${active.map((x) => '<p>' + esc(x) + '</p>').join('')}
+        <h3>同名统计</h3><div class="row">${copies.map(([k, count]) => btn('detail', c.cards[k].name + ' ×' + count, k, 'tiny')).join('')}</div>
+      </div>`, 'medium')
+    }
     case 'manage': {
       if (n == null) return modal('牌库已更新', '请重新选择')
       const o = c.cards[n],
@@ -585,6 +645,7 @@ export function playPanel(g, c, m, modal) {
       return modal(
         '管理卡牌',
         `<div class="detail">${card(o)}<article><h2>${o.name}</h2><small>持有 ${p.deck.filter((k) => k === n).length} 张${g.availability && o.publicCopies ? ' · 公共池剩余 ' + g.availability[n] + ' 张' : ''}${p.sources[i] === 'clone' ? ' · 泥偶复制' : ''}${n === 96 ? ' · 拟态 ' + p.mimics + '/3' : ''}</small><p>${fmt(o.skill)}</p>
+        ${canUpgrade ? '<h4>晋升后替换原技能 · ' + c.cards[n + 4].name + '</h4><p>' + fmt(c.cards[n + 4].skill) + '</p>' : ''}
         <div class="row">${canUpgrade ? btn('upgrade', upgrade, i, 'gold') : ''}
         ${refund != null ? btn('sell', '卖出 ' + money(refund), i) : ''}
         ${p.clones > 0 && ['N', 'R'].includes(o.rarity) ? btn('clone', '泥偶复制 · 余 ' + p.clones, i) : ''}
@@ -604,7 +665,7 @@ export function playPanel(g, c, m, modal) {
         .map((o) => {
           const left = g.supplies[o.n - 100]
           const blocked = p.acquired.includes(o.n)
-            ? '已获取'
+            ? p.gear.some((x) => x.n === o.n) ? '已持有' : '本局已取过'
             : !left
               ? '已售罄'
               : m.grade === '地'
@@ -636,6 +697,10 @@ export async function playAction(
     pr = b?.prompt
   const decide = (value) => move('move', { step: b.step, value })
   switch (act) {
+    case 'groupDeck':
+      ui.grouped = !ui.grouped
+      return render()
+    case 'roster':
     case 'manage':
     case 'log':
     case 'zone':

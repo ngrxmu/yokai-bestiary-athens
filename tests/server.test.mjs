@@ -59,7 +59,10 @@ test('HTTP 实机房间的独立席位、越权拒绝、重复操作与重启恢
   const server = roomServer(t)
   const { dir, launch, stop, post } = server
   const oldFile = join(dir, '654321.json')
-  const oldRoom = JSON.stringify({ game: { code: '654321', phase: 'battle' }, updated: Date.now() })
+  const oldRoom = JSON.stringify({
+    game: { code: '654321', phase: 'battle', rulesVersion: '4.0.0', rulesBuild: '4.0.0-r4' },
+    updated: Date.now(),
+  })
   writeFileSync(oldFile, oldRoom)
   await launch()
   const { url } = server
@@ -79,8 +82,8 @@ test('HTTP 实机房间的独立席位、越权拒绝、重复操作与重启恢
   const noType = await fetch(url + '/api', { method: 'POST' })
   assert.equal(noType.headers.get('cache-control'), 'no-store')
   const catalog = await (await fetch(url + '/catalog')).json()
-  assert.equal(catalog.version, '4.0.0')
-  assert.equal(catalog.build, '4.0.0-r4')
+  assert.equal(catalog.version, '5.0.0')
+  assert.equal(catalog.build, '5.0.0')
   for (const file of ['trailer/video.mp4', 'trailer/teaser.mp4', 'tutorial/narration.wav'])
     assert.equal((await fetch(url + '/' + file)).status, 404)
   assert.ok(catalog.tutorial)

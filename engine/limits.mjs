@@ -1,3 +1,4 @@
+import { oracleLimits } from './catalog.mjs'
 // These keys are the engine's actual counters. One card can spend, for
 // example, its entry effect without spending its resident or victory effect.
 export const physical = (x, key) => key + '#' + x.uid
@@ -113,7 +114,7 @@ const augments = {
   40: [['bribe', '佣兵', 2]],
   42: [['firstSpirit', '双倍归手']],
   43: [['recast', '铸灵', 2]],
-  49: [['ember', '焚毁', 3]],
+  49: [['ember', '焚毁', oracleLimits.embers]],
   56: [['tree', '轮回', 2]],
   58: [['flood', '退场潜航', 4]],
   59: [['pantheon', '双倍登场', 3]],
@@ -123,6 +124,7 @@ const augments = {
   64: [['demoFerry', '战败摆渡', 2]],
   68: [['armory', '神兵库充能']],
   70: [['throne', '双倍登场', 2]],
+  71: [['blood', '血脉强化', oracleLimits.bloodline]],
   72: [['cut', '剪断命线', 2]],
   76: [['furies', '沉默敌方', 2]],
 }

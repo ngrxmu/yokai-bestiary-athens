@@ -1,7 +1,7 @@
 # 雅典篇 v3.3.0 逐张核对记录（历史归档）
 
 > [!NOTE]
-> 本文档为 **v3.3.0 历史核对记录**，保留作演进参考。当前 v4.0.0（build `4.0.0-r4`）的正式卡面、神谕、赛制与数值请以 [雅典篇规则手册](../雅典篇规则手册.md)、`design/*.json` 及 [balance.md](balance.md) 为准。
+> 本文档为 **v3.3.0 历史核对记录**，保留作演进参考。当前 v5.0.0的正式卡面、神谕、赛制与数值请以 [雅典篇规则手册](../雅典篇规则手册.md)、`design/*.json` 及 [平衡复测](balance-v5.0.0.md) 为准。
 
 本次核对以[角色与神器](../design/athens_cards.json)、[契约者专属神器](../design/athens_players.json)、[海克斯](../design/athens_hextech.json)、[商店](../design/athens_shop_pool.json)、[赛制](../design/athens_tournament_rules.json)和[手册](../雅典篇规则手册.md)为准。编号对应 [catalog](../engine/catalog.mjs) 的数组下标，神器编号与画稿编号分离。海克斯单独从 0 编号。
 

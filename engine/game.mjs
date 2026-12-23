@@ -13,7 +13,8 @@ import {
   tournament,
   barrierSlots,
 } from './catalog.mjs'
-import { makeMatch, submit, battleView, botChoice, battleFinished } from './battle.mjs'
+import { buildPlan, preferredCard } from './bot-plan.mjs'
+import { makeMatch, submit, battleView, botChoice, battleFinished, recap } from './battle.mjs'
 import {
   market,
   prepare,
@@ -32,6 +33,7 @@ export function createGame(code, mode = 'online') {
   return {
     code,
     rulesVersion: catalog.version,
+    rulesBuild: catalog.build,
     mode,
     host: 0,
     players: [],
@@ -355,6 +357,8 @@ function award(g, m) {
     if (g.round === 1) p.control += s.control
     p.history.push({
       id: other.id,
+      mirrorOf: other.id === 6 ? g.mirror.src : undefined,
+      recap: recap(m, p.id),
       won,
       reason: b.reason,
       bonus,
@@ -384,6 +388,16 @@ function settle(g) {
   for (const m of g.matches) {
     if (!m.scored && battleFinished(m.state)) {
       if (!g.playoff && g.mode !== 'quick') award(g, m)
+      if (g.playoff) {
+        for (const { id } of m.input) {
+          const p = find(g, id)
+          p.knockout ??= []
+          p.knockout.push({
+            turn: { semi: '半决赛', final: '总决赛', tiebreak: '资格加赛' }[g.playoff],
+            reason: m.state.reason, won: id === m.state.winner, recap: recap(m, id),
+          })
+        }
+      }
       m.scored = true
     }
   }
@@ -394,6 +408,7 @@ function settle(g) {
       p.played++
       p.history.push({
         id: g.seats.find((id) => id !== p.id),
+        recap: recap(g.matches[0], p.id),
         won: winners[0] === p.id,
         reason: g.matches[0].state.reason,
         bonus: [],
@@ -422,11 +437,8 @@ function settle(g) {
       (p, q) => q.metric - p.metric || (g.round === 1 ? q.control - p.control : 0) || p.score - q.score,
     )[0]
     best.tickets++
-    best.history
-      .at(-1)
-      .bonus.push(
-        '史诗桂冠 · ' + tournament.grandRoundRewards.grandRoundHighlightAward.rotationPool[g.round - 1].award,
-      )
+    const award = catalog.highlights[g.round - 1].award
+    best.history.at(-1).bonus.push('史诗桂冠 · ' + award + ' · 成绩 ' + best.metric + ' · 永恒刷新券 +1')
     if (g.round === 6) {
       g.seeds = ranking(g)
       if (g.seeds.length > 4) {
@@ -467,9 +479,13 @@ function choices(g, p) {
   const legal = offers.filter((o) => canOwn(p, o.n))
   return (legal.length ? legal : offers).map((o) => o.n)
 }
+function canClaim({ rarity, queue }, id) {
+  return rarity === '地' ? queue.includes(id) : queue[0] === id
+}
 function claim(g, p, n) {
   const { rarity, offers, queue } = g.supply
-  check(queue[0] === p.id && choices(g, p).includes(n), '请按逆序顺位选择可领取的卡牌')
+  check(canClaim(g.supply, p.id) && choices(g, p).includes(n),
+    rarity === '地' ? '该神器已领取或不可用' : '请按逆序顺位选择可领取的卡牌')
   if (rarity === '地') grantRelic(g, p, n)
   else {
     const [item] = offers.splice(
@@ -479,27 +495,34 @@ function claim(g, p, n) {
     if (!canOwn(p, n)) p.overflow = n
     addCard(p, n, item.source)
   }
-  queue.shift()
+  queue.splice(queue.indexOf(p.id), 1)
 }
 function advance(g) {
   // Consume unattended decisions until a real player has something to do.
   while (true) {
     if (g.phase === 'supply') {
       const { queue, rarity, offers } = g.supply
-      if (queue.length) {
-        const p = find(g, queue[0]),
-          options = choices(g, p)
-        if (!options.length) queue.shift()
-        else if (p.bot) claim(g, p, pick(options))
-        else return
-      } else if (rarity !== '地') {
-        for (const o of offers) if (o.source === 'stock') g.stock[o.n]++
-        startSupply(g, '地')
-      } else {
+      if (rarity === '地') {
+        // Each player can claim each earth relic only once. Everyone can choose
+        // independently, including a bot behind a human or a played-out collection.
+        for (const id of [...queue]) {
+          const p = find(g, id)
+          const options = choices(g, p)
+          if (!options.length) queue.splice(queue.indexOf(id), 1)
+          else if (p.bot) claim(g, p, pick(options))
+        }
+        if (queue.length) return
         delete g.supply
         g.round++
         g.sub = 1
         newRound(g)
+      } else if (queue.length) {
+        const p = find(g, queue[0])
+        if (!p.bot) return
+        claim(g, p, preferredCard(p, buildPlan(g, p), choices(g, p)))
+      } else {
+        for (const o of offers) if (o.source === 'stock') g.stock[o.n]++
+        startSupply(g, '地')
       }
     } else if (g.phase === 'prep') {
       if (!g.players.every((p) => p.ready)) return
@@ -629,7 +652,7 @@ export function view(g, id) {
       rarity: supply.rarity,
       queue: supply.queue,
       offers: supply.offers.map((o) => o.n),
-      choices: supply.queue[0] === id ? choices(g, p) : [],
+      choices: canClaim(supply, id) ? choices(g, p) : [],
     },
     ranking: ranking(g),
     me: privateMarket(p),

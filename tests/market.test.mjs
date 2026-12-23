@@ -91,6 +91,7 @@ test('共享展示位不占牌，最后一份成交后拒绝旧请求并补齐�
   assert.throws(() => market(g, q, buy))
   syncShops(g)
   assert.notEqual(q.shop[0].n, 23)
+  assert.match(q.notice, /已更新 1 个商品位/)
   assert.throws(() => market(g, q, buy))
   assert.equal(q.gold, 20)
   assert.equal(g.stock[23], 0)
@@ -339,7 +340,8 @@ test('秘库仅神谕可取，普罗透斯累计三次拟态后自动进化，�
   assert.deepEqual(g.reserve.slice(96, 98), [2, 2])
 })
 
-test('终极商店人机可购入主神，保留已叠席的同名角色', () => {
+test('终极商店人机可购入主神，保留已叠席的同名角色', (t) => {
+  t.mock.method(Math, 'random', () => 0.25)
   const { g, p, own } = prep(1, 6)
   g.playoff = 'shop'
   p.wins = 3
@@ -438,4 +440,34 @@ test('奇点魔盒的指定二选一保留缺货选项，补发赠牌不增加�
   play('reward', { n: 95 })
   play('sell', { i: 0, n: 95 })
   assert.equal(g.reserve[95], 0)
+})
+
+test('转向民主制时回收多出的神器，极简环将入库器灵计入张数', () => {
+  const { g, p, own } = prep(0, 6)
+  p.hex = [27, 64]
+  p.gold = 0
+  p.patience = true
+  for (const n of [...range(8), ...range(8), 44, 23]) own(n)
+  for (const n of [111, 112, 113, 103]) grantRelic(g, p, n)
+  const stock = g.stock[103]
+  botPrepare(g, p)
+  assert.ok(p.ready)
+  assert.equal(p.deck.length + p.gear.filter((x) => x.spirit).length, 16)
+  assert.ok(!p.deck.includes(44) && !p.deck.includes(23))
+  assert.equal(g.stock[103], stock + 1)
+})
+
+test('暂存地级无法替代火神提供的天级位置，人机也不拆掉无法转型的阵容', () => {
+  const { g, p, own, play } = prep(0, 6)
+  p.hex = [64]
+  p.gold = 0
+  p.patience = true
+  for (const n of [44, 23]) own(n)
+  for (const n of [111, 112, 113, 114, 103]) grantRelic(g, p, n)
+  assert.throws(() => play('sell', { i: 0, n: 44 }), /神器上限/)
+  own(44)
+  botPrepare(g, p)
+  assert.ok(p.ready)
+  assert.deepEqual(p.deck, [44, 23, 44])
+  assert.equal(p.gear.filter((x) => earth.includes(x.n)).length, 0)
 })

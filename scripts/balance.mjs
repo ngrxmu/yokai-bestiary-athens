@@ -3,6 +3,7 @@ import { quickDecks, equipQuickDeck } from '../engine/quick.mjs'
 import { heroes, range } from '../engine/catalog.mjs'
 import { battleFinished, replay } from '../engine/battle.mjs'
 const samples = Number(process.argv[2] || 100)
+const offset = Number(process.argv[3] || 0)
 const decks = quickDecks.map((build, hero) => {
   const p = { hero, gear: [{ n: heroes[hero].relic, spirit: false }] }
   equipQuickDeck(p)
@@ -28,7 +29,7 @@ for (const i of ids)
         { ...decks[j], id: 1 },
       ]
       for (let k = 0; k < samples; k++) {
-        const seed = Math.imul(0x9e3779b9, k + 1) >>> 0
+        const seed = Math.imul(0x9e3779b9, offset + k + 1) >>> 0
         const m = { input, seed, moves: [] }
         try {
           const b = replay(m, true)

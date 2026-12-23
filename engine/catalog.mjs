@@ -69,11 +69,16 @@ heroes.forEach((h, i) => {
 export const odds = shop.dCardMechanics.roundShopOdds
 export const barrierSlots = shop.gameFlowAndEconomy.barrierSlots
 export const maxLeagueDeckSize = shop.gameFlowAndEconomy.maxLeagueDeckSize
+export const oracleLimits = { loopSize: 16, embers: 1, bloodline: 4, bloodBonus: 2 }
 export const catalog = {
+  oracleLimits,
   version: base.meta.version,
-  build: base.meta.version + '-r4',
+  build: base.meta.version,
   barrierSlots,
   maxLeagueDeckSize,
+  winVP: tournament.subRoundRewards.victoryPointsBySubRound.map((r) => r.winVP),
+  playoffGold: tournament.matchmakingSystem.sixPlayerSchedule.phaseD_Top4Playoffs.finalBuildStipendGold,
+  highlights: tournament.grandRoundRewards.grandRoundHighlightAward.rotationPool,
   customTrial: true,
   cards,
   heroes,

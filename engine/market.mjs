@@ -1,3 +1,4 @@
+import { buildPlan, cardValue, oracleFit, preferredCard } from './bot-plan.mjs'
 import { trialGearLimit } from '../public/trial-rules.js'
 import {
   cards as C,
@@ -103,6 +104,8 @@ export function syncShops(g) {
         missing.push(s)
       else shown.push(n)
     }
+    if (missing.length && !p.bot && !p.ready)
+      p.notice = '库存或持有量有变，已更新 ' + missing.length + ' 个商品位'
     for (const s of missing) {
       const n = draw(g, p, C[s.n].rarity, shown)
       if (n == null) p.shop[p.shop.indexOf(s)] = null
@@ -388,8 +391,7 @@ export function market(g, p, a) {
     check(validDeck)
     const c = C[n]
     check(c.sellRefundGold != null, '该角色不可出售')
-    if (n === 44 && count(p, 44) === 1 && held(p) >= gearLimit(p) && !p.gear.some((x) => earth.includes(x.n)))
-      check(false, '请先保留火神以维持当前天级神器上限')
+    check(canSell(p, n), '请先保留火神以维持当前天级神器上限')
     p.gold += c.sellRefundGold
     returnCopy(g, p, i)
     p.deck.splice(i, 1)
@@ -447,127 +449,155 @@ export function market(g, p, a) {
   }
   throw Error('操作无效')
 }
-// Replace individual low-tier cards without breaking stacks, the democracy
-// condition or the treasury bonus. All purchases use the visible shop.
-function improveRoster(g, p) {
+// All bot actions pass through the same inventory, price and lock checks as player actions.
+function canSell(p, n, allCopies = false) {
+  if (C[n].sellRefundGold == null) return false
+  if (n !== 44 || (!allCopies && count(p, n) > 1)) return true
+  // The forge can hold an extra earth relic even with a full set of heavenly
+  // relics. Selling that material cannot free a permanent slot for the latter.
+  return p.gear.filter((x) => heaven.includes(x.n)).length < gearLimit(p)
+}
+
+function weakest(p, plan, preserveStacks = false) {
+  let value = Infinity, i = -1
+  for (const [j, n] of p.deck.entries()) {
+    if (!canSell(p, n) || (preserveStacks && count(p, n) > 1)) continue
+    if (n === 44 && count(p, n) === 1 && held(p) >= gearLimit(p)) continue
+    const score = cardValue(p, plan, n, true)
+    if (score < value) {
+      value = score
+      i = j
+    }
+  }
+  return { i, value }
+}
+
+function improveRoster(g, p, plan) {
   if (g.round < 3 || p.patience) return
-  const budget = () => p.gold - (has(p, 62) ? 20 : g.playoff ? 3 : 8)
-  const democracy = has(p, 64) && !p.deck.some(high)
-  for (let k = 0; k < (g.playoff ? 12 : 4) && budget() >= 4; k++) {
-    const replace = p.deck.findIndex(
-      (n) => !isTalos(n) && count(p, n) === 1 && (C[n].rarity === 'N' || (!democracy && C[n].rarity === 'R')),
-    )
-    if (replace < 0) break
-    const choices = p.shop.filter(
-      (s) =>
-        s &&
-        g.stock[s.n] > 0 &&
-        canOwn(p, s.n) &&
-        (!democracy || !high(s.n)) &&
-        ['SR', 'SSR'].includes(C[s.n].rarity) &&
-        price(p, s.n) <= budget(),
-    )
-    if (!choices.length) {
+  const reserve = has(p, 62) ? 20 : g.playoff ? 2 : 5
+  const budget = () => p.gold - reserve
+  // Bound the number of rerolls, and never break a stack for a small gain.
+  for (let k = 0; k < (g.playoff ? 14 : 5) && budget() >= 2; k++) {
+    const { i, value } = weakest(p, plan, true)
+    if (i < 0) break
+    const available = p.shop.filter((s) => s && g.stock[s.n] && canOwn(p, s.n) &&
+      price(p, s.n) <= budget() && (!plan.democracy || !high(s.n)))
+    const n = available.length && preferredCard(p, plan, available.map((s) => s.n))
+    if (available.length && cardValue(p, plan, n) >= value + 2) {
+      market(g, p, { type: 'sell', i, n: p.deck[i] })
+      market(g, p, { type: 'buy', i: p.shop.findIndex((s) => s?.n === n), n })
+    } else {
       if (!p.temp && !p.tickets && budget() < 4 + rerollCost(p)) break
       market(g, p, { type: 'refresh' })
-      continue
     }
-    const best = choices.sort((a, b) => C[b.n].buyCostGold - C[a.n].buyCostGold)[0]
-    market(g, p, { type: 'sell', i: replace, n: p.deck[replace] })
-    market(g, p, { type: 'buy', i: p.shop.indexOf(best), n: best.n })
   }
 }
+function draftPlan(g, p) {
+  const plan = buildPlan(g, p)
+  const rating = (i) => oracleFit(p, plan, i)
+  // Retry a poor fit without fishing indefinitely for one particular oracle.
+  if (p.reroll && p.options.every((i) => rating(i) <= 1) && p.options.some((i) => rating(i) < 0))
+    market(g, p, { type: 'redraft' })
+  const best = Math.max(...p.options.map(rating))
+  market(g, p, { type: 'draft', i: pick(p.options.filter((i) => rating(i) === best)) })
+}
+
 export function botPrepare(g, p) {
   const chooseRewards = () => {
-    while (p.reward?.length) market(g, p, { type: 'reward', n: pick(p.reward) })
+    while (p.reward?.length) {
+      const n = p.reward[0] >= 100 ? pick(p.reward) : preferredCard(p, buildPlan(g, p), p.reward)
+      market(g, p, { type: 'reward', n })
+    }
   }
   chooseRewards()
-  if (p.stage === 'draft') market(g, p, { type: 'draft', i: pick(p.options) })
+  if (p.stage === 'draft') draftPlan(g, p)
   chooseRewards()
   if (p.stage === 'pack') {
     p.revealed = range(6)
     market(g, p, { type: 'pack', i: pick([0, 1, 2]), r: pick([3, 4, 5]) })
     chooseRewards()
   }
-  const democracy = has(p, 64) && !p.deck.some(high)
-  if (p.overflow != null) {
-    const i = p.deck.indexOf(p.overflow)
-    market(g, p, { type: 'sell', i, n: p.deck[i] })
-  }
-  if (!p.patience) {
-    for (let k = 0; k < (g.playoff ? 8 : 4) && deckSize(p) < maxLeagueDeckSize; k++) {
-      const options = range(5).filter((i) => {
-        const n = p.shop[i]?.n
-        return (
-          n != null && g.stock[n] > 0 && price(p, n) <= p.gold && canOwn(p, n) && (!democracy || !high(n))
-        )
-      })
-      if (options.length) {
-        const i = options.sort((a, b) => price(p, p.shop[a].n) - price(p, p.shop[b].n))[0]
-        market(g, p, { type: 'buy', i, n: p.shop[i].n })
-      } else break
-    }
-  }
+  const sell = (i) => market(g, p, { type: 'sell', i, n: p.deck[i] })
+  if (p.overflow != null) sell(p.deck.indexOf(p.overflow))
   const materials = () => range(p.gear.length).filter((i) => earth.includes(p.gear[i].n))
+  // Use surplus gold to complete a pair of materials or fill an unused
+  // gear slot. Keep enough for the forge and the treasury bonus.
+  const reserve = has(p, 62) ? 20 : 5
+  const openSlot = held(p) < gearLimit(p)
+  const finishPair = materials().length === 1 && relics(g, p, heaven).length &&
+    (!g.priority.length || g.priority[0] === p.id)
+  if (g.round >= 5 && !p.boughtEarth && held(p) <= gearLimit(p) && (openSlot || finishPair) &&
+      p.gold >= reserve + relicCost(p) + (finishPair ? 8 : 0)) {
+    const options = relics(g, p)
+    if (options.length) market(g, p, { type: 'forge', n: pick(options) })
+  }
   const canForge = () => materials().length >= 2 && p.gold >= relicCost(p) && relics(g, p, heaven).length
   while (canForge() && (!g.priority.length || g.priority[0] === p.id)) {
     market(g, p, { type: 'forge', n: pick(relics(g, p, heaven)), materials: materials().slice(0, 2) })
     if (g.priority.length) break
   }
+  // Do not dismantle a team if an unsellable SP would still block the effect.
+  if (has(p, 64) && p.deck.every((n) => !high(n) || canSell(p, n, true)))
+    for (let i = p.deck.length - 1; i >= 0; i--) if (high(p.deck[i])) sell(i)
+
+  // Selling Hephaestus during a pivot can lower the gear limit by one.
   while (held(p) > gearLimit(p)) {
     const i = materials()[0]
     market(g, p, { type: 'sellGear', i, n: p.gear[i].n })
   }
-  improveRoster(g, p)
-  // Use finished rosters to pick a copy. Duplicates help conserve barrier slots.
-  const strongest = (ok) =>
-    p.deck.filter(ok).sort((a, b) => C[b].attack + C[b].defense - C[a].attack - C[a].defense)[0]
-  const copy = strongest((n) => ['N', 'R'].includes(C[n].rarity))
-  while (p.clones && copy != null && deckSize(p) < maxLeagueDeckSize)
-    market(g, p, { type: 'clone', i: p.deck.indexOf(copy), n: copy })
-  if (p.hero === 4 && !p.sought && !p.patience && g.round >= 2 && deckSize(p) < maxLeagueDeckSize) {
-    const n = strongest(
-      (n) => C[n].rarity === 'SR' && g.stock[n] && canOwn(p, n) && Math.max(1, C[n].buyCostGold - 1) <= p.gold,
-    )
-    if (n != null) market(g, p, { type: 'request', i: p.deck.indexOf(n), n })
+
+  const plan = buildPlan(g, p)
+  const room = () => deckSize(p) < plan.limit
+  const toggle = (i) => market(g, p, { type: 'spirit', i, n: p.gear[i].n })
+  // Open with spirits for reach. Later keep one defensive tool in hand
+  // unless the build rewards returning spirits.
+  for (const [i, item] of p.gear.entries()) {
+    const spirit = g.round === 1 || plan.spirit || i !== 0
+    if (item.spirit !== spirit) toggle(i)
+  }
+  while (deckSize(p) > plan.limit) {
+    const { i } = weakest(p, plan)
+    const spirit = p.gear.findIndex((x) => x.spirit)
+    if (i < 0 || (spirit >= 0 && p.deck.length <= 8)) {
+      if (spirit < 0) break
+      toggle(spirit)
+    } else sell(i)
+  }
+  const basic = (n) => ['N', 'R'].includes(C[n].rarity)
+  while (p.clones && (room() || plan.democracy)) {
+    const copy = p.deck.filter(basic)
+    if (!copy.length) break
+    const n = preferredCard(p, plan, copy)
+    if (!room()) {
+      const { i, value } = weakest(p, plan)
+      if (i < 0 || cardValue(p, plan, n) <= value || p.deck[i] === n) break
+      sell(i)
+    }
+    market(g, p, { type: 'clone', i: p.deck.indexOf(n), n })
+  }
+  if (p.hero === 4 && !p.sought && !p.patience && room()) {
+    const targets = p.deck.filter((n) => (basic(n) || C[n].rarity === 'SR') &&
+      g.stock[n] && canOwn(p, n) && Math.max(1, price(p, n) - 1) <= p.gold)
+    if (targets.length) {
+      const n = preferredCard(p, plan, targets)
+      market(g, p, { type: 'request', i: p.deck.indexOf(n), n })
+    }
+  }
+  if (!p.patience) {
+    for (let k = 0; k < (g.playoff ? 8 : 4) && room(); k++) {
+      const options = p.shop.filter((s) => s && g.stock[s.n] && price(p, s.n) <= p.gold &&
+        canOwn(p, s.n) && (!plan.democracy || !high(s.n)))
+      if (!options.length) break
+      const utility = (n) => cardValue(p, plan, n) - (g.round <= 2 ? price(p, n) * 2 : 0)
+      const best = options.sort((a, b) => utility(b.n) - utility(a.n))[0]
+      market(g, p, { type: 'buy', i: p.shop.indexOf(best), n: best.n })
+    }
   }
   if (has(p, 5)) {
     for (const [i, n] of p.deck.entries())
       if (n < 4 && g.stock[n + 4] && canOwn(p, n + 4)) market(g, p, { type: 'upgrade', i, n })
   }
-  if (p.hex.some((i) => [21, 42, 69].includes(i))) {
-    for (const [i, item] of p.gear.entries()) {
-      if (!item.spirit && earth.includes(item.n) && deckSize(p) < maxLeagueDeckSize)
-        market(g, p, { type: 'spirit', i, n: item.n })
-    }
-  }
-  while (deckSize(p) > maxLeagueDeckSize) {
-    const sellable = range(p.deck.length)
-      .filter(
-        (i) =>
-          !isTalos(p.deck[i]) &&
-          C[p.deck[i]].sellRefundGold != null &&
-          !(
-            p.deck[i] === 44 &&
-            count(p, 44) === 1 &&
-            held(p) >= gearLimit(p) &&
-            !p.gear.some((x) => earth.includes(x.n))
-          ),
-      )
-      .sort(
-        (a, b) =>
-          (C[p.deck[a]].buyCostGold || 10) - (C[p.deck[b]].buyCostGold || 10) ||
-          count(p, p.deck[a]) - count(p, p.deck[b]),
-      )
-    if (sellable.length) {
-      const i = sellable[0]
-      market(g, p, { type: 'sell', i, n: p.deck[i] })
-    } else {
-      const sp = p.gear.findIndex((x) => x.spirit)
-      if (sp >= 0) market(g, p, { type: 'spirit', i: sp, n: p.gear[sp].n })
-      else break
-    }
-  }
+  improveRoster(g, p, plan)
   market(g, p, { type: 'ready' })
 }
 export function privateMarket(p) {

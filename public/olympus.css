@@ -599,9 +599,55 @@ body.fighting #scenery {
   gap: 12px;
   padding: 10px 0;
 }
+.cinema nav select {
+  width: 8em;
+  padding: 6px;
+  font-size: clamp(13px, 2.7vw, 16px);
+  color: var(--gold);
+  background-color: #091524;
+}
 .cinema nav button {
   font-size: clamp(12px, 2.7vw, 16px);
   padding: 8px 10px;
+}
+@media (max-width: 540px) {
+  .cinema .modalhead h2 {
+    font-size: clamp(14px, 4vw, 18px);
+    letter-spacing: 0.06em;
+  }
+  .cinema nav {
+    gap: 8px;
+  }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .cinema .modalhead {
+    padding: 4px 12px;
+  }
+  .cinema .modalhead h2 {
+    font-size: 16px;
+  }
+  .cinema .modalbody {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 204px;
+    align-items: center;
+  }
+  .cinema video {
+    max-height: calc(92dvh - 48px);
+  }
+  .cinema nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px;
+  }
+  .cinema nav button,
+  .cinema nav select {
+    width: 100%;
+    min-height: 36px;
+    padding: 4px 2px;
+    font-size: 12px;
+    letter-spacing: 0;
+  }
 }
 @media (max-width: 610px) {
   .library .watch span {

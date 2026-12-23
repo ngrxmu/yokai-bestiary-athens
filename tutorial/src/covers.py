@@ -1,83 +1,114 @@
-"""Typeset the three cover compositions on the game's own Olympus, Zeus and Athena art."""
+"""The game's own Athena key art. Typeset each format at delivery size."""
 
-from film import Image, ImageDraw, np, label, base
-from PIL import ImageFilter
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
+
+from stage import GOLD, IVORY, RED, ROOT, base, face, write
 
 
-def cover(w, h, name):
-    tall = h > w
-    im = Image.open(base / "olympus.webp").convert("RGB")
-    sw, sh = im.size
-    k = max(w / sw, h / sh)
-    im = im.resize((round(sw * k), round(sh * k)), Image.Resampling.LANCZOS)
-    x = (im.width - w) // 2
-    im = im.crop((x, 0, w + x, h)).filter(ImageFilter.GaussianBlur(4))
-    y, x = np.mgrid[0:h, 0:w]
-    z = 0.14 + 0.68 * np.exp(
-        -(
-            ((x / w - (0.54 if tall else 0.74)) / 0.44) ** 2
-            + ((y / h - (0.72 if tall else 0.46)) / 0.47) ** 2
-        )
-    )
-    im = Image.fromarray(
-        np.uint8(np.asarray(im) * z[:, :, None] + [5, 11, 20])
+def cover(w, h, filename, centre, hero, lead, rows, span, foot, tall=False):
+    source = Image.open(base / "athena.webp").convert("RGB")
+    poster = Image.new("RGB", (w, h), "#081220")
+    sky = ImageOps.fit(source, (w, hero), centering=centre, method=Image.Resampling.LANCZOS)
+    poster.paste(sky)
+    # Preserve the figure and the owl with a separate fade below the portrait.
+    y, x = np.ogrid[:h, :w]
+    if tall:
+        alpha = np.minimum(1, np.maximum(0.97 - np.clip((y - 550) / 480, 0, 0.97), 0))
+        alpha = alpha * (0.38 + 0.62 * np.clip((x - 220) / 520 + y / 700, 0, 1))
+    else:
+        alpha = 0.35 + 0.65 * np.clip((x / w - 0.31) / 0.34, 0, 1)
+        alpha = alpha * (1 - 0.36 * np.clip((y / h - 0.6) / 0.4, 0, 1))
+    poster = Image.fromarray(
+        (
+            np.asarray(poster) * alpha[:, :, None] + np.array([2, 10, 21]) * (1 - alpha[:, :, None])
+        ).astype("uint8")
     ).convert("RGBA")
-
-    def lay(n, x, y, size, angle):
-        card = Image.open(f"work/cards/{n}.png").convert("RGBA")
-        card = card.resize(
-            (round(size * 2 / 3), size), Image.Resampling.LANCZOS
-        ).rotate(angle, resample=Image.Resampling.BICUBIC, expand=True)
-        pos = round(x - card.width / 2), round(y - card.height / 2)
-        shadow = Image.new("RGBA", card.size)
-        shadow.putalpha(card.getchannel("A").filter(ImageFilter.GaussianBlur(18)))
-        im.alpha_composite(shadow, (pos[0] + 4, pos[1] + 20))
-        im.alpha_composite(card, pos)
-
+    layer = Image.new("RGBA", poster.size)
+    d = ImageDraw.Draw(layer)
+    x, y, l = lead
+    logo = Image.open(base / "title.webp").convert("RGBA")
+    logo = logo.resize((l, l // 3), Image.Resampling.LANCZOS)
+    # The title is supplied as gold lettering on black for additive compositing.
+    pixels = np.array(logo).astype("f")
+    glow = pixels[:, :, :3].max(axis=2)
+    pixels[:, :, 3] = glow
+    pixels[:, :, :3] *= 255 / np.maximum(1, glow[..., None])
+    layer.alpha_composite(Image.fromarray(pixels.clip(0, 255).astype("uint8")), (x, y))
     if tall:
-        lay(79, 770, 965, 690, -11)
-        lay(23, 392, 976, 875, 6)
+        write(d, x + 5, y + l // 3 + 50, "雅 典 篇", 54, GOLD, anchor="lm")
     else:
-        lay(79, w * 0.87, h * 0.54, round(w * 0.35), -11)
-        lay(23, w * 0.695, h * 0.50, round(w * 0.49), 6)
-    d = ImageDraw.Draw(im)
-    gold = "#ffdc88"
-    d.rounded_rectangle((25, 25, w - 25, h - 25), radius=18, outline="#b49152", width=3)
-    if tall:
-        label(d, (540, 113), "妖 怪 图 鉴  ·  雅 典 篇", 47, gold, "mm", True)
-        label(d, (540, 269), "从零上手", 146, "#fffaeb", "mm", False, 4)
-        label(d, (540, 446), "新手全教程", 148, gold, "mm", False, 4)
-    else:
-        x = round(0.061 * w)
-        label(
-            d,
-            (x, int(h * 0.206)),
-            "妖 怪 图 鉴     /     雅 典 篇 新 手 教 程",
-            int(0.026 * w),
-            gold,
-            "lm",
-            True,
+        d.line((x + l + 37, y + 20, x + l + 37, y + l // 3 - 16), "#DAAF70", 2)
+        write(d, x + l + 72, y + l // 6 + 4, "雅 典 篇", round(l * 0.155), GOLD, anchor="lm")
+    x, y, s = rows
+    f = face(s)
+    big = face(round(s * 1.56), "num")
+    x1 = x + round(f.getlength("还剩")) + 24
+    x2 = x1 + round(big.getlength("10")) + 20
+    d.text((x, y), "还剩", font=f, anchor="lm", fill=IVORY)
+    d.text((x1, y - 11), "10", font=big, anchor="lm", fill=GOLD)
+    d.text((x2, y), "张牌", font=f, anchor="lm", fill=IVORY)
+    write(d, x, y + round(s * 1.29), "怎么就输了？", s, GOLD, "song", span, "lm")
+    # A subtly tilted tenth card interrupts the even nine-seat line.
+    fy = foot
+    write(d, x, fy, "新手教学", round(s * 0.42), IVORY, "song", span, "lm")
+    xx = x + round(s * 2.06)
+    delta = round((span * 0.92 - (xx - x)) / 10)
+    for i in range(10):
+        cx = xx + delta * i
+        a = int(delta * 0.34)
+        b = int(delta * 0.455)
+        tile = Image.new("RGBA", (a * 2 + 6, b * 2 + 6))
+        brush = ImageDraw.Draw(tile)
+        brush.rounded_rectangle(
+            (3, 3, 2 * a + 3, 2 * b + 3),
+            5,
+            fill="#8f302b" if i == 9 else "#102235",
+            outline=RED if i == 9 else "#cdb07c",
+            width=3,
         )
-        d.line((x, h * 0.27, w * 0.455, h * 0.27), "#d4aa5b", 3)
-        label(d, (x, h * 0.42), "从零上手", round(w * 0.082), "#fffae8", "lm", False, 4)
-        label(d, (x, h * 0.62), "擂台到夺冠", round(w * 0.082), gold, "lm", False, 4)
-        label(
-            d,
-            (x, h * 0.821),
-            "核心攻守  ·  五区词条  ·  神器器灵  ·  六人联赛",
-            round(0.0195 * w),
-            "#c6e8ff",
-            "lm",
-            True,
+        brush.regular_polygon(
+            (a + 3, b + 3, a // 2), 4, rotation=45, fill="#FFC69D" if i == 9 else "#C9B88F"
         )
-    im = im.convert("RGB")
-    im.save("output/" + name + ".png", optimize=True)
-    if name == "cover-16x9":
-        im.resize((1280, 720), Image.Resampling.LANCZOS).save(
-            "output/poster.jpg", quality=93
-        )
+        if i == 9:
+            tile = tile.rotate(-16, resample=Image.Resampling.BICUBIC, expand=1)
+            fy -= int(0.34 * delta)
+        layer.alpha_composite(tile, (cx - tile.width // 2, fy - tile.height // 2))
+    shadow = Image.new("RGBA", poster.size, (1, 5, 14, 255))
+    shadow.putalpha(
+        layer.getchannel("A").filter(ImageFilter.MaxFilter(11)).filter(ImageFilter.GaussianBlur(9))
+    )
+    poster.alpha_composite(shadow)
+    poster.alpha_composite(layer)
+    out = poster.convert("RGB")
+    dest = ROOT / "dist"
+    out.save(dest / (filename + ".png"), optimize=True)
+    if w == 1920:
+        out.save(dest / "poster.jpg", quality=88, subsampling=2, optimize=True)
+    return out
 
 
-cover(1920, 1080, "cover-16x9")
-cover(1600, 1200, "cover-4x3")
-cover(1080, 1440, "cover-xiaohongshu")
+if __name__ == "__main__":
+    canvases = [
+        cover(1920, 1080, "cover-16x9", (0.5, 0.5), 1080, (110, 107, 385), (117, 449, 161), 979, 898),
+        cover(1600, 1200, "cover-4x3", (0.88, 0.5), 1200, (91, 100, 350), (86, 568, 147), 907, 986),
+        cover(
+            1080,
+            1440,
+            "cover-xiaohongshu",
+            (0.96, 0.5),
+            1040,
+            (58, 61, 348),
+            (80, 863, 150),
+            942,
+            1285,
+            True,
+        ),
+    ]
+    for size in [220, 515]:
+        overview = Image.new("RGB", (size * 3 + 16, round(size * 4 / 3)), "#242a32")
+        for j, x in enumerate(canvases):
+            x = x.copy()
+            x.thumbnail((size, size * 2), Image.Resampling.LANCZOS)
+            overview.paste(x, ((size + 8) * j, 0))
+        overview.save(ROOT / f"covers-{size}.jpg", quality=95)

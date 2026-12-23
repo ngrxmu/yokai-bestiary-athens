@@ -15,10 +15,33 @@ async function shot(p, name) {
   await p.waitForTimeout(340)
   await p.screenshot({ path: join(process.env.TRIAL_SCREENSHOTS, name + '.png') })
 }
+async function practice(p) {
+  const { lessons } = await import('../public/practice.js')
+  await p.goto(base)
+  await click(p, 'trial')
+  await click(p, 'practice')
+  await click(p, 'detail', 1)
+  await click(p, 'close')
+  for (const [i, lesson] of lessons.entries()) {
+    const wrong = (lesson.correct + 1) % lesson.options.length
+    assert.equal(await p.locator('.practice h3').innerText(), lesson.title)
+    await click(p, 'answerLesson', wrong)
+    assert.match(await p.locator('.practice [role=status]').innerText(), /再试一次/)
+    await click(p, 'answerLesson', lesson.correct)
+    assert.match(await p.locator('.practice [role=status]').innerText(), /答对了/)
+    assert.ok(await p.locator('.practice').evaluate((x) => x.scrollWidth <= x.clientWidth + 1))
+    if (i === 1) await shot(p, 'practice-' + p.viewportSize().width)
+    if (i + 1 < lessons.length) await click(p, 'goLesson', i + 1)
+  }
+  await click(p, 'close')
+  await p.waitForSelector('#trialRival')
+  console.log('战术练习查牌、重试、解答和返回试炼', p.viewportSize().width)
+}
 async function workshop(p) {
   await p.goto(base)
   await click(p, 'trial')
   await click(p, 'trialHero', 2)
+  const preset = await p.evaluate(async () => (await (await fetch('./catalog')).json()).quickDecks[2])
   await click(p, 'editDeck')
   await p.fill('#wsName', '四季改编')
   await click(p, 'wsList')
@@ -68,7 +91,7 @@ async function workshop(p) {
   assert.equal(state.trialDecks[1].deck.filter((n) => n === 81).length, 3)
   assert.deepEqual(
     state.battle.sides.map((s) => s.deck),
-    [3, 30],
+    [3, preset.deck.length - 1 + preset.spirits.length],
   )
   for (const id of [0, 1]) {
     await p.locator('.identity[data-player="' + id + '"]').click()
@@ -89,7 +112,7 @@ async function twins(p) {
   g.players[0].bot = true
   g.players[1].bot = false
   const m = duelWithDecks(
-    { deck: [68, 68, 68, 68], hex: [71, 16, 66, 62], gold: 10 },
+    { deck: [68, 68, 68, 68], hex: [4, 71, 16, 66, 62], gold: 20 },
     { deck: [83, 52, 52, 16, 0], hex: [0] },
   )
   for (const move of [
@@ -124,6 +147,7 @@ async function twins(p) {
   assert.equal(await choices.count(), 2)
   assert.match(await choices.first().innerText(), /已用/)
   assert.match(await choices.last().innerText(), /未用/)
+  assert.deepEqual(await p.locator('.optioncards .move-note').allTextContents(), ['同席余 1 张', '同席余 1 张'])
   await shot(p, 'copies-' + p.viewportSize().width)
   await click(p, 'zone', '1:bar')
   assert.equal(await p.locator('.seat-group .usage-marks .spent').count(), 1)
@@ -145,6 +169,8 @@ async function twins(p) {
   const errors = []
   try {
     for (const [run, width, height] of [
+      [practice, 390, 844],
+      [practice, 1366, 768],
       [workshop, 390, 844],
       [twins, 390, 844],
       [twins, 1366, 768],

@@ -1,3 +1,4 @@
+import { canStack } from '../public/formation.js'
 import {
   cards as C,
   hex,
@@ -10,6 +11,7 @@ import {
   earth,
   isTalos,
   barrierSlots,
+  oracleLimits,
 } from './catalog.mjs'
 import { cardUsage, physical, sideUsage } from './limits.mjs'
 
@@ -45,19 +47,10 @@ const innatePierce = (n) => [8, 12, 18, 23, 24, 46, 55, 88].includes(n)
 // another copy of the same character is already in a normal seat.
 const formation = (p, member) =>
   groups(p).find((g) => g.some(member) && !g.some((x) => x.stone || x.intruder)) || []
-const formations = [
-  [null, 0, 4, 8],
-  [null, 1, 5],
-  [null, 2, 6],
-  [null, 3, 7],
-  [30, 60, 61, 68],
-]
 function shared(p, x, group) {
   if (group.some((y) => y.stone || y.intruder)) return false
   const other = group.filter(not(56))
-  if (other.some(is(x.n))) return true
-  if (formations.some(([h, ...ns]) => (h === null || has(p, h)) && ns.includes(x.n) && other.some(is(...ns))))
-    return true
+  if (other.some((y) => canStack(x.n, y.n, p.hex))) return true
   if (new Set(other.map((y) => y.n)).size !== 1) return false
   return has(p, 61) && low(x) && low(other[0]) && type(x) === type(other[0])
 }
@@ -309,7 +302,7 @@ function* fight(b, input, seed) {
     // Equipped items wrap the physical card and may have a promoted skill.
     usage: arr.map((x) => cardUsage(b, x.card ?? x, x.n)),
   })
-  function* target(p, label, arr, optional = false, { kind = 'target', tags } = {}) {
+  function* target(p, label, arr, optional = false, { kind = 'target', tags, incoming, chosen = [] } = {}) {
     if (!arr.length) return null
     if (arr.length === 1 && !optional) return arr[0]
     tags ??= arr.map((x) => {
@@ -331,19 +324,27 @@ function* fight(b, input, seed) {
       }
       return ''
     })
+    // Only annotate a real move. Borrowing or copying a skill leaves its source in place.
+    const leaving = /摆渡|移入退场区|焚毁|潜航|逆流|回到牌顶|塞入对手|双生海卫/.test(label)
+    const seats = leaving || incoming ? arr.map((x) => {
+      if (!p.bar.includes(x)) return null
+      const rest = row(p, x).filter((y) => y !== x && !chosen.includes(y))
+      const frees = label.includes('整席') || rest.every(is(56))
+      return { frees, left: frees ? 0 : rest.length }
+    }) : []
     const i = yield* ask(
       p,
       kind,
       label,
       arr.map((x) => name(x.n)).concat(optional ? [kind === 'equip' ? '暂不装备' : '跳过'] : []),
-      { ...optionsFor(arr), tags },
+      { ...optionsFor(arr), tags, incoming: incoming?.n, seats: seats.some(Boolean) ? seats : undefined },
     )
     return arr[i] ?? null
   }
   function* select(p, label, arr, num, min = 0) {
     const chosen = []
     while (arr.length && chosen.length < num) {
-      const x = yield* target(p, label + ' · 第 ' + (chosen.length + 1) + ' 张', arr, chosen.length >= min)
+      const x = yield* target(p, label + ' · 第 ' + (chosen.length + 1) + ' 张', arr, chosen.length >= min, { chosen })
       if (!x) break
       chosen.push(x)
       arr = arr.filter((y) => y !== x)
@@ -465,6 +466,7 @@ function* fight(b, input, seed) {
     const intruder = x.intruder
     for (const zone of [p.deck, p.bar, p.exit]) take(zone, x)
     if (fromBar) {
+      if (group.length === 1) p.lastClear = { turn: b.turn, n: x.n }
       delete x.stone
       delete x.seat
       delete x.intruder
@@ -693,7 +695,7 @@ function* fight(b, input, seed) {
     if (has(p, 55) && active(foe(p)) && use(p, 'flare' + b.turn, 2)) yield* direct(p, 2, hex[55].name)
   }
   function* embers(p) {
-    if (has(p, 49) && foe(p).deck.length && use(p, 'ember', 3)) yield* burn(p)
+    if (has(p, 49) && foe(p).deck.length && use(p, 'ember', oracleLimits.embers)) yield* burn(p)
   }
   function* burn(p, bottom = false) {
     const q = foe(p),
@@ -746,6 +748,7 @@ function* fight(b, input, seed) {
       '选择共同驻守的席位',
       partners(candidates.find((group) => group[0] === first)).map((group) => group[0]),
     )
+    p.lastClear = { turn: b.turn, n: first.n }
     for (const x of [...row(p, first), ...row(p, second)]) {
       x.seat = second.seat
       x.stone = false
@@ -773,6 +776,7 @@ function* fight(b, input, seed) {
     }
     x.seat = group?.[0].seat ?? ++p.nextSeat
     p.bar.push(x)
+    if (!group) p.lastSeat = { turn: b.turn, n: x.n, forced: !!x.intruder || !!x.stone || !!p.forced }
     log(p, name(x.n) + ' · ' + (x.stone ? '独占新席' : group ? '叠席' : '进入结界'), 'leave', x.n)
     checkLimits(p)
     if (!p.crossing) trade(p)
@@ -1676,11 +1680,11 @@ function* fight(b, input, seed) {
         if (list.length) cut(p)
       }
     }
-    if (!p.deck.length && has(p, 27) && p.size <= 12 && p.exit.length && use(p, 'loop')) {
+    if (!p.deck.length && has(p, 27) && p.size <= oracleLimits.loopSize && p.exit.length && use(p, 'loop')) {
       const list = yield* select(p, '极简环 · 按登场顺序回库', p.exit, 4, 1)
       yield* batch(
         p,
-        list.reverse().map((y) => [y, 'front']),
+        list.reverse().map((y) => [y, 'front', oracle(27), 1]),
       )
     }
   }
@@ -1737,7 +1741,8 @@ function* fight(b, input, seed) {
       if (C[n].rarity === 'SSR') {
         if (has(p, 44) && trigger(p, x, 'herald')) buff(p, oracle(44), 1, 2)
         if (has(p, 70) && use(p, 'throne', 2)) f.twice = true
-        if (has(p, 71)) buff(p, oracle(71), Math.min(4, p.ssrs))
+        if (has(p, 71) && use(p, 'blood', oracleLimits.bloodline))
+          buff(p, oracle(71), Math.min(oracleLimits.bloodBonus, p.ssrs))
       }
       if (C[n].rarity === 'SP') {
         if (has(p, 74)) permanent(p, oracle(74), 2, 2)
@@ -1748,7 +1753,10 @@ function* fight(b, input, seed) {
         if (tier && use(p, 'treasury', 6)) buff(p, oracle(62), tier)
       }
       if (has(p, 63) && p.forged >= 2 && use(p, 'fleece', 8)) buff(p, oracle(63), 1)
-      if (p.democracy && low(f)) buff(p, oracle(64), 3)
+      if (p.democracy && low(f)) {
+        p.democracyBuffs = (p.democracyBuffs || 0) + 1
+        buff(p, oracle(64), 3)
+      }
       if (has(p, 18))
         for (const group of groups(p)) if (group.length >= 2 && shared(p, x, group)) buff(p, oracle(18), 2, 1)
       if (attack(p)) {
@@ -1787,7 +1795,7 @@ function* fight(b, input, seed) {
       const leon = p.freeSwap || (p.contract !== false && p.hero === 3 && ready(p, 'phalanx', 2))
       const heavy = x.n === 4 && isAttack && ready(p, 'switch', 2)
       const options = p.bar.filter((y) => !y.intruder && (leon || (heavy && matches(p, y, '凡人'))))
-      const swap = yield* target(p, leon ? '方阵换防 · 选择代战角色' : '换防 · 选择凡人攻擂', options, true)
+      const swap = yield* target(p, leon ? '方阵换防 · 选择代战角色' : '换防 · 选择凡人攻擂', options, true, { incoming: x })
       if (swap) {
         const soldier =
           heavy &&
@@ -1832,6 +1840,7 @@ function* fight(b, input, seed) {
       sunA: 0,
       sunD: 0,
     })
+    if (x.uid >= p.side * 1000 && x.uid < p.side * 1000 + p.size) p.appeared[x.uid] = true
     log(p, name(n) + ' · ' + f.role + '擂登场', 'enter', n)
     if (n < 100) {
       p.draws++
@@ -1971,6 +1980,8 @@ function* fight(b, input, seed) {
       x = f.card,
       n = f.skill,
       lost = !forced
+    if (lost && bySkill && x.n < 100 && (C[n]?.skill?.includes('【遗言】') || underworld.includes(n)))
+      log(p, name(x.n) + ' · 技能击破，' + (underworld.includes(n) ? '未触发归冥' : '未触发遗言'), 'leave', x.n)
     if (lost && attack(p) && has(p, 17) && x.n < 100) relay(p, hex[17].name, 2, 0)
     let to = forced
     if (forced && !refund && f.copied && has(p, 75) && trigger(p, x, 'mirrored')) to = 'bottom'
@@ -2226,6 +2237,7 @@ function* fight(b, input, seed) {
       side,
       deck,
       size: deck.length,
+      appeared: {},
       initialGold: s.gold,
       hand: s.hand.map((n, i) => card(n, i + deck.length)),
       democracy: has(s, 64) && !s.deck.some(high),
@@ -2292,8 +2304,6 @@ function* fight(b, input, seed) {
       ]
     if (has(p, 77)) {
       yield* burn(p, false)
-      yield* burn(p, false)
-      yield* burn(p, true)
       yield* burn(p, true)
     }
   }
@@ -2377,8 +2387,11 @@ export function botChoice(prompt, b) {
   const { kind, cards, options, label } = prompt
   const p = b.sides.find((s) => s.id === prompt.actor),
     enemy = b.sides[1 - p.side]
-  if (kind === 'order')
-    return { order: range(cards.length).sort((i, j) => C[cards[j]].defense - C[cards[i]].defense), sink: -1 }
+  if (kind === 'order') {
+    const order = range(cards.length).sort((i, j) => C[cards[j]].defense - C[cards[i]].defense)
+    const dive = prompt.canSink && order.find((i) => [27, 30, 33, 34].includes(cards[i]))
+    return { order, sink: Number.isInteger(dive) ? dive : -1 }
+  }
   if (kind === 'first') return Number(has(p, 54))
   if (kind === 'equip') {
     const attacking = p.field.role === '攻'
@@ -2386,6 +2399,10 @@ export function botChoice(prompt, b) {
       return cards.length
     const value = (n) => C[n].equip[attacking ? 'attack' : 'defense']
     return cards.reduce((best, n, i) => (value(n) > value(cards[best]) ? i : best), 0)
+  }
+  if (kind === 'peek' && label.startsWith('剪断命线')) {
+    // Only the offered top card is visible. Keep the last card and valuable threats.
+    return Number(p.deck.length > 1 && (low({ n: cards[0] }) || [50, 81, 86, 87].includes(cards[0])))
   }
   if (kind === 'peek' && label.includes('彩虹女神')) {
     const roles = cards.filter((n) => n < 100)
@@ -2398,10 +2415,8 @@ export function botChoice(prompt, b) {
   }
   if (kind === 'choose') {
     if (label.startsWith('星轨织命') && p.deck.length > 1) {
-      const top = p.deck[0]?.n,
-        bot = p.deck.at(-1)?.n
-      const good = [27, 30, 33, 34].includes(top) || [26, 32, 34, 35, 54].includes(bot)
-      return label.includes('翻牌前') ? Number(good || C[bot].attack + C[bot].defense > C[top].attack + C[top].defense + 2) : 1
+      // Star Weaving offers a blind exchange. Never compare hidden ends.
+      return Number(!label.includes('翻牌前') || p.bar.some(is(25)) || has(p, 8))
     }
     if (label.startsWith('雷鹰') && options.includes('疾闪回顶')) return 1
     if (label.includes('波塞冬') && options.includes('潜航') && p.deck.some(is(33)))
@@ -2415,11 +2430,19 @@ export function botChoice(prompt, b) {
   }
   if (kind === 'target') {
     const skip = options.length > cards.length
+    const free = prompt.seats?.findIndex((s) => s?.frees) ?? -1
+    if (label.startsWith('方阵换防')) {
+      if (prompt.incoming == null) return cards.length
+      const strength = (n) => C[n].attack + C[n].defense + (n === 32 ? 4 : 0)
+      const candidates = range(cards.length).filter((i) => p.slots < p.limit || prompt.seats?.[i]?.frees)
+      const best = candidates.sort((a, b) => strength(cards[b]) - strength(cards[a]))[0]
+      return best != null && strength(cards[best]) > strength(prompt.incoming) + 1 ? best : cards.length
+    }
+    if (p.slots >= p.limit - 1 && free >= 0 && !label.includes('换防')) return free
     if (label.includes('冥河手术刀')) {
       if (cards.includes(81)) return cards.indexOf(81)
-      return p.slots >= 6 ? 0 : cards.length
+      return p.slots >= 6 && free >= 0 ? free : cards.length
     }
-    if (label.includes('方阵换防') && cards.some((n) => high(n))) return cards.findIndex((n) => high(n))
     if (skip && /换防|剥离|移除|潜航 · 第 2|疾雷折返跑/.test(label)) return cards.length
     if (skip && b.turn > 45 && !label.includes('回到牌顶')) return cards.length
     if (label.includes('潜航') && cards.includes(33)) return cards.indexOf(33)
@@ -2500,6 +2523,29 @@ export function submit(match, id, step, v) {
   match.moves.push(v)
   replay(match)
 }
+// Summaries are private. List cards by original roster position, never live deck order.
+export function recap(m, id) {
+  const side = m.input.findIndex((s) => s.id === id)
+  const p = m.state.sides[side]
+  if (!p?.appeared || m.state.winner == null) return
+  const missed = m.input[side].deck.filter((n, i) => n < 100 && !p.appeared[side * 1000 + i])
+  return {
+    size: p.size,
+    roles: m.input[side].deck.filter((n) => n < 100).length,
+    gold: p.initialGold,
+    democracy: p.democracy,
+    democracyBuffs: p.democracyBuffs || 0,
+    cut: p.used.cut || 0,
+    loop: !!p.used.loop,
+    remaining: p.deck.length,
+    slots: p.slots,
+    unplayed: missed.length,
+    missed: missed.filter(high),
+    inHand: p.hand.map((x) => x.n),
+    lastClear: p.lastClear,
+    lastSeat: p.lastSeat,
+  }
+}
 export function battleView(m, id) {
   // Saved rooms from before source tracking can be inspected before the next move.
   const outdated =
@@ -2508,6 +2554,7 @@ export function battleView(m, id) {
   return {
     ...b,
     step: m.moves.length,
+    recap: recap(m, id),
     prompt: b.prompt?.actor === id ? b.prompt : b.prompt ? { actor: b.prompt.actor, kind: 'wait' } : null,
     sides: b.sides.map((p) => ({
       id: p.id,

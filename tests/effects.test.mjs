@@ -238,7 +238,7 @@ test('海克斯逐项带入对战，消耗、逆流、驻场、攻守、胜负�
     [64, 4, 6, 8],
     [65, 4, 3, 5],
     [66, 4, 3, 5],
-    [71, 23, 9, 9],
+    [71, 23, 8, 8],
     [74, 98, 6, 11],
   ]) {
     const [m, p] = at(i, [n, n, n], { gold: 40, forged: 4 })
@@ -269,7 +269,7 @@ test('海克斯逐项带入对战，消耗、逆流、驻场、攻守、胜负�
   assert.equal(at(54)[1].field.n, 81)
   assert.equal(at(70, [23])[1].field.atk, 8)
   const wind = ready({ deck: [4, 26, 81], hex: [77] }, { deck: [98, 0, 4, 14, 15] })
-  assert.deepEqual(ns(wind.state.sides[0].removed), [98, 0, 15, 14])
+  assert.deepEqual(ns(wind.state.sides[0].removed), [98, 15])
 })
 
 test('78种海克斯逐一进入完整对战，结算和重放保持一致', () => {
@@ -507,7 +507,7 @@ test('四季渡口与日月锻炉连续触发，回库后将失灵神器铸成�
 })
 test('两张金鹿共席，一张已用一张跳过，回顶时按实体选择且重放保持原次序', () => {
   const m = duel(
-    { deck: [68, 68, 68, 68], hex: [71, 16, 66, 62], gold: 20 },
+    { deck: [68, 68, 68, 68], hex: [4, 71, 16, 66, 62], gold: 20 },
     { deck: [83, 52, 52, 16, 0], hex: [0] },
   )
   play(
@@ -657,4 +657,23 @@ test('回归：谜语斯芬克斯面对空库触发双倍登场的神力溢流�
   const c = duel({ deck: [98] }, { hero: 1, deck: [0, 32] })
   play(c, 'flip', 'stand', ['choose', 1], 'flip')
   assert.deepEqual([c.state.sides[1].field.n, c.state.sides[1].field.atk, c.state.sides[1].field.def], [32, 7, 5])
+})
+
+test('极简环开战检查含第 16 张，17 张耗尽时不会再回收', () => {
+  for (const size of [16, 17]) {
+    const m = duel({ deck: Array(25).fill(4) }, { deck: Array(size).fill(4), hex: [27, 7] })
+    const b = replay(m, true)
+    assert.equal(b.reason, '牌库耗尽')
+    assert.equal(b.sides[1].used.loop ?? 0, size === 16 ? 1 : 0)
+  }
+})
+
+test('神炉不灭薪在两次真实失灵后仅焚毁一张牌', () => {
+  const m = ready(
+    { hero: 4, deck: [0, 0, 0], hand: [107, 103], hex: [49] },
+    { deck: [98, 0, 4], hex: [16, 66, 62], gold: 20 },
+  )
+  const [q, p] = play(m, 'equip', 'attack', 'flip', 'equip', 'attack')
+  assert.deepEqual(ns(p.spent), [107, 103])
+  assert.deepEqual(ns(q.removed), [0])
 })

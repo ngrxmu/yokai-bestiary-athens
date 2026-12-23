@@ -2,7 +2,7 @@
   "name": "yokai-bestiary-athens",
   "type": "module",
   "private": true,
-  "version": "4.0.0",
+  "version": "5.0.0",
   "scripts": {
     "start": "node server.mjs",
     "dev": "node server.mjs",

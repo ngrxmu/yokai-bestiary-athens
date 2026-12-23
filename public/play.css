@@ -2277,3 +2277,139 @@
   flex: 0 0 auto;
   min-width: 72px;
 }
+
+/* Decision aids stay adjacent to the control they describe. */
+.oracle-note,
+.league-check,
+.battle-recap {
+  margin: 0 0 14px;
+  padding: 9px 12px;
+  border-left: 2px solid #d8ae68;
+  color: #f7ddaf;
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: left;
+  background: #d2a9640f;
+}
+.slot-note {
+  display: block;
+  min-height: 18px;
+  color: #f6e0ae;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+  text-align: center;
+}
+.slot .buy {
+  margin-top: 2px;
+}
+.deckhead,
+.roster-review .row {
+  flex-wrap: wrap;
+}
+.deckactions {
+  display: flex;
+  gap: 6px;
+}
+.deckhead small {
+  line-height: 1.5;
+}
+.roster-review > p {
+  margin: 12px 0;
+  line-height: 1.7;
+}
+.seat-warning,
+.move-note {
+  display: block;
+  color: #ffc686;
+  font: 600 12px/1.5 var(--sans);
+  white-space: nowrap;
+}
+.playerbar button:has(.seat-warning) {
+  border-bottom: 1px solid #e89f54;
+}
+.playerbar .danger {
+  color: #ffab81;
+}
+.move-note.frees {
+  color: #8aedcc;
+}
+.target-title {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  max-width: 27ch;
+}
+.target-title small {
+  line-height: 1.5;
+}
+.topbar nav .auto-control {
+  padding: 6px 10px;
+  border-radius: 5px;
+  border: 1px solid #cdac7273;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.topbar nav .auto-control[aria-pressed=true] {
+  background: #153b38;
+  color: #a3ffde;
+  border-color: #5aba9d;
+}
+.battle-recap {
+  display: grid;
+  gap: 2px;
+  margin: 10px auto;
+  overflow-wrap: anywhere;
+  max-width: 62ch;
+}
+.battle-recap span {
+  color: #ccdbe9;
+}
+.race {
+  margin: 0;
+  color: #f1cc89;
+  text-align: center;
+  font-size: 14px;
+}
+@media (max-width: 1370px) {
+  .topbar:has(.auto-control) nav span {
+    display: none;
+  }
+  .topbar:has(.auto-control) nav {
+    gap: 13px;
+  }
+}
+@media (max-width: 1000px) {
+  .topbar:has(.auto-control) .status {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .deckhead small {
+    flex-basis: 100%;
+    order: 3;
+    font-size: 12px;
+  }
+  .topbar:has(.auto-control) {
+    gap: 6px;
+  }
+  .topbar:has(.auto-control) nav {
+    gap: clamp(6px, 2.5vw, 12px);
+  }
+  .topbar:has(.auto-control) nav :is(.auto-control, .btn) {
+    padding: 5px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .topbar:has([data-do=resumeSwap]) .roomcode {
+    display: none;
+  }
+  .target-title {
+    max-width: 100%;
+  }
+  .oracle-note {
+    margin: 4px auto 10px;
+    font-size: 12px;
+    padding: 4px 7px;
+  }
+}

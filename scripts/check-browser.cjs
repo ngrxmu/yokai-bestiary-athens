@@ -41,6 +41,7 @@ const assert = require('node:assert/strict')
     await all((p) => p.goto(process.env.ATHENS_BASE_URL || 'http://localhost:4173'))
     const host = pageList[0]
     await action(host, 'settings')
+    assert.match(await host.locator('#layer .modalbody').innerText(), /诸神轮转版\s+v5\.0\.0\s*$/)
     assert.equal(await host.inputValue('#battleSpeed'), 'normal')
     await host.selectOption('#battleSpeed', 'slow')
     await host.reload()
@@ -87,22 +88,45 @@ const assert = require('node:assert/strict')
         const film = p.locator('.cinema video')
         await wait(() => film.evaluate((v) => v.currentTime > 0 && !v.paused))
         const duration = await film.evaluate((v) => v.duration)
-        assert.ok(Math.abs(duration - 559.33) < 0.2)
+        const qa = require('../tutorial/qa.json')
+        assert.ok(Math.abs(duration - qa.duration) < 0.2)
         const chapters = p.locator('[data-do=seekTutorial]')
         assert.equal(await chapters.count(), 7)
         for (const j of [1, 2, 3, 4, 5, 6, 0]) {
           const tab = chapters.nth(j)
           const time = Number(await tab.getAttribute('data-arg'))
+          assert.equal(time, qa.chapters[j].time)
+          assert.equal(await tab.innerText(), qa.chapters[j].title)
           assert.ok(time >= 0 && time < duration)
           await tab.click()
           await wait(() =>
             film.evaluate((v, t) => Math.abs(v.currentTime - t) < 1 && !v.seeking && v.readyState >= 2, time),
           )
         }
+        const topics = p.locator('#tutorialTopic')
+        const items = qa.chapters.flatMap((c) => c.items)
+        assert.deepEqual(
+          await topics.locator('optgroup option').evaluateAll((opts) => opts.map((o) => [Number(o.value), o.text])),
+          items,
+        )
+        const [when, label] = items.find(([, term]) => term === '穿透与溢出')
+        await topics.selectOption({ label })
+        await wait(() => film.evaluate((v, t) => Math.abs(v.currentTime - t) < 1 && !v.seeking, when))
+        assert.equal(await topics.inputValue(), '')
+        if (p === mobile) {
+          const portrait = p.viewportSize()
+          await p.setViewportSize({ width: portrait.height, height: portrait.width })
+          await wait(() => topics.evaluate((select) => {
+            const rect = select.getBoundingClientRect()
+            const player = document.querySelector('.cinema video').getBoundingClientRect()
+            return rect.top >= player.top && rect.bottom <= player.bottom && rect.left >= player.right
+          }))
+          await p.setViewportSize(portrait)
+        }
         await p.keyboard.press('Escape')
         assert.equal(await p.locator('video').count(), 0)
       }
-      console.log('桌面与手机均可播放教程、跳转章节和关闭播放器')
+      console.log('桌面与手机均可播放教程、跳转章节和词条并关闭播放器')
     }
     await action(mobile, 'settings')
     assert.equal(await mobile.inputValue('#battleSpeed'), 'normal')
@@ -117,8 +141,10 @@ const assert = require('node:assert/strict')
     for (const [i, build] of quickDecks.entries()) {
       await mobile.locator(`[data-do=trialHero][data-arg="${i}"]`).click()
       const fan = await mobile.locator('.quick-cards .card').evaluateAll((a) => a.map((e) => +e.dataset.card))
-      assert.equal(new Set(fan).size, 3)
-      assert.ok(fan.every((n) => build.deck.includes(n)))
+      assert.deepEqual(fan, [1, 0, 2].map((j) => build.preview[j]))
+      const practice = mobile.locator('#trialRival option').filter({ hasText: '推荐练习' })
+      assert.equal(await practice.count(), 1)
+      assert.notEqual(await practice.getAttribute('value'), String(i))
       await action(mobile, 'quickInfo')
       const list = mobile.locator('.quick-list')
       const size = build.deck.length + build.spirits.length
@@ -180,8 +206,13 @@ const assert = require('node:assert/strict')
       await action(trial, 'close')
     }
     assert.equal((await state(trial)).battle.step, opening.battle.step)
+    assert.equal(opening.battle.prompt.kind, 'roll')
+    await trial.locator('.auto-control').click()
+    await wait(async () => (await state(trial)).battle.step > opening.battle.step)
+    await trial.locator('.auto-control').click()
+    assert.equal(await trial.locator('.auto-control').getAttribute('aria-pressed'), 'false')
     await trial.close()
-    console.log('快速对决中可以查阅双方预组，查牌不推进战斗')
+    console.log('查阅双方预组不推进战斗，手动开启自动推进后掷骰')
     await action(host, 'create')
     await host.waitForSelector('.lobby')
     const { code } = await state(host)
@@ -241,6 +272,22 @@ const assert = require('node:assert/strict')
       await p.waitForSelector('.selection')
       await action(p, 'reward')
       await p.waitForSelector('.market')
+      if (!i || i === 5) {
+        const { me } = await state(p)
+        assert.ok(await p.locator('.shelf .slot').evaluateAll((slots) => slots.length && slots.every((slot) => {
+          const label = slot.querySelector('.slot-note').getBoundingClientRect()
+          return label.top >= slot.querySelector('.card').getBoundingClientRect().bottom - 1 &&
+            label.bottom <= slot.querySelector('.buy').getBoundingClientRect().top + 1
+        })))
+        await action(p, 'roster')
+        assert.match(await p.locator('.roster-review').innerText(), /同名统计/)
+        await action(p, 'close')
+        await action(p, 'groupDeck')
+        const cards = await p.locator('.deckline [data-do=manage]').evaluateAll((nodes) =>
+          nodes.map((x) => [Number(x.dataset.arg), Number(x.dataset.card)]))
+        assert.deepEqual(cards.sort((a, b) => a[0] - b[0]), me.deck.map((n, j) => [j, n]))
+        await action(p, 'groupDeck')
+      }
       if (!i) {
         const item = p.locator('.shelf .card').first()
         await item.hover()
@@ -252,7 +299,7 @@ const assert = require('node:assert/strict')
         await action(p, 'close')
       }
       if (i === 5) await p.screenshot({ path: require('node:os').tmpdir() + '/athens-mobileshop.jpg' })
-      // The v4 rules have no deck-size threshold. Keep the host's coins for
+      // There is no minimum deck size. Keep the host's coins for
       // the mid-round shop while still exercising a normal ready action.
       assert.equal(await p.locator('[data-do=lock], [data-do=vault], [data-do=focus]').count(), 0)
       const prep = await state(p)
@@ -375,6 +422,7 @@ const assert = require('node:assert/strict')
       assert.equal(await message.innerText(), expected)
       await p.waitForSelector('.results', { timeout: 180000 })
       assert.equal(await p.locator('.results .outcome').innerText(), expected)
+      assert.ok(await p.locator('.results .battle-recap').isVisible())
     }
     await Promise.all([all(respond), all(verdict)])
     console.log('第一战完成', steps, '次操作', (await state(host)).tables)
