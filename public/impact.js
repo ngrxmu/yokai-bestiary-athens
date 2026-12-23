@@ -22,7 +22,7 @@ export function school(e) {
   if (/逆流|潮汐|潜航|波塞冬|海皇|鱼雷/.test(label)) return 'tide'
   if (/复苏|回复|月影箭|金羊毛|丰收|宁芙/.test(label)) return 'bloom'
   if (/石化|巨人|塔罗斯|重装|盖亚/.test(label)) return 'stone'
-  if (/摆渡|冥|骨炮|斩杀|死神|沉默/.test(label)) return 'soul'
+  if (/摆渡|冥|斩杀|死神|沉默/.test(label)) return 'soul'
   if (e.fx === 'bond' || /重塑|拟态|归手/.test(label)) return 'void'
   if (e.hit > 0 || e.fx === 'kill') return 'wound'
   if (e.fx === 'attack' || e.fx === 'pierce') return 'steel'

@@ -70,7 +70,7 @@ export const odds = shop.dCardMechanics.roundShopOdds
 export const barrierSlots = shop.gameFlowAndEconomy.barrierSlots
 export const catalog = {
   version: base.meta.version,
-  build: base.meta.version + '-r1',
+  build: base.meta.version + '-r3',
   barrierSlots,
   customTrial: true,
   cards,
@@ -98,5 +98,5 @@ export function check(ok, msg = '当前无法执行此操作') {
 export const has = (p, n) => p.hex.includes(n)
 export const earth = cards.filter((c) => c.grade === '地').map((c) => c.n),
   heaven = cards.filter((c) => c.grade === '天').map((c) => c.n)
-export const isTalos = (n) => n >= 91 && n <= 94
+export const isTalos = (n) => n === 94
 export const high = (n) => ['SSR', 'SP'].includes(cards[n].rarity)

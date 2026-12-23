@@ -5,12 +5,11 @@ import { fmt, keyword, setReferences } from '../public/keywords.js'
 
 setReferences(catalog)
 
-test('角色、神器、神谕、契约和羁绊中的括号词条都有释义或卡牌详情', () => {
+test('角色、神器、神谕和契约中的括号词条都有释义或卡牌详情', () => {
   const effects = [
     ...catalog.cards.flatMap((c) => [c.skill, c.spirit?.returnSkill]),
     ...catalog.hex.map((h) => h.effect),
     ...catalog.heroes.map((h) => h.contractPower.description),
-    ...catalog.rules.crossDomainBonds.map((b) => b.summary),
   ]
   for (const effect of effects.filter(Boolean)) {
     const html = fmt(effect)

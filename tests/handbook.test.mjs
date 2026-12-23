@@ -62,9 +62,9 @@ test('附录 A 的装备与器灵属性、技能、份数逐件匹配', () => {
       c.name,
     )
 })
-test('附录 B 的每个角色和塔罗斯各形态分别匹配卡表', () => {
+test('附录 B 的所有启用角色及形态分别匹配卡表', () => {
   const rows = appendix('B')
-  const characters = cards.filter((c) => !c.spirit)
+  const characters = cards.filter((c) => !c.spirit && !c.retired)
   assert.equal(rows.length, characters.length)
   for (const c of characters) {
     const pool =

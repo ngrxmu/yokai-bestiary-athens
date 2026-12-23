@@ -1,4 +1,4 @@
-// Ordered replays for the rule examples and trailer. Only the inputs are
+// Ordered replays for the rule examples and tutorial. Only the inputs are
 // constructed here. Every decision still goes through the normal engine.
 import assert from 'node:assert/strict'
 import { range, shuffle } from '../engine/catalog.mjs'

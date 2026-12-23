@@ -262,14 +262,14 @@ function begin(g, compact, { rival, playerDeck, rivalDeck }) {
   const size = quick ? 2 : compact ? g.players.length : 6
   if (size === 4 || size === 5) {
     for (const c of cards.filter((c) => c.publicCopies)) {
-      g.stock[c.n] =
-        c.n === 91
-          ? size === 4
-            ? 1
-            : 2
-          : { N: size + 2, R: size + 2, SR: size, SSR: size === 4 ? 2 : 3, 地: size, 天: size === 4 ? 2 : 3 }[
-              c.rarity
-            ]
+      g.stock[c.n] = {
+        N: size + 2,
+        R: size + 2,
+        SR: size,
+        SSR: size === 4 ? 2 : 3,
+        地: size,
+        天: size === 4 ? 2 : 3,
+      }[c.rarity]
     }
   }
   while (g.players.length < size) seatPlayer(g, '', undefined, true)

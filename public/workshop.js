@@ -5,7 +5,16 @@ import { read, write } from './storage.js'
 const storageKey = 'athensTrialDecks'
 export function savedDecks(c) {
   const data = read(storageKey, [])
-  return data.filter((d) => typeof d?.id === 'string' && !trialError(c, d))
+  return data
+    .filter((d) => typeof d?.id === 'string')
+    .map((d) => {
+      // Earlier builds allowed standalone Talos. Preserve the rest of the saved deck.
+      if (!Array.isArray(d.deck) || !Array.isArray(d.hex)) return d
+      const deck = d.deck.filter((n) => !c.cards[n]?.retired && (n !== 94 || d.hex.includes(48)))
+      if (d.hex.includes(48) && !deck.includes(94)) deck.push(94)
+      return { ...d, deck }
+    })
+    .filter((d) => !trialError(c, d))
     .map((d) => ({ ...d, barrierSlots: c.barrierSlots }))
 }
 
@@ -28,7 +37,8 @@ export function openWorkshop(c, hero, selected, fresh) {
           name: freeName(c, fresh ? '新牌组' : base.name + ' · 改编'),
           deck: fresh ? [] : base.deck.slice(),
           spirits: fresh ? [] : base.spirits.slice(),
-          hand: fresh ? [c.heroes[hero].relic]
+          hand: fresh
+            ? [c.heroes[hero].relic]
             : [c.heroes[hero].relic, ...base.hand].filter((n) => !base.spirits.includes(n)),
           hex: fresh ? [] : base.hex.slice(),
         }
@@ -52,7 +62,10 @@ export function saveDeck(c, d, copy) {
 }
 
 export function deleteDeck(c, id) {
-  write(storageKey, savedDecks(c).filter((d) => d.id !== id))
+  write(
+    storageKey,
+    savedDecks(c).filter((d) => d.id !== id),
+  )
 }
 
 const options = (values, current) =>
@@ -64,6 +77,7 @@ const remove = (list, n) => {
   if (i >= 0) list.splice(i, 1)
 }
 const stepper = (d, c) => {
+  if (c.n === 94) return '<small>由百工造物主授予</small>'
   const quantity = count(d, c.n)
   return `<div class="ws-step" data-count="${quantity}">
     <button ${data('wsMinus', c.n)} aria-label="移除一张${c.name}" ${quantity ? '' : 'disabled'}>−</button>
@@ -96,6 +110,7 @@ export function poolMarkup(c, p) {
   }
   return c.cards
     .filter((x) => {
+      if (x.retired) return false
       if ((p.tab === 0 && x.grade) || (p.tab === 1 && !x.grade)) return false
       if (x.grade === '专属' && x.n !== c.heroes[d.hero].relic && !(x.n === 101 && d.hero === 0)) return false
       return (
@@ -143,7 +158,7 @@ export function workshop(c, p, modal) {
   const help = [
     '总张数不限，同名卡和 SP 仍有持有上限。点击卡面查看技能。',
     '选择起手手牌或入库器灵。再次点选可移除，专属神器跟随契约者。',
-    '可选同阶，互斥组合除外。直接进入战斗，跳过选秀赠品与备战。',
+    '可选同阶。百工造物主自动带入塔罗斯，其余选秀赠品和备战跳过。',
   ]
   const total = d.deck.length + d.spirits.length
   return modal(
@@ -208,8 +223,10 @@ export function workshopAction(c, p, action, n) {
       remove(d.deck, n)
       break
     case 'wsHex':
-      if (d.hex.includes(n)) remove(d.hex, n)
-      else {
+      if (d.hex.includes(n)) {
+        remove(d.hex, n)
+        if (n === 48) remove(d.deck, 94)
+      } else {
         if (d.hex.length >= 3) return '最多选择 3 枚，请先移除一枚'
         const h = c.hex[n]
         const conflict = d.hex.find(
@@ -217,6 +234,7 @@ export function workshopAction(c, p, action, n) {
         )
         if (conflict != null) return '与「' + c.hex[conflict].name + '」互斥'
         d.hex.push(n)
+        if (n === 48) d.deck.push(94)
       }
       break
     case 'wsRemove':
@@ -238,7 +256,7 @@ export function workshopAction(c, p, action, n) {
     default:
       return
   }
-  if (action === 'wsPlus') {
+  if (action === 'wsPlus' || (action === 'wsHex' && n === 48)) {
     const error = trialError(c, { ...d, name: '检查' })
     if (error) return error
   }

@@ -1,7 +1,0 @@
-/work/
-/.venv/
-__pycache__/
-/.ruff_cache/
-/output/video.mp4
-/output/narration.wav
-/qa.json

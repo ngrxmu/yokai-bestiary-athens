@@ -594,6 +594,7 @@ body.fighting #scenery {
 }
 .cinema nav {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 12px;
   padding: 10px 0;
@@ -601,13 +602,6 @@ body.fighting #scenery {
 .cinema nav button {
   font-size: clamp(12px, 2.7vw, 16px);
   padding: 8px 10px;
-}
-.cinema .film-link {
-  display: block;
-  width: fit-content;
-  margin: 0 auto 12px;
-  color: #e4c995;
-  font-size: 13px;
 }
 @media (max-width: 610px) {
   .library .watch span {

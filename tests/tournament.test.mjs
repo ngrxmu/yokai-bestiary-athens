@@ -90,7 +90,7 @@ for (const n of [4, 5, 6])
     const participants = n === 5 ? [0, 1, 2, 3, 4, 6] : range(n)
     const length = participants.length - 1
     assert.equal(g.stock[0], n + 2)
-    assert.equal(g.stock[91], n === 4 ? 1 : 2)
+    assert.equal(g.stock[91], 0)
     assert.equal(g.stock[103], n)
     assert.equal(g.stock[111], n === 4 ? 2 : 3)
     for (let k = 0; k < 12; k++) {

@@ -2270,3 +2270,10 @@
 .zone-card .usage-marks {
   margin-top: 9px;
 }
+
+/* A peek displays the entire inspected row next to the confirmation button. */
+.optioncards > .mini {
+  width: auto;
+  flex: 0 0 auto;
+  min-width: 72px;
+}

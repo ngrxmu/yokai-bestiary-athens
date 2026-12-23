@@ -214,7 +214,6 @@ function arsenal(g, c) {
     ${card(c.cards[n])}<div><em>${c.cards[n].name}</em>
       <p>${spirit ? '洗入牌库 · 器灵' : '留在手牌 · 装备'}</p>
       ${btn('spirit', spirit ? '改为装备' : '改为器灵', i, 'tiny gold')}${c.cards[n].grade === '地' ? btn('sellGear', '卖出 +2', i, 'tiny') : ''}
-      ${p.hex.includes(41) && !p.reforged && !spirit && c.cards[n].grade !== '专属' ? btn('exchangeGear', '同级重铸', i, 'tiny') : ''}
       </div>
   </div>`,
     )
@@ -579,45 +578,20 @@ export function playPanel(g, c, m, modal) {
     case 'manage': {
       if (n == null) return modal('牌库已更新', '请重新选择')
       const o = c.cards[n],
-        half = p.hex.includes(48),
-        upgrade =
-          n < 4
-            ? '凡人晋升 · ' + (p.hex.includes(5) ? 0 : 1) + ' 金'
-            : n === 91
-              ? '锻造 · ' + (half ? 3 : 6) + ' 金'
-              : n === 92
-                ? '晋升 · 累计 3 胜'
-                : '觉醒 · ' + (half ? 4 : 8) + ' 金',
-        refund =
-          p.hex.includes(34) && !p.fullRefund && ['SR', 'SSR'].includes(o.rarity) && o.sellRefundGold != null
-            ? o.buyCostGold
-            : o.sellRefundGold == null
-              ? null
-              : o.sellRefundGold + Number(p.hex.includes(36) && ['SR', 'SSR'].includes(o.rarity)),
-        canUpgrade = n < 4 || n === 91 || n === 93
+        upgrade = '凡人晋升 · ' + (p.hex.includes(5) ? 0 : 1) + ' 金',
+        refund = o.sellRefundGold,
+        canUpgrade = n < 4
       return modal(
         '管理卡牌',
         `<div class="detail">${card(o)}<article><h2>${o.name}</h2><small>持有 ${p.deck.filter((k) => k === n).length} 张${g.availability && o.publicCopies ? ' · 公共池剩余 ' + g.availability[n] + ' 张' : ''}${p.sources[i] === 'clone' ? ' · 泥偶复制' : ''}${n === 96 ? ' · 拟态 ' + p.mimics + '/3' : ''}</small><p>${fmt(o.skill)}</p>
         <div class="row">${canUpgrade ? btn('upgrade', upgrade, i, 'gold') : ''}
         ${refund != null ? btn('sell', '卖出 ' + money(refund), i) : ''}
-        ${p.clones > 0 && n !== 91 && ['N', 'R'].includes(o.rarity) ? btn('clone', '泥偶复制 · 余 ' + p.clones, i) : ''}
-        ${p.hero === 4 && !p.sought && !p.patience && n < 91 && ['N', 'R', 'SR'].includes(o.rarity) ? btn('request', '暗盘求购 ' + money(o.buyCostGold + 1), i) : ''}
+        ${p.clones > 0 && ['N', 'R'].includes(o.rarity) ? btn('clone', '泥偶复制 · 余 ' + p.clones, i) : ''}
+        ${p.hero === 4 && !p.sought && !p.patience && n < 91 && ['N', 'R', 'SR'].includes(o.rarity) ? btn('request', '暗盘求购 ' + money(o.buyCostGold), i) : ''}
         ${btn('detail', '图鉴详情', n)}</div></article></div>`,
         'medium',
       )
     }
-    case 'exchangeGear':
-      return modal(
-        '同级重铸',
-        `<p>将${c.cards[p.gear[i].n].name}换成另一件同级神器</p>
-        <div class="row">${c.cards
-          .filter((x) => x.grade === c.cards[p.gear[i].n].grade && !p.acquired.includes(x.n))
-          .map((x) =>
-            btn('recast', x.name + ' · 余 ' + g.supplies[x.n - 100], x.n, '', !g.supplies[x.n - 100]),
-          )
-          .join('')}</div>`,
-        'medium',
-      )
     case 'forge': {
       const items = c.cards.filter((k) => k.grade === m.grade),
         mats = m.mats || []
@@ -710,10 +684,6 @@ export async function playAction(
     case 'clone':
     case 'request':
       return move(act, { i, n: p.deck[i] }, true)
-    case 'exchangeGear':
-      return nav(act, i)
-    case 'recast':
-      return move('reforge', { i: m.arg, n: p.gear[m.arg].n, to: i }, true)
     case 'spirit':
     case 'sellGear':
       return move(act, { i, n: p.gear[i].n })

@@ -1,0 +1,2240 @@
+{
+  "version": 1,
+  "topic": "雅典篇实战入门",
+  "audience": "第一次接触擂台的中文玩家",
+  "target_minutes": 9,
+  "title": "牌库空了还能赢吗？用最后一张宙斯学会《雅典篇》",
+  "alternative_titles": [
+    "宙斯多打的2点伤害去了哪？《雅典篇》穿透与两种判负实战",
+    "从最后一张牌到联赛冠军，9分钟看懂《雅典篇》怎么赢"
+  ],
+  "description": "牌库只剩1张，宙斯翻出了6点攻击，对面还有4点防御。多出的2点伤害，为什么能决定整局胜负？跟着擂台上的数字学会攻守，再用克拉肯练潜航和逆流，用骸骨兵腾出结界席位。你还会看到日神战车怎样回到手牌，以及如何在6人联赛里选神谕、逛商店、进四强。",
+  "tags": [
+    "妖怪图鉴",
+    "雅典篇",
+    "卡牌游戏",
+    "新手教程"
+  ],
+  "video": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "frames": 16780
+  },
+  "encoding": {
+    "crf": 20,
+    "preset": "veryfast",
+    "maxrate": "1300k"
+  },
+  "tts": {
+    "provider": "edge",
+    "voice": "zh-CN-YunjianNeural",
+    "pitch": "-4Hz"
+  },
+  "sources": [
+    {
+      "id": "battle",
+      "title": "擂台结算",
+      "publisher": "妖怪图鉴·雅典篇",
+      "url": "../engine/battle.mjs",
+      "accessed": "2026-12-23"
+    },
+    {
+      "id": "cards",
+      "title": "角色与神器卡表",
+      "publisher": "妖怪图鉴·雅典篇",
+      "url": "../design/athens_cards.json",
+      "accessed": "2026-12-23"
+    },
+    {
+      "id": "trial",
+      "title": "试炼预组",
+      "publisher": "妖怪图鉴·雅典篇",
+      "url": "../engine/quick.mjs",
+      "accessed": "2026-12-23"
+    },
+    {
+      "id": "play",
+      "title": "战场操作界面",
+      "publisher": "妖怪图鉴·雅典篇",
+      "url": "../public/play.js",
+      "accessed": "2026-12-23"
+    },
+    {
+      "id": "deck",
+      "title": "牌序及对局操作",
+      "publisher": "妖怪图鉴·雅典篇",
+      "url": "../tutorial/src/matches.mjs",
+      "accessed": "2026-12-23"
+    },
+    {
+      "id": "league",
+      "title": "联赛赛程与判定",
+      "publisher": "妖怪图鉴·雅典篇",
+      "url": "../engine/game.mjs",
+      "accessed": "2026-12-23"
+    },
+    {
+      "id": "market",
+      "title": "商店和神谕结算",
+      "publisher": "妖怪图鉴·雅典篇",
+      "url": "../engine/market.mjs",
+      "accessed": "2026-12-23"
+    },
+    {
+      "id": "oracle",
+      "title": "神谕卡表",
+      "publisher": "妖怪图鉴·雅典篇",
+      "url": "../design/athens_hextech.json",
+      "accessed": "2026-12-23"
+    },
+    {
+      "id": "rules",
+      "title": "雅典篇规则手册",
+      "publisher": "妖怪图鉴·雅典篇",
+      "url": "../雅典篇规则手册.md",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "claims": [
+    {
+      "id": "win",
+      "text": "牌库空时仍可交战。需要补翻且仍无牌可翻才输。结界超过9席也判负。",
+      "source_ids": [
+        "battle",
+        "deck",
+        "rules"
+      ],
+      "locator": "从宙斯的穿透引出判负",
+      "kind": "fact"
+    },
+    {
+      "id": "turns",
+      "text": "守方先翻。攻击等于剩余防御即可击破，守擂成功保留剩余防御。",
+      "source_ids": [
+        "battle",
+        "play",
+        "trial",
+        "deck"
+      ],
+      "locator": "回到第一手的按钮与数值",
+      "kind": "fact"
+    },
+    {
+      "id": "sea",
+      "text": "潜航到牌底，逆流回牌顶。克拉肯经歌姬和水手强化后达到6攻9防。",
+      "source_ids": [
+        "cards",
+        "battle",
+        "deck"
+      ],
+      "locator": "沿同一张巨兽追踪牌序",
+      "kind": "fact"
+    },
+    {
+      "id": "grave",
+      "text": "摆渡送入退场区。战斗破坏、技能直伤和焚毁对遗言和归冥的结算不同。",
+      "source_ids": [
+        "cards",
+        "battle",
+        "rules"
+      ],
+      "locator": "从如何腾位讲到离场去向",
+      "kind": "fact"
+    },
+    {
+      "id": "combat",
+      "text": "每层天雷造成3点直伤，重装取永久防御的一半向下取整。石化与纯金雕像会独占席位。",
+      "source_ids": [
+        "battle",
+        "cards",
+        "deck"
+      ],
+      "locator": "对照技能伤害和攻防变化",
+      "kind": "fact"
+    },
+    {
+      "id": "artifacts",
+      "text": "失灵后可充能或铸灵。太阳信徒检视至多3张，未见器灵也需确认。日神战车以器灵入库。",
+      "source_ids": [
+        "cards",
+        "battle",
+        "trial",
+        "deck"
+      ],
+      "locator": "追踪装备在三个区域之间移动",
+      "kind": "fact"
+    },
+    {
+      "id": "league",
+      "text": "6人常规赛每大轮2战，胜场得大轮数乘5分。前4名晋级，锁牌后连胜两场夺冠。塔罗斯只由百工造物主授予。",
+      "source_ids": [
+        "league",
+        "market",
+        "oracle",
+        "rules"
+      ],
+      "locator": "把单局胜负接到联赛名次",
+      "kind": "fact"
+    }
+  ],
+  "shots": [
+    {
+      "id": "shot-001",
+      "chapter": "牌库与结界",
+      "text": "翻开最后1张牌，牌库变成了0。现在就输了吗？",
+      "spoken_text": "翻开最后一张牌，牌库变成了零。现在就输了吗？",
+      "visual_key": "last",
+      "screen_text": "最后的机会",
+      "visual_note": "演示界面 last · 最后的机会",
+      "begin_frame": 0,
+      "end_frame_exclusive": 168,
+      "cue": [
+        0.48,
+        5.3971
+      ],
+      "depends_on": [],
+      "claim_ids": [
+        "win"
+      ],
+      "delivery": {
+        "pace": 0.95,
+        "pause_before": 0.48,
+        "pause_after": 0.2029
+      }
+    },
+    {
+      "id": "shot-002",
+      "chapter": "牌库与结界",
+      "text": "先看擂台。你的宙斯有6点攻击，对面只剩4点防御。",
+      "spoken_text": "先看擂台。你的宙斯有六点攻击，对面只剩四点防御。",
+      "visual_key": "last",
+      "screen_text": "仍能发动攻击",
+      "visual_note": "演示界面 last · 仍能发动攻击",
+      "begin_frame": 168,
+      "end_frame_exclusive": 337,
+      "cue": [
+        5.69,
+        11.05
+      ],
+      "depends_on": [
+        "shot-001"
+      ],
+      "claim_ids": [
+        "win"
+      ],
+      "delivery": {
+        "pace": 0.95,
+        "pause_before": 0.09,
+        "pause_after": 0.1833
+      }
+    },
+    {
+      "id": "shot-003",
+      "chapter": "牌库与结界",
+      "text": "这次攻击能击破守擂者，还多出了2点伤害。",
+      "spoken_text": "这次攻击能击破守擂者，还多出了两点伤害。",
+      "visual_key": "pierce",
+      "screen_text": "余伤继续",
+      "visual_note": "演示界面 pierce · 余伤继续",
+      "begin_frame": 337,
+      "end_frame_exclusive": 470,
+      "cue": [
+        11.3233,
+        15.4781
+      ],
+      "depends_on": [
+        "shot-002"
+      ],
+      "claim_ids": [
+        "win"
+      ],
+      "delivery": {
+        "pace": 0.95,
+        "pause_before": 0.09,
+        "pause_after": 0.1886
+      }
+    },
+    {
+      "id": "shot-004",
+      "chapter": "牌库与结界",
+      "text": "宙斯有穿透。对手得再翻1张牌，接住这2点伤害。",
+      "spoken_text": "宙斯有穿透。对手得再翻一张牌，接住这两点伤害。",
+      "visual_key": "empty",
+      "screen_text": "轮到谁补翻",
+      "visual_note": "演示界面 empty · 轮到谁补翻",
+      "begin_frame": 470,
+      "end_frame_exclusive": 631,
+      "cue": [
+        15.7567,
+        20.8481
+      ],
+      "depends_on": [
+        "shot-003"
+      ],
+      "claim_ids": [
+        "win"
+      ],
+      "delivery": {
+        "pace": 0.95,
+        "pause_before": 0.09,
+        "pause_after": 0.1852
+      }
+    },
+    {
+      "id": "shot-005",
+      "chapter": "牌库与结界",
+      "text": "如果对手也空了，先无牌可翻的是他，这一战就归你了。",
+      "spoken_text": "如果对手也空了，先无牌可翻的是他，这一战就归你了。",
+      "visual_key": "empty",
+      "screen_text": "无牌可翻",
+      "visual_note": "演示界面 empty · 无牌可翻",
+      "begin_frame": 631,
+      "end_frame_exclusive": 793,
+      "cue": [
+        21.1233,
+        26.2366
+      ],
+      "depends_on": [
+        "shot-004"
+      ],
+      "claim_ids": [
+        "win"
+      ],
+      "delivery": {
+        "pace": 0.96,
+        "pause_before": 0.09,
+        "pause_after": 0.1967
+      }
+    },
+    {
+      "id": "shot-006",
+      "chapter": "牌库与结界",
+      "text": "另一种常见的输法，叫结界爆库。战败的角色通常会进入结界。",
+      "spoken_text": "另一种常见的输法，叫结界爆库。战败的角色通常会进入结界。",
+      "visual_key": "0:4",
+      "screen_text": "结界也能判负 / 战败 / 进入结界",
+      "visual_note": "对照卡面 0:4 · 结界也能判负，战败，进入结界",
+      "begin_frame": 793,
+      "end_frame_exclusive": 1002,
+      "cue": [
+        26.5233,
+        33.2157
+      ],
+      "depends_on": [
+        "shot-005"
+      ],
+      "claim_ids": [
+        "win"
+      ],
+      "delivery": {
+        "pace": 0.96,
+        "pause_before": 0.09,
+        "pause_after": 0.1843
+      }
+    },
+    {
+      "id": "shot-007",
+      "chapter": "牌库与结界",
+      "text": "看状态栏里的结界数字。每人有9个席位，刚好占满还能继续打。",
+      "spoken_text": "看状态栏里的结界数字。每人有9个席位，刚好占满还能继续打。",
+      "visual_key": "slots:9",
+      "screen_text": "数席位 / 9 席 / 仍然安全",
+      "visual_note": "点亮席位 slots:9 · 数席位，9 席，仍然安全",
+      "begin_frame": 1002,
+      "end_frame_exclusive": 1202,
+      "cue": [
+        33.49,
+        39.8818
+      ],
+      "depends_on": [
+        "shot-006"
+      ],
+      "claim_ids": [
+        "win"
+      ],
+      "delivery": {
+        "pace": 0.97,
+        "pause_before": 0.09,
+        "pause_after": 0.1849
+      }
+    },
+    {
+      "id": "shot-008",
+      "chapter": "牌库与结界",
+      "text": "一旦需要占用第10席，就算牌库还有很多牌，也会立刻输掉这场对战。",
+      "spoken_text": "一旦需要占用第10席，就算牌库还有很多牌，也会立刻输掉这场对战。",
+      "visual_key": "slots:10",
+      "screen_text": "结界爆库 / 第 10 席 / 立即落败",
+      "visual_note": "点亮席位 slots:10 · 结界爆库，第 10 席，立即落败",
+      "begin_frame": 1202,
+      "end_frame_exclusive": 1388,
+      "cue": [
+        40.1567,
+        46.0634
+      ],
+      "depends_on": [
+        "shot-007"
+      ],
+      "claim_ids": [
+        "win"
+      ],
+      "delivery": {
+        "pace": 0.96,
+        "pause_before": 0.09,
+        "pause_after": 0.2033
+      }
+    },
+    {
+      "id": "shot-009",
+      "chapter": "牌库与结界",
+      "text": "所以，别光数结界里有几张牌。同名角色通常能叠在同1个席位上。",
+      "spoken_text": "所以，别光数结界里有几张牌。同名角色通常能叠在同一个席位上。",
+      "visual_key": "0:0",
+      "screen_text": "叠席 / 2 张同名牌 / 共用 1 席",
+      "visual_note": "对照卡面 0:0 · 叠席，2 张同名牌，共用 1 席",
+      "begin_frame": 1388,
+      "end_frame_exclusive": 1595,
+      "cue": [
+        46.3567,
+        52.9846
+      ],
+      "depends_on": [
+        "shot-008"
+      ],
+      "claim_ids": [
+        "win"
+      ],
+      "delivery": {
+        "pace": 0.97,
+        "pause_before": 0.09,
+        "pause_after": 0.1821
+      }
+    },
+    {
+      "id": "shot-010",
+      "chapter": "牌库与结界",
+      "text": "有些不同名的角色也能共席。像斯巴达新兵和列奥尼达，卡面写得很清楚。",
+      "spoken_text": "有些不同名的角色也能共席。像斯巴达新兵和列奥尼达，卡面写得很清楚。",
+      "visual_key": "0:8",
+      "screen_text": "官兵共席 / 斯巴达 / 1 个席位",
+      "visual_note": "对照卡面 0:8 · 官兵共席，斯巴达，1 个席位",
+      "begin_frame": 1595,
+      "end_frame_exclusive": 1825,
+      "cue": [
+        53.2567,
+        60.223
+      ],
+      "depends_on": [
+        "shot-009"
+      ],
+      "claim_ids": [
+        "win"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.6103
+      }
+    },
+    {
+      "id": "shot-011",
+      "chapter": "第1场对决",
+      "text": "想试一局，打开单人试炼，选神王雷霆，点快速对决。",
+      "spoken_text": "想试一局，打开单人试炼，选神王雷霆，点快速对决。",
+      "visual_key": "trial",
+      "screen_text": "选择预组",
+      "visual_note": "演示界面 trial · 选择预组",
+      "begin_frame": 1825,
+      "end_frame_exclusive": 1996,
+      "cue": [
+        60.9233,
+        66.3505
+      ],
+      "depends_on": [
+        "shot-010"
+      ],
+      "claim_ids": [
+        "turns"
+      ],
+      "delivery": {
+        "pace": 0.96,
+        "pause_before": 0.09,
+        "pause_after": 0.1828
+      }
+    },
+    {
+      "id": "shot-012",
+      "chapter": "第1场对决",
+      "text": "预组已经配好了角色和神器。你可以直接练习翻牌、选目标和交战。",
+      "spoken_text": "预组已经配好了角色和神器。你可以直接练习翻牌、选目标和交战。",
+      "visual_key": "trial",
+      "screen_text": "直接进入战斗",
+      "visual_note": "演示界面 trial · 直接进入战斗",
+      "begin_frame": 1996,
+      "end_frame_exclusive": 2187,
+      "cue": [
+        66.6233,
+        72.7092
+      ],
+      "depends_on": [
+        "shot-011"
+      ],
+      "claim_ids": [
+        "turns"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1908
+      }
+    },
+    {
+      "id": "shot-013",
+      "chapter": "第1场对决",
+      "text": "双方掷骰，点数高的人选先攻或先守。无论谁选，都是守方先翻牌。",
+      "spoken_text": "双方掷骰，点数高的人选先攻或先守。无论谁选，都是守方先翻牌。",
+      "visual_key": "guard",
+      "screen_text": "先翻守擂牌",
+      "visual_note": "演示界面 guard · 先翻守擂牌",
+      "begin_frame": 2187,
+      "end_frame_exclusive": 2402,
+      "cue": [
+        72.99,
+        79.8821
+      ],
+      "depends_on": [
+        "shot-012"
+      ],
+      "claim_ids": [
+        "turns"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1846
+      }
+    },
+    {
+      "id": "shot-014",
+      "chapter": "第1场对决",
+      "text": "这次你在左边，负责攻擂。右边的对手翻出了斯巴达重装兵。",
+      "spoken_text": "这次你在左边，负责攻擂。右边的对手翻出了斯巴达重装兵。",
+      "visual_key": "turn",
+      "screen_text": "认清两边的位置",
+      "visual_note": "演示界面 turn · 认清两边的位置",
+      "begin_frame": 2402,
+      "end_frame_exclusive": 2585,
+      "cue": [
+        80.1567,
+        85.9753
+      ],
+      "depends_on": [
+        "shot-013"
+      ],
+      "claim_ids": [
+        "turns"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1914
+      }
+    },
+    {
+      "id": "shot-015",
+      "chapter": "第1场对决",
+      "text": "现在你翻出了新兵。剑旁边的2是攻击，盾旁边的数字是防御。",
+      "spoken_text": "现在你翻出了新兵。剑旁边的2是攻击，盾旁边的数字是防御。",
+      "visual_key": "attack",
+      "screen_text": "看剑和盾",
+      "visual_note": "演示界面 attack · 看剑和盾",
+      "begin_frame": 2585,
+      "end_frame_exclusive": 2773,
+      "cue": [
+        86.2567,
+        92.2378
+      ],
+      "depends_on": [
+        "shot-014"
+      ],
+      "claim_ids": [
+        "turns"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1955
+      }
+    },
+    {
+      "id": "shot-016",
+      "chapter": "第1场对决",
+      "text": "点发动攻击。对面有5点防御，扣掉2点还剩3点，守擂成功。",
+      "spoken_text": "点发动攻击。对面有5点防御，扣掉2点还剩3点，守擂成功。",
+      "visual_key": "hit",
+      "screen_text": "5 防减去 2 点",
+      "visual_note": "演示界面 hit · 5 防减去 2 点",
+      "begin_frame": 2773,
+      "end_frame_exclusive": 2971,
+      "cue": [
+        92.5233,
+        98.834
+      ],
+      "depends_on": [
+        "shot-015"
+      ],
+      "claim_ids": [
+        "turns"
+      ],
+      "delivery": {
+        "pace": 0.95,
+        "pause_before": 0.09,
+        "pause_after": 0.1993
+      }
+    },
+    {
+      "id": "shot-017",
+      "chapter": "第1场对决",
+      "text": "你的新兵战败，进了结界。对面继续守，刚才扣掉的防御不会自己恢复。",
+      "spoken_text": "你的新兵战败，进了结界。对面继续守，刚才扣掉的防御不会自己恢复。",
+      "visual_key": "hit",
+      "screen_text": "留在擂台",
+      "visual_note": "演示界面 hit · 留在擂台",
+      "begin_frame": 2971,
+      "end_frame_exclusive": 3182,
+      "cue": [
+        99.1233,
+        105.896
+      ],
+      "depends_on": [
+        "shot-016"
+      ],
+      "claim_ids": [
+        "turns"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1707
+      }
+    },
+    {
+      "id": "shot-018",
+      "chapter": "第1场对决",
+      "text": "继续翻牌。这次换你的重装兵上场，3点攻击刚好够打穿对手。",
+      "spoken_text": "继续翻牌。这次换你的重装兵上场，3点攻击刚好够打穿对手。",
+      "visual_key": "equal",
+      "screen_text": "3 攻对 3 防",
+      "visual_note": "演示界面 equal · 3 攻对 3 防",
+      "begin_frame": 3182,
+      "end_frame_exclusive": 3378,
+      "cue": [
+        106.1567,
+        112.4216
+      ],
+      "depends_on": [
+        "shot-017"
+      ],
+      "claim_ids": [
+        "turns"
+      ],
+      "delivery": {
+        "pace": 0.96,
+        "pause_before": 0.09,
+        "pause_after": 0.1784
+      }
+    },
+    {
+      "id": "shot-019",
+      "chapter": "第1场对决",
+      "text": "打平也能击破。你的重装兵留下守擂，接下来该对手翻牌进攻了。",
+      "spoken_text": "打平也能击破。你的重装兵留下守擂，接下来该对手翻牌进攻了。",
+      "visual_key": "takeover",
+      "screen_text": "攻守互换",
+      "visual_note": "演示界面 takeover · 攻守互换",
+      "begin_frame": 3378,
+      "end_frame_exclusive": 3566,
+      "cue": [
+        112.69,
+        118.6852
+      ],
+      "depends_on": [
+        "shot-018"
+      ],
+      "claim_ids": [
+        "turns"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1815
+      }
+    },
+    {
+      "id": "shot-020",
+      "chapter": "第1场对决",
+      "text": "再看你的重装兵。基础防御是5，为什么刚登场就有6点防御？",
+      "spoken_text": "再看你的重装兵。基础防御是5，为什么刚登场就有6点防御？",
+      "visual_key": "0:4",
+      "screen_text": "驻场 / 新兵在结界 / 凡人防御 +1",
+      "visual_note": "对照卡面 0:4 · 驻场，新兵在结界，凡人防御 +1",
+      "begin_frame": 3566,
+      "end_frame_exclusive": 3761,
+      "cue": [
+        118.9567,
+        125.1856
+      ],
+      "depends_on": [
+        "shot-019"
+      ],
+      "claim_ids": [
+        "turns"
+      ],
+      "delivery": {
+        "pace": 0.95,
+        "pause_before": 0.09,
+        "pause_after": 0.1811
+      }
+    },
+    {
+      "id": "shot-021",
+      "chapter": "第1场对决",
+      "text": "因为新兵在结界里，给己方凡人加了1点防御。这类留在结界的效果叫驻场。",
+      "spoken_text": "因为新兵在结界里，给己方凡人加了1点防御。这类留在结界的效果叫驻场。",
+      "visual_key": "equal",
+      "screen_text": "驻场加成",
+      "visual_note": "演示界面 equal · 驻场加成",
+      "begin_frame": 3761,
+      "end_frame_exclusive": 3973,
+      "cue": [
+        125.4567,
+        132.2492
+      ],
+      "depends_on": [
+        "shot-020"
+      ],
+      "claim_ids": [
+        "turns"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1841
+      }
+    },
+    {
+      "id": "shot-022",
+      "chapter": "第1场对决",
+      "text": "刚才你也可以选择换防。重装兵进结界，换出里面的新兵代你攻擂。",
+      "spoken_text": "刚才你也可以选择换防。重装兵进结界，换出里面的新兵代你攻擂。",
+      "visual_key": "4:0",
+      "screen_text": "换防 / 翻开重装兵 / 新兵代战",
+      "visual_note": "对照卡面 4:0 · 换防，翻开重装兵，新兵代战",
+      "begin_frame": 3973,
+      "end_frame_exclusive": 4181,
+      "cue": [
+        132.5233,
+        138.7331
+      ],
+      "depends_on": [
+        "shot-021"
+      ],
+      "claim_ids": [
+        "turns"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.6336
+      }
+    },
+    {
+      "id": "shot-023",
+      "chapter": "潜航与逆流",
+      "text": "换一套深海逆流，看看怎样安排接下来翻到的牌。先让塞壬歌姬登场。",
+      "spoken_text": "换一套深海逆流，看看怎样安排接下来翻到的牌。先让塞壬歌姬登场。",
+      "visual_key": "siren",
+      "screen_text": "深海逆流",
+      "visual_note": "演示界面 siren · 深海逆流",
+      "begin_frame": 4181,
+      "end_frame_exclusive": 4390,
+      "cue": [
+        139.4567,
+        146.1629
+      ],
+      "depends_on": [
+        "shot-022"
+      ],
+      "claim_ids": [
+        "sea"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1704
+      }
+    },
+    {
+      "id": "shot-024",
+      "chapter": "潜航与逆流",
+      "text": "歌姬能看牌库里随机抽出的3张牌。这里选深海巨兽克拉肯。",
+      "spoken_text": "歌姬能看牌库里随机抽出的3张牌。这里选深海巨兽克拉肯。",
+      "visual_key": "siren",
+      "screen_text": "从随机 3 张中选 1 张",
+      "visual_note": "演示界面 siren · 从随机 3 张中选 1 张",
+      "begin_frame": 4390,
+      "end_frame_exclusive": 4562,
+      "cue": [
+        146.4233,
+        151.8634
+      ],
+      "depends_on": [
+        "shot-023"
+      ],
+      "claim_ids": [
+        "sea"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.2033
+      }
+    },
+    {
+      "id": "shot-025",
+      "chapter": "潜航与逆流",
+      "text": "潜航会把巨兽送到牌库最底下。这时，巨兽自己的潜航技也发动了。",
+      "spoken_text": "潜航会把巨兽送到牌库最底下。这时，巨兽自己的潜航技也发动了。",
+      "visual_key": "dive",
+      "screen_text": "潜航到牌底",
+      "visual_note": "演示界面 dive · 潜航到牌底",
+      "begin_frame": 4562,
+      "end_frame_exclusive": 4767,
+      "cue": [
+        152.1567,
+        158.7258
+      ],
+      "depends_on": [
+        "shot-024"
+      ],
+      "claim_ids": [
+        "sea"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1742
+      }
+    },
+    {
+      "id": "shot-026",
+      "chapter": "潜航与逆流",
+      "text": "它的攻击和防御各加2，还把对手牌顶的新兵拖进了对手的结界。",
+      "spoken_text": "它的攻击和防御各加2，还把对手牌顶的新兵拖进了对手的结界。",
+      "visual_key": "33:0",
+      "screen_text": "克拉肯的潜航技 / 自身 +2 / 拖走敌方牌顶",
+      "visual_note": "对照卡面 33:0 · 克拉肯的潜航技，自身 +2，拖走敌方牌顶",
+      "begin_frame": 4767,
+      "end_frame_exclusive": 4928,
+      "cue": [
+        158.99,
+        164.0754
+      ],
+      "depends_on": [
+        "shot-025"
+      ],
+      "claim_ids": [
+        "sea"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1913
+      }
+    },
+    {
+      "id": "shot-027",
+      "chapter": "潜航与逆流",
+      "text": "巨兽在最底下，要等多久才能翻到？你可以用阿尔戈水手把它逆流到牌顶。",
+      "spoken_text": "巨兽在最底下，要等多久才能翻到？你可以用阿尔戈水手把它逆流到牌顶。",
+      "visual_key": "5:33",
+      "screen_text": "逆流到牌顶 / 阿尔戈水手 / 牌底移到牌顶",
+      "visual_note": "对照卡面 5:33 · 逆流到牌顶，阿尔戈水手，牌底移到牌顶",
+      "begin_frame": 4928,
+      "end_frame_exclusive": 5137,
+      "cue": [
+        164.3567,
+        171.0607
+      ],
+      "depends_on": [
+        "shot-026"
+      ],
+      "claim_ids": [
+        "sea"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1726
+      }
+    },
+    {
+      "id": "shot-028",
+      "chapter": "潜航与逆流",
+      "text": "水手又给巨兽加了1点攻击和1点防御。现在还在场上的是水手。",
+      "spoken_text": "水手又给巨兽加了1点攻击和1点防御。现在还在场上的是水手。",
+      "visual_key": "rise",
+      "screen_text": "逆流与登场分开结算",
+      "visual_note": "演示界面 rise · 逆流与登场分开结算",
+      "begin_frame": 5137,
+      "end_frame_exclusive": 5323,
+      "cue": [
+        171.3233,
+        177.2522
+      ],
+      "depends_on": [
+        "shot-027"
+      ],
+      "claim_ids": [
+        "sea"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1811
+      }
+    },
+    {
+      "id": "shot-029",
+      "chapter": "潜航与逆流",
+      "text": "等水手战败，你再翻牌。巨兽从原来的3攻6防，变成了6攻9防。",
+      "spoken_text": "等水手战败，你再翻牌。巨兽从原来的3攻6防，变成了6攻9防。",
+      "visual_key": "beast",
+      "screen_text": "3 攻 6 防变成 6 攻 9 防",
+      "visual_note": "演示界面 beast · 3 攻 6 防变成 6 攻 9 防",
+      "begin_frame": 5323,
+      "end_frame_exclusive": 5541,
+      "cue": [
+        177.5233,
+        184.516
+      ],
+      "depends_on": [
+        "shot-028"
+      ],
+      "claim_ids": [
+        "sea"
+      ],
+      "delivery": {
+        "pace": 0.94,
+        "pause_before": 0.09,
+        "pause_after": 0.184
+      }
+    },
+    {
+      "id": "shot-030",
+      "chapter": "潜航与逆流",
+      "text": "这里的永久，只管这场战斗。巨兽回到牌库再上场，还会保留这些加成。",
+      "spoken_text": "这里的永久，只管这场战斗。巨兽回到牌库再上场，还会保留这些加成。",
+      "visual_key": "33:33",
+      "screen_text": "永久强化 / 本战内保留 / 下战重置",
+      "visual_note": "对照卡面 33:33 · 永久强化，本战内保留，下战重置",
+      "begin_frame": 5541,
+      "end_frame_exclusive": 5762,
+      "cue": [
+        184.79,
+        191.8648
+      ],
+      "depends_on": [
+        "shot-029"
+      ],
+      "claim_ids": [
+        "sea"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.2019
+      }
+    },
+    {
+      "id": "shot-031",
+      "chapter": "潜航与逆流",
+      "text": "如果海螺精灵正在结界里驻场，每次潜航或逆流，还能积累1层潮汐。",
+      "spoken_text": "如果海螺精灵正在结界里驻场，每次潜航或逆流，还能积累1层潮汐。",
+      "visual_key": "25:28",
+      "screen_text": "潮汐 / 潜航或逆流 / 积累 1 层",
+      "visual_note": "对照卡面 25:28 · 潮汐，潜航或逆流，积累 1 层",
+      "begin_frame": 5762,
+      "end_frame_exclusive": 5951,
+      "cue": [
+        192.1567,
+        198.1712
+      ],
+      "depends_on": [
+        "shot-030"
+      ],
+      "claim_ids": [
+        "sea"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1955
+      }
+    },
+    {
+      "id": "shot-032",
+      "chapter": "潜航与逆流",
+      "text": "有角色在场时，每攒够2层潮汐，场上的角色就能加1点攻击和1点防御。",
+      "spoken_text": "有角色在场时，每攒够2层潮汐，场上的角色就能加1点攻击和1点防御。",
+      "visual_key": "25:5",
+      "screen_text": "潮汐生效 / 消耗 2 层 / 攻防各加 1",
+      "visual_note": "对照卡面 25:5 · 潮汐生效，消耗 2 层，攻防各加 1",
+      "begin_frame": 5951,
+      "end_frame_exclusive": 6183,
+      "cue": [
+        198.4567,
+        205.4762
+      ],
+      "depends_on": [
+        "shot-031"
+      ],
+      "claim_ids": [
+        "sea"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.6238
+      }
+    },
+    {
+      "id": "shot-033",
+      "chapter": "摆渡与退场",
+      "text": "结界快满了怎么办？让卡戎把里面的骸骨兵摆渡到退场区。",
+      "spoken_text": "结界快满了怎么办？让卡戎把里面的骸骨兵摆渡到退场区。",
+      "visual_key": "84:81",
+      "screen_text": "摆渡 / 从结界出发 / 移到退场区",
+      "visual_note": "对照卡面 84:81 · 摆渡，从结界出发，移到退场区",
+      "begin_frame": 6183,
+      "end_frame_exclusive": 6357,
+      "cue": [
+        206.19,
+        211.7182
+      ],
+      "depends_on": [
+        "shot-032"
+      ],
+      "claim_ids": [
+        "grave"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1818
+      }
+    },
+    {
+      "id": "shot-034",
+      "chapter": "摆渡与退场",
+      "text": "退场区不占席位。要是同名牌叠在一起，就得把这席的牌全部移走，才能腾出位置。",
+      "spoken_text": "退场区不占席位。要是同名牌叠在一起，就得把这席的牌全部移走，才能腾出位置。",
+      "visual_key": "81:81",
+      "screen_text": "腾出席位 / 移出最后 1 张 / 空出 1 席",
+      "visual_note": "对照卡面 81:81 · 腾出席位，移出最后 1 张，空出 1 席",
+      "begin_frame": 6357,
+      "end_frame_exclusive": 6597,
+      "cue": [
+        211.99,
+        219.7188
+      ],
+      "depends_on": [
+        "shot-033"
+      ],
+      "claim_ids": [
+        "grave"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1812
+      }
+    },
+    {
+      "id": "shot-035",
+      "chapter": "摆渡与退场",
+      "text": "骸骨兵被摆渡，还能对敌方角色直接造成4点伤害。这个效果叫摆渡技。",
+      "spoken_text": "骸骨兵被摆渡，还能对敌方角色直接造成4点伤害。这个效果叫摆渡技。",
+      "visual_key": "81:84",
+      "screen_text": "摆渡技 / 骸骨兵 / 4 点直伤",
+      "visual_note": "对照卡面 81:84 · 摆渡技，骸骨兵，4 点直伤",
+      "begin_frame": 6597,
+      "end_frame_exclusive": 6815,
+      "cue": [
+        219.99,
+        226.985
+      ],
+      "depends_on": [
+        "shot-034"
+      ],
+      "claim_ids": [
+        "grave"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1817
+      }
+    },
+    {
+      "id": "shot-036",
+      "chapter": "摆渡与退场",
+      "text": "卡戎自己有归冥。被战斗击破就直接进退场区。写着冥响的效果会在那里生效。",
+      "spoken_text": "卡戎自己有归冥。被战斗击破就直接进退场区。写着冥响的效果会在那里生效。",
+      "visual_key": "84:89",
+      "screen_text": "归冥与冥响 / 战败入墓 / 在墓中生效",
+      "visual_note": "对照卡面 84:89 · 归冥与冥响，战败入墓，在墓中生效",
+      "begin_frame": 6815,
+      "end_frame_exclusive": 7071,
+      "cue": [
+        227.2567,
+        235.5006
+      ],
+      "depends_on": [
+        "shot-035"
+      ],
+      "claim_ids": [
+        "grave"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1994
+      }
+    },
+    {
+      "id": "shot-037",
+      "chapter": "摆渡与退场",
+      "text": "游荡亡魂的遗言能把自己变成骸骨兵。遗言要靠战斗破坏才能触发。",
+      "spoken_text": "游荡亡魂的遗言能把自己变成骸骨兵。遗言要靠战斗破坏才能触发。",
+      "visual_key": "82:81",
+      "screen_text": "遗言 / 战斗破坏 / 入结界前发动",
+      "visual_note": "对照卡面 82:81 · 遗言，战斗破坏，入结界前发动",
+      "begin_frame": 7071,
+      "end_frame_exclusive": 7274,
+      "cue": [
+        235.79,
+        242.2683
+      ],
+      "depends_on": [
+        "shot-036"
+      ],
+      "claim_ids": [
+        "grave"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1984
+      }
+    },
+    {
+      "id": "shot-038",
+      "chapter": "摆渡与退场",
+      "text": "如果是被普通技能的直接伤害击破，遗言和归冥都不会发动。",
+      "spoken_text": "如果是被普通技能的直接伤害击破，遗言和归冥都不会发动。",
+      "visual_key": "81:88",
+      "screen_text": "技能直伤 / 不触发遗言 / 不触发归冥",
+      "visual_note": "对照卡面 81:88 · 技能直伤，不触发遗言，不触发归冥",
+      "begin_frame": 7274,
+      "end_frame_exclusive": 7435,
+      "cue": [
+        242.5567,
+        247.6606
+      ],
+      "depends_on": [
+        "shot-037"
+      ],
+      "claim_ids": [
+        "grave"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1727
+      }
+    },
+    {
+      "id": "shot-039",
+      "chapter": "摆渡与退场",
+      "text": "有退场牌还能再利用。自然阵营的金鹿可以选1张，让它逆流回到牌顶。",
+      "spoken_text": "有退场牌还能再利用。自然阵营的金鹿可以选1张，让它逆流回到牌顶。",
+      "visual_key": "52:81",
+      "screen_text": "自然回收 / 金鹿登场 / 从退场区回顶",
+      "visual_note": "对照卡面 52:81 · 自然回收，金鹿登场，从退场区回顶",
+      "begin_frame": 7435,
+      "end_frame_exclusive": 7652,
+      "cue": [
+        247.9233,
+        254.8665
+      ],
+      "depends_on": [
+        "shot-038"
+      ],
+      "claim_ids": [
+        "grave"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.2002
+      }
+    },
+    {
+      "id": "shot-040",
+      "chapter": "摆渡与退场",
+      "text": "三头犬则能焚毁这些牌补充攻击。被焚毁的牌本战移除，这局对战里就拿不回来了。",
+      "spoken_text": "三头犬则能焚毁这些牌补充攻击。被焚毁的牌本战移除，这局对战里就拿不回来了。",
+      "visual_key": "88:81",
+      "screen_text": "焚毁 / 每张加 4 攻 / 本战移除",
+      "visual_note": "对照卡面 88:81 · 焚毁，每张加 4 攻，本战移除",
+      "begin_frame": 7652,
+      "end_frame_exclusive": 7908,
+      "cue": [
+        255.1567,
+        262.9625
+      ],
+      "depends_on": [
+        "shot-039"
+      ],
+      "claim_ids": [
+        "grave"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.6375
+      }
+    },
+    {
+      "id": "shot-041",
+      "chapter": "雷荷、石化与神明",
+      "text": "现在回到宙斯。要让他在交战前先打出伤害，可以让金苹果侍女积累2层雷荷。",
+      "spoken_text": "现在回到宙斯。要让他在交战前先打出伤害，可以让金苹果侍女积累2层雷荷。",
+      "visual_key": "15:23",
+      "screen_text": "积累雷荷 / 侍女登场 / 获得 2 层",
+      "visual_note": "对照卡面 15:23 · 积累雷荷，侍女登场，获得 2 层",
+      "begin_frame": 7908,
+      "end_frame_exclusive": 8140,
+      "cue": [
+        263.69,
+        271.1382
+      ],
+      "depends_on": [
+        "shot-040"
+      ],
+      "claim_ids": [
+        "combat"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1951
+      }
+    },
+    {
+      "id": "shot-042",
+      "chapter": "雷荷、石化与神明",
+      "text": "雷荷能留到后面的回合。宙斯最多可以消耗3层，这里我们把手上的2层全用掉。",
+      "spoken_text": "雷荷能留到后面的回合。宙斯最多可以消耗3层，这里我们把手上的2层全用掉。",
+      "visual_key": "choose",
+      "screen_text": "决定用多少雷荷",
+      "visual_note": "演示界面 choose · 决定用多少雷荷",
+      "begin_frame": 8140,
+      "end_frame_exclusive": 8373,
+      "cue": [
+        271.4233,
+        278.9187
+      ],
+      "depends_on": [
+        "shot-041"
+      ],
+      "claim_ids": [
+        "combat"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1813
+      }
+    },
+    {
+      "id": "shot-043",
+      "chapter": "雷荷、石化与神明",
+      "text": "每层天雷打3点直伤。对面的重装兵只有5防，没等交战就被击破了。",
+      "spoken_text": "每层天雷打3点直伤。对面的重装兵只有5防，没等交战就被击破了。",
+      "visual_key": "thunder",
+      "screen_text": "天雷分段结算",
+      "visual_note": "演示界面 thunder · 天雷分段结算",
+      "begin_frame": 8373,
+      "end_frame_exclusive": 8586,
+      "cue": [
+        279.19,
+        286.0267
+      ],
+      "depends_on": [
+        "shot-042"
+      ],
+      "claim_ids": [
+        "combat"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1733
+      }
+    },
+    {
+      "id": "shot-044",
+      "chapter": "雷荷、石化与神明",
+      "text": "守方得补翻1张，接住剩下的1点天雷。随后宙斯还能发起正常攻击。",
+      "spoken_text": "守方得补翻1张，接住剩下的1点天雷。随后宙斯还能发起正常攻击。",
+      "visual_key": "23:4",
+      "screen_text": "天雷余伤 / 6 点打掉 5 防 / 剩 1 点",
+      "visual_note": "对照卡面 23:4 · 天雷余伤，6 点打掉 5 防，剩 1 点",
+      "begin_frame": 8586,
+      "end_frame_exclusive": 8797,
+      "cue": [
+        286.29,
+        293.0536
+      ],
+      "depends_on": [
+        "shot-043"
+      ],
+      "claim_ids": [
+        "combat"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1797
+      }
+    },
+    {
+      "id": "shot-045",
+      "chapter": "雷荷、石化与神明",
+      "text": "如果雷鹰攻擂成功，牌库还有牌，就能疾闪。让下张牌替它守擂，自己回到牌顶。",
+      "spoken_text": "如果雷鹰攻擂成功，牌库还有牌，就能疾闪。让下张牌替它守擂，自己回到牌顶。",
+      "visual_key": "22:15",
+      "screen_text": "疾闪 / 替守者上场 / 雷鹰回到牌顶",
+      "visual_note": "对照卡面 22:15 · 疾闪，替守者上场，雷鹰回到牌顶",
+      "begin_frame": 8797,
+      "end_frame_exclusive": 9028,
+      "cue": [
+        293.3233,
+        300.7477
+      ],
+      "depends_on": [
+        "shot-044"
+      ],
+      "claim_ids": [
+        "combat"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1856
+      }
+    },
+    {
+      "id": "shot-046",
+      "chapter": "雷荷、石化与神明",
+      "text": "再看大地的重装。攻擂交战时，永久防御的一半会加到攻击上，小数舍去。",
+      "spoken_text": "再看大地的重装。攻擂交战时，永久防御的一半会加到攻击上，小数舍去。",
+      "visual_key": "63:58",
+      "screen_text": "重装 / 永久防御 8 / 交战加 4 攻",
+      "visual_note": "对照卡面 63:58 · 重装，永久防御 8，交战加 4 攻",
+      "begin_frame": 9028,
+      "end_frame_exclusive": 9253,
+      "cue": [
+        301.0233,
+        308.2553
+      ],
+      "depends_on": [
+        "shot-045"
+      ],
+      "claim_ids": [
+        "combat"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.178
+      }
+    },
+    {
+      "id": "shot-047",
+      "chapter": "雷荷、石化与神明",
+      "text": "百臂巨人有8点永久防御，重装就加4点攻击。临时装备加的防御不算在内。",
+      "spoken_text": "百臂巨人有8点永久防御，重装就加4点攻击。临时装备加的防御不算在内。",
+      "visual_key": "63:107",
+      "screen_text": "临时防御 / 装备加成 / 不计入重装",
+      "visual_note": "对照卡面 63:107 · 临时防御，装备加成，不计入重装",
+      "begin_frame": 9253,
+      "end_frame_exclusive": 9483,
+      "cue": [
+        308.5233,
+        315.9245
+      ],
+      "depends_on": [
+        "shot-046"
+      ],
+      "claim_ids": [
+        "combat"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1755
+      }
+    },
+    {
+      "id": "shot-048",
+      "chapter": "雷荷、石化与神明",
+      "text": "美杜莎一登场，百臂巨人就被石化了。注意右边的攻击，从4降到了2。",
+      "spoken_text": "美杜莎一登场，百臂巨人就被石化了。注意右边的攻击，从4降到了2。",
+      "visual_key": "stone",
+      "screen_text": "美杜莎的石化",
+      "visual_note": "演示界面 stone · 美杜莎的石化",
+      "begin_frame": 9483,
+      "end_frame_exclusive": 9688,
+      "cue": [
+        316.19,
+        322.7386
+      ],
+      "depends_on": [
+        "shot-047"
+      ],
+      "claim_ids": [
+        "combat"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1947
+      }
+    },
+    {
+      "id": "shot-049",
+      "chapter": "雷荷、石化与神明",
+      "text": "石化还会让它多受1点战斗伤害。要是战败进了结界，石像得独占1席。",
+      "spoken_text": "石化还会让它多受1点战斗伤害。要是战败进了结界，石像得独占1席。",
+      "visual_key": "68:63",
+      "screen_text": "石化的代价 / 战斗伤害 +1 / 独占 1 席",
+      "visual_note": "对照卡面 68:63 · 石化的代价，战斗伤害 +1，独占 1 席",
+      "begin_frame": 9688,
+      "end_frame_exclusive": 9897,
+      "cue": [
+        323.0233,
+        329.699
+      ],
+      "depends_on": [
+        "shot-048"
+      ],
+      "claim_ids": [
+        "combat"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.201
+      }
+    },
+    {
+      "id": "shot-050",
+      "chapter": "雷荷、石化与神明",
+      "text": "迈达斯的纯金雕像也会独占1席。它的攻击降到0，自己的角色技能还会被沉默。",
+      "spoken_text": "迈达斯的纯金雕像也会独占1席。它的攻击降到0，自己的角色技能还会被沉默。",
+      "visual_key": "95:63",
+      "screen_text": "纯金雕像 / 攻击变为 0 / 沉默",
+      "visual_note": "对照卡面 95:63 · 纯金雕像，攻击变为 0，沉默",
+      "begin_frame": 9897,
+      "end_frame_exclusive": 10138,
+      "cue": [
+        329.99,
+        337.7518
+      ],
+      "depends_on": [
+        "shot-049"
+      ],
+      "claim_ids": [
+        "combat"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1815
+      }
+    },
+    {
+      "id": "shot-051",
+      "chapter": "雷荷、石化与神明",
+      "text": "神明可以调整牌序。彩虹女神把侍女送到牌顶，让她登场时连续拿2次雷荷。",
+      "spoken_text": "神明可以调整牌序。彩虹女神把侍女送到牌顶，让她登场时连续拿2次雷荷。",
+      "visual_key": "74:15",
+      "screen_text": "双倍登场 / 选中侍女 / 获得 4 层雷荷",
+      "visual_note": "对照卡面 74:15 · 双倍登场，选中侍女，获得 4 层雷荷",
+      "begin_frame": 10138,
+      "end_frame_exclusive": 10363,
+      "cue": [
+        338.0233,
+        345.2432
+      ],
+      "depends_on": [
+        "shot-050"
+      ],
+      "claim_ids": [
+        "combat"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1901
+      }
+    },
+    {
+      "id": "shot-052",
+      "chapter": "雷荷、石化与神明",
+      "text": "月神则能效仿结界里侍女的登场技。她能拿到雷荷，也保留自己的攻防。",
+      "spoken_text": "月神则能效仿结界里侍女的登场技。她能拿到雷荷，也保留自己的攻防。",
+      "visual_key": "77:15",
+      "screen_text": "效仿 / 复制登场技 / 保留原有攻防",
+      "visual_note": "对照卡面 77:15 · 效仿，复制登场技，保留原有攻防",
+      "begin_frame": 10363,
+      "end_frame_exclusive": 10583,
+      "cue": [
+        345.5233,
+        352.1247
+      ],
+      "depends_on": [
+        "shot-051"
+      ],
+      "claim_ids": [
+        "combat"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.642
+      }
+    },
+    {
+      "id": "shot-053",
+      "chapter": "神器与器灵",
+      "text": "打开日月锻炉预组。锻炉在手牌里，日神战车则变成器灵，洗进了牌库。",
+      "spoken_text": "打开日月锻炉预组。锻炉在手牌里，日神战车则变成器灵，洗进了牌库。",
+      "visual_key": "115:116",
+      "screen_text": "日月锻炉 / 起手神器 / 入库器灵",
+      "visual_note": "对照卡面 115:116 · 日月锻炉，起手神器，入库器灵",
+      "begin_frame": 10583,
+      "end_frame_exclusive": 10802,
+      "cue": [
+        352.8567,
+        359.868
+      ],
+      "depends_on": [
+        "shot-052"
+      ],
+      "claim_ids": [
+        "artifacts"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1987
+      }
+    },
+    {
+      "id": "shot-054",
+      "chapter": "神器与器灵",
+      "text": "手牌里的神器，在角色登场后就能装备。这里给薪火精灵装上泰坦岩心。",
+      "spoken_text": "手牌里的神器，在角色登场后就能装备。这里给薪火精灵装上泰坦岩心。",
+      "visual_key": "wear",
+      "screen_text": "装备神器",
+      "visual_note": "演示界面 wear · 装备神器",
+      "begin_frame": 10802,
+      "end_frame_exclusive": 11021,
+      "cue": [
+        360.1567,
+        367.1752
+      ],
+      "depends_on": [
+        "shot-053"
+      ],
+      "claim_ids": [
+        "artifacts"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1915
+      }
+    },
+    {
+      "id": "shot-055",
+      "chapter": "神器与器灵",
+      "text": "薪火精灵战败，装备也跟着失去灵力。想再用它，有两种常见办法。",
+      "spoken_text": "薪火精灵战败，装备也跟着失去灵力。想再用它，有两种常见办法。",
+      "visual_key": "spent",
+      "screen_text": "装备者离场",
+      "visual_note": "演示界面 spent · 装备者离场",
+      "begin_frame": 11021,
+      "end_frame_exclusive": 11235,
+      "cue": [
+        367.4567,
+        374.3268
+      ],
+      "depends_on": [
+        "shot-054"
+      ],
+      "claim_ids": [
+        "artifacts"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1732
+      }
+    },
+    {
+      "id": "shot-056",
+      "chapter": "神器与器灵",
+      "text": "看左下方。阿喀琉斯登场，把岩心充能，收回手牌，现在又可以装备了。",
+      "spoken_text": "看左下方。阿喀琉斯登场，把岩心充能，收回手牌，现在又可以装备了。",
+      "visual_key": "charge",
+      "screen_text": "充能回手",
+      "visual_note": "演示界面 charge · 充能回手",
+      "begin_frame": 11235,
+      "end_frame_exclusive": 11444,
+      "cue": [
+        374.59,
+        381.2655
+      ],
+      "depends_on": [
+        "shot-055"
+      ],
+      "claim_ids": [
+        "artifacts"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.2012
+      }
+    },
+    {
+      "id": "shot-057",
+      "chapter": "神器与器灵",
+      "text": "或者让独眼巨人把岩心铸灵，放到牌库底。再翻出来，它会自己上场战斗。",
+      "spoken_text": "或者让独眼巨人把岩心铸灵，放到牌库底。再翻出来，它会自己上场战斗。",
+      "visual_key": "41:107",
+      "screen_text": "铸灵入库 / 锻炉独眼巨人 / 神器放到牌底",
+      "visual_note": "对照卡面 41:107 · 铸灵入库，锻炉独眼巨人，神器放到牌底",
+      "begin_frame": 11444,
+      "end_frame_exclusive": 11675,
+      "cue": [
+        381.5567,
+        388.9826
+      ],
+      "depends_on": [
+        "shot-056"
+      ],
+      "claim_ids": [
+        "artifacts"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1841
+      }
+    },
+    {
+      "id": "shot-058",
+      "chapter": "神器与器灵",
+      "text": "器灵战败通常会回到手牌，同时触发归手技。充能回手就没有这一步。",
+      "spoken_text": "器灵战败通常会回到手牌，同时触发归手技。充能回手就没有这一步。",
+      "visual_key": "109:15",
+      "screen_text": "器灵归手 / 离场回到手牌 / 触发归手技",
+      "visual_note": "对照卡面 109:15 · 器灵归手，离场回到手牌，触发归手技",
+      "begin_frame": 11675,
+      "end_frame_exclusive": 11898,
+      "cue": [
+        389.2567,
+        396.4174
+      ],
+      "depends_on": [
+        "shot-057"
+      ],
+      "claim_ids": [
+        "artifacts"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1826
+      }
+    },
+    {
+      "id": "shot-059",
+      "chapter": "神器与器灵",
+      "text": "比如神酒归手，会把攻防加成留给下一张角色。中间翻到别的器灵，接力还在。",
+      "spoken_text": "比如神酒归手，会把攻防加成留给下一张角色。中间翻到别的器灵，接力还在。",
+      "visual_key": "109:101",
+      "screen_text": "接力 / 攻防各加 2 / 留给下个角色",
+      "visual_note": "对照卡面 109:101 · 接力，攻防各加 2，留给下个角色",
+      "begin_frame": 11898,
+      "end_frame_exclusive": 12128,
+      "cue": [
+        396.69,
+        404.0682
+      ],
+      "depends_on": [
+        "shot-058"
+      ],
+      "claim_ids": [
+        "artifacts"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1985
+      }
+    },
+    {
+      "id": "shot-060",
+      "chapter": "神器与器灵",
+      "text": "想早点把器灵拿到手，就用太阳信徒检视牌顶3张。这里只看，不会让它们登场。",
+      "spoken_text": "想早点把器灵拿到手，就用太阳信徒检视牌顶3张。这里只看，不会让它们登场。",
+      "visual_key": "miss",
+      "screen_text": "太阳信徒检视",
+      "visual_note": "演示界面 miss · 太阳信徒检视",
+      "begin_frame": 12128,
+      "end_frame_exclusive": 12360,
+      "cue": [
+        404.3567,
+        411.8117
+      ],
+      "depends_on": [
+        "shot-059"
+      ],
+      "claim_ids": [
+        "artifacts"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1883
+      }
+    },
+    {
+      "id": "shot-061",
+      "chapter": "神器与器灵",
+      "text": "这次没有器灵。记住接下来的牌序，点确认检视，3张牌都会留在原位。",
+      "spoken_text": "这次没有器灵。记住接下来的牌序，点确认检视，3张牌都会留在原位。",
+      "visual_key": "miss",
+      "screen_text": "未发现器灵",
+      "visual_note": "演示界面 miss · 未发现器灵",
+      "begin_frame": 12360,
+      "end_frame_exclusive": 12573,
+      "cue": [
+        412.09,
+        418.9158
+      ],
+      "depends_on": [
+        "shot-060"
+      ],
+      "claim_ids": [
+        "artifacts"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1842
+      }
+    },
+    {
+      "id": "shot-062",
+      "chapter": "神器与器灵",
+      "text": "换一副牌，日神战车就在里面。现在可以召回它，也可以跳过，留着以后翻出来。",
+      "spoken_text": "换一副牌，日神战车就在里面。现在可以召回它，也可以跳过，留着以后翻出来。",
+      "visual_key": "found",
+      "screen_text": "召回或跳过",
+      "visual_note": "演示界面 found · 召回或跳过",
+      "begin_frame": 12573,
+      "end_frame_exclusive": 12807,
+      "cue": [
+        419.19,
+        426.712
+      ],
+      "depends_on": [
+        "shot-061"
+      ],
+      "claim_ids": [
+        "artifacts"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.188
+      }
+    },
+    {
+      "id": "shot-063",
+      "chapter": "神器与器灵",
+      "text": "选择召回。战车的归手技又让你看了牌顶，你还能从中摆渡1张牌。",
+      "spoken_text": "选择召回。战车的归手技又让你看了牌顶，你还能从中摆渡1张牌。",
+      "visual_key": "fetch",
+      "screen_text": "日神战车归手",
+      "visual_note": "演示界面 fetch · 日神战车归手",
+      "begin_frame": 12807,
+      "end_frame_exclusive": 13007,
+      "cue": [
+        426.99,
+        433.391
+      ],
+      "depends_on": [
+        "shot-062"
+      ],
+      "claim_ids": [
+        "artifacts"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1757
+      }
+    },
+    {
+      "id": "shot-064",
+      "chapter": "神器与器灵",
+      "text": "哪怕这次跳过摆渡，战车也已经在手里。你可以马上装备，或者留给后面的角色。",
+      "spoken_text": "哪怕这次跳过摆渡，战车也已经在手里。你可以马上装备，或者留给后面的角色。",
+      "visual_key": "equip",
+      "screen_text": "决定是否装备",
+      "visual_note": "演示界面 equip · 决定是否装备",
+      "begin_frame": 13007,
+      "end_frame_exclusive": 13234,
+      "cue": [
+        433.6567,
+        440.9519
+      ],
+      "depends_on": [
+        "shot-063"
+      ],
+      "claim_ids": [
+        "artifacts"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1814
+      }
+    },
+    {
+      "id": "shot-065",
+      "chapter": "神器与器灵",
+      "text": "装备前先看效果。海神螺号免疫首次伤害，海皇鳞铠让每次伤害最多扣5点防御。",
+      "spoken_text": "装备前先看效果。海神螺号免疫首次伤害，海皇鳞铠让每次伤害最多扣5点防御。",
+      "visual_key": "104:114",
+      "screen_text": "免疫与锁伤 / 首次伤害归零 / 单次上限 5 点",
+      "visual_note": "对照卡面 104:114 · 免疫与锁伤，首次伤害归零，单次上限 5 点",
+      "begin_frame": 13234,
+      "end_frame_exclusive": 13497,
+      "cue": [
+        441.2233,
+        449.2584
+      ],
+      "depends_on": [
+        "shot-064"
+      ],
+      "claim_ids": [
+        "artifacts"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.6416
+      }
+    },
+    {
+      "id": "shot-066",
+      "chapter": "联赛与夺冠",
+      "text": "想从头组出自己的牌库，就进6人联赛。每位契约者都有专属神器和契约技能。",
+      "spoken_text": "想从头组出自己的牌库，就进6人联赛。每位契约者都有专属神器和契约技能。",
+      "visual_key": "roster",
+      "screen_text": "6 人联赛",
+      "visual_note": "演示界面 roster · 6 人联赛",
+      "begin_frame": 13497,
+      "end_frame_exclusive": 13729,
+      "cue": [
+        449.99,
+        457.4526
+      ],
+      "depends_on": [
+        "shot-065"
+      ],
+      "claim_ids": [
+        "league"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1807
+      }
+    },
+    {
+      "id": "shot-067",
+      "chapter": "联赛与夺冠",
+      "text": "神谕也叫海克斯。第1、第3和第5大轮各选1次，先看它能帮到哪些牌。",
+      "spoken_text": "神谕也叫海克斯。第1、第3和第5大轮各选1次，先看它能帮到哪些牌。",
+      "visual_key": "draft",
+      "screen_text": "选择神谕",
+      "visual_note": "演示界面 draft · 选择神谕",
+      "begin_frame": 13729,
+      "end_frame_exclusive": 13954,
+      "cue": [
+        457.7233,
+        464.9353
+      ],
+      "depends_on": [
+        "shot-066"
+      ],
+      "claim_ids": [
+        "league"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.198
+      }
+    },
+    {
+      "id": "shot-068",
+      "chapter": "联赛与夺冠",
+      "text": "比如只有百工造物主能送你塔罗斯。每战首次进入退场区时，它会自动回到牌库前段。",
+      "spoken_text": "比如只有百工造物主能送你塔罗斯。每战首次进入退场区时，它会自动回到牌库前段。",
+      "visual_key": "94:94",
+      "screen_text": "百工造物主 / 首次进入退场区 / 回库第 2 张",
+      "visual_note": "对照卡面 94:94 · 百工造物主，首次进入退场区，回库第 2 张",
+      "begin_frame": 13954,
+      "end_frame_exclusive": 14214,
+      "cue": [
+        465.2233,
+        473.6003
+      ],
+      "depends_on": [
+        "shot-067"
+      ],
+      "claim_ids": [
+        "league"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1997
+      }
+    },
+    {
+      "id": "shot-069",
+      "chapter": "联赛与夺冠",
+      "text": "第1轮逐张翻开启程包。左边是3张N级牌，右边是3张R级牌。",
+      "spoken_text": "第一轮逐张翻开启程包。左边是三张N级牌，右边是三张R级牌。",
+      "visual_key": "pack",
+      "screen_text": "启程之礼",
+      "visual_note": "演示界面 pack · 启程之礼",
+      "begin_frame": 14214,
+      "end_frame_exclusive": 14424,
+      "cue": [
+        473.89,
+        480.6245
+      ],
+      "depends_on": [
+        "shot-068"
+      ],
+      "claim_ids": [
+        "league"
+      ],
+      "delivery": {
+        "pace": 0.94,
+        "pause_before": 0.09,
+        "pause_after": 0.1755
+      }
+    },
+    {
+      "id": "shot-070",
+      "chapter": "联赛与夺冠",
+      "text": "两边各选1张退回，剩下4张收入牌库。可以先留下能互相配合的角色。",
+      "spoken_text": "两边各选1张退回，剩下4张收入牌库。可以先留下能互相配合的角色。",
+      "visual_key": "unsealed",
+      "screen_text": "各退回 1 张",
+      "visual_note": "演示界面 unsealed · 各退回 1 张",
+      "begin_frame": 14424,
+      "end_frame_exclusive": 14639,
+      "cue": [
+        480.89,
+        487.7832
+      ],
+      "depends_on": [
+        "shot-069"
+      ],
+      "claim_ids": [
+        "league"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1835
+      }
+    },
+    {
+      "id": "shot-071",
+      "chapter": "联赛与夺冠",
+      "text": "再领1件免费的地级神器。打算靠攻击取胜，就看看有没有能补充输出的装备。",
+      "spoken_text": "再领1件免费的地级神器。打算靠攻击取胜，就看看有没有能补充输出的装备。",
+      "visual_key": "relics",
+      "screen_text": "免费领取地级神器",
+      "visual_note": "演示界面 relics · 免费领取地级神器",
+      "begin_frame": 14639,
+      "end_frame_exclusive": 14855,
+      "cue": [
+        488.0567,
+        494.9768
+      ],
+      "depends_on": [
+        "shot-070"
+      ],
+      "claim_ids": [
+        "league"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1899
+      }
+    },
+    {
+      "id": "shot-072",
+      "chapter": "联赛与夺冠",
+      "text": "商店每次展示5张牌。先买需要的角色，有余钱再刷新。没有券时，刷新要花2金币。",
+      "spoken_text": "商店每次展示5张牌。先买需要的角色，有余钱再刷新。没有券时，刷新要花2金币。",
+      "visual_key": "market",
+      "screen_text": "买牌与刷新",
+      "visual_note": "演示界面 market · 买牌与刷新",
+      "begin_frame": 14855,
+      "end_frame_exclusive": 15118,
+      "cue": [
+        495.2567,
+        503.7514
+      ],
+      "depends_on": [
+        "shot-071"
+      ],
+      "claim_ids": [
+        "league"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1819
+      }
+    },
+    {
+      "id": "shot-073",
+      "chapter": "联赛与夺冠",
+      "text": "留意下方的出战牌库。选好哪些神器要入库，点准备迎战，等其他玩家就绪。",
+      "spoken_text": "留意下方的出战牌库。选好哪些神器要入库，点准备迎战，等其他玩家就绪。",
+      "visual_key": "market",
+      "screen_text": "准备迎战",
+      "visual_note": "演示界面 market · 准备迎战",
+      "begin_frame": 15118,
+      "end_frame_exclusive": 15347,
+      "cue": [
+        504.0233,
+        511.39
+      ],
+      "depends_on": [
+        "shot-072"
+      ],
+      "claim_ids": [
+        "league"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1767
+      }
+    },
+    {
+      "id": "shot-074",
+      "chapter": "联赛与夺冠",
+      "text": "常规赛有6个大轮，每轮打2场。第1场结束后，还能再进商店调整牌组。",
+      "spoken_text": "常规赛有6个大轮，每轮打2场。第1场结束后，还能再进商店调整牌组。",
+      "visual_key": "round:6",
+      "screen_text": "常规赛 / 6 个大轮 / 每轮 2 战",
+      "visual_note": "推进赛程 round:6 · 常规赛，6 个大轮，每轮 2 战",
+      "begin_frame": 15347,
+      "end_frame_exclusive": 15568,
+      "cue": [
+        511.6567,
+        518.7468
+      ],
+      "depends_on": [
+        "shot-073"
+      ],
+      "claim_ids": [
+        "league"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1865
+      }
+    },
+    {
+      "id": "shot-075",
+      "chapter": "联赛与夺冠",
+      "text": "赢一场的积分等于大轮数乘5。第1轮赢一场拿5分，第6轮就能拿30分。",
+      "spoken_text": "赢一场的积分等于大轮数乘5。第1轮赢一场拿5分，第6轮就能拿30分。",
+      "visual_key": "round:30",
+      "screen_text": "胜场积分 / 大轮数 × 5 / 败场 0 分",
+      "visual_note": "推进赛程 round:30 · 胜场积分，大轮数 × 5，败场 0 分",
+      "begin_frame": 15568,
+      "end_frame_exclusive": 15790,
+      "cue": [
+        519.0233,
+        526.1325
+      ],
+      "depends_on": [
+        "shot-074"
+      ],
+      "claim_ids": [
+        "league"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.2008
+      }
+    },
+    {
+      "id": "shot-076",
+      "chapter": "联赛与夺冠",
+      "text": "第2和第4大轮结束后还有选秀。排名靠后的玩家先选，可以趁机补齐关键角色。",
+      "spoken_text": "第2和第4大轮结束后还有选秀。排名靠后的玩家先选，可以趁机补齐关键角色。",
+      "visual_key": "round:4",
+      "screen_text": "逆序选秀 / 第 2 轮结束 / 第 4 轮结束",
+      "visual_note": "推进赛程 round:4 · 逆序选秀，第 2 轮结束，第 4 轮结束",
+      "begin_frame": 15790,
+      "end_frame_exclusive": 16025,
+      "cue": [
+        526.4233,
+        533.9769
+      ],
+      "depends_on": [
+        "shot-075"
+      ],
+      "claim_ids": [
+        "league"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1898
+      }
+    },
+    {
+      "id": "shot-077",
+      "chapter": "联赛与夺冠",
+      "text": "常规赛前4名进入淘汰赛。最后1次备战完成后锁定牌组，半决赛和决赛都用它。",
+      "spoken_text": "常规赛前4名进入淘汰赛。最后1次备战完成后锁定牌组，半决赛和决赛都用它。",
+      "visual_key": "round:1",
+      "screen_text": "4 强淘汰赛 / 第 1 对第 4 / 第 2 对第 3",
+      "visual_note": "推进赛程 round:1 · 4 强淘汰赛，第 1 对第 4，第 2 对第 3",
+      "begin_frame": 16025,
+      "end_frame_exclusive": 16273,
+      "cue": [
+        534.2567,
+        542.2545
+      ],
+      "depends_on": [
+        "shot-076"
+      ],
+      "claim_ids": [
+        "league"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1788
+      }
+    },
+    {
+      "id": "shot-078",
+      "chapter": "联赛与夺冠",
+      "text": "淘汰赛由常规赛排名更高的人选择先攻或先守。连赢半决赛和决赛，就能夺冠。",
+      "spoken_text": "淘汰赛由常规赛排名更高的人选择先攻或先守。连赢半决赛和决赛，就能夺冠。",
+      "visual_key": "round:2",
+      "screen_text": "争夺冠军 / 半决赛胜出 / 决赛获胜",
+      "visual_note": "推进赛程 round:2 · 争夺冠军，半决赛胜出，决赛获胜",
+      "begin_frame": 16273,
+      "end_frame_exclusive": 16515,
+      "cue": [
+        542.5233,
+        550.3186
+      ],
+      "depends_on": [
+        "shot-077"
+      ],
+      "claim_ids": [
+        "league"
+      ],
+      "delivery": {
+        "pace": 0.98,
+        "pause_before": 0.09,
+        "pause_after": 0.1814
+      }
+    },
+    {
+      "id": "shot-079",
+      "chapter": "联赛与夺冠",
+      "text": "现在选深海逆流试一局。把巨兽送到牌底，再想办法让它回到牌顶。",
+      "spoken_text": "现在选深海逆流试一局。把巨兽送到牌底，再想办法让它回到牌顶。",
+      "visual_key": "seaTrial",
+      "screen_text": "试着完成 1 次逆流",
+      "visual_note": "演示界面 seaTrial · 试着完成 1 次逆流",
+      "begin_frame": 16515,
+      "end_frame_exclusive": 16780,
+      "cue": [
+        550.59,
+        557.4547
+      ],
+      "depends_on": [
+        "shot-078"
+      ],
+      "claim_ids": [
+        "league"
+      ],
+      "delivery": {
+        "pace": 0.95,
+        "pause_before": 0.09,
+        "pause_after": 1.8786
+      }
+    }
+  ],
+  "covers": {
+    "16:9": "output/cover-16x9.png",
+    "4:3": "output/cover-4x3.png",
+    "3:4": "output/cover-xiaohongshu.png"
+  }
+}

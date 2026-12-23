@@ -364,7 +364,7 @@ function menu() {
       <button class="trial" ${data('trial')}><b></b>${icon('fight', 21)}单人试炼<b></b></button>
       ${save ? `<button class="resume" ${data('resume')}>${icon('history', 16)} 返回对局 · ${esc(save.code)} ${icon('next', 14)}</button>` : ''}</div>
     </section>
-    <nav class="library"><button ${data('rules')}>${icon('book', 23)}规则手册</button><i></i><button ${data('history')}>${icon('history', 22)}对局记录</button>${catalog.trailer ? `<i></i><button class="watch" aria-label="播放宣传片" ${data('trailer')}>${icon('watch', 23)}<span>宣传片</span></button>` : ''}</nav>
+    <nav class="library"><button ${data('rules')}>${icon('book', 23)}规则手册</button><i></i><button ${data('history')}>${icon('history', 22)}对局记录</button>${catalog.tutorial ? `<i></i><button class="watch" aria-label="播放游戏教程" ${data('tutorial')}>${icon('watch', 23)}<span>游戏教程</span></button>` : ''}</nav>
     <div class="featured"><div class="fan">${[35, 90, 79].map((n) => card(catalog.cards[n], 'detail', n, 'foil')).join('')}</div>
       <button ${data('atlas')} class="collection"><b></b>${icon('cards', 22)} 卡牌图鉴 ${icon('next', 16)}<b></b></button>
     </div>
@@ -401,7 +401,16 @@ function modal(title, html, cls = '') {
   return `<div class="veil"><section class="modal ${cls}" role="dialog" aria-modal="true" aria-label="${title}"><div class="modalhead">${panels.length > 1 ? simple('close', 'back', '返回') : star}<h2>${title}</h2>${simple('close', 'close', '关闭')}</div><div class="modalbody">${html}</div></section></div>`
 }
 const tab = (a, b, c, t) => `<button ${data(a, b)} class="tab ${b === c ? 'selected' : ''}">${t}</button>`
-const book = ['角色卡', '神器', '神谕', '契约者', '跨域协同']
+const tutorialChapters = [
+  [0, '胜负'],
+  [60.83, '攻守'],
+  [139.36, '潜航逆流'],
+  [206.1, '摆渡退场'],
+  [263.6, '战斗词条'],
+  [352.76, '神器器灵'],
+  [449.9, '联赛'],
+]
+const book = ['角色卡', '神器', '神谕', '契约者']
 function atlas(p) {
   p.page ??= 0
   p.category ??= ''
@@ -422,11 +431,10 @@ function listEntries() {
   const p = current(),
     idx = p.page
   const items = [
-    catalog.cards.slice(0, 100),
+    catalog.cards.slice(0, 100).filter((c) => !c.retired),
     catalog.cards.slice(100),
     catalog.hex,
     catalog.heroes,
-    catalog.rules.crossDomainBonds,
   ][idx]
   const filtered = items.filter(
     (c) =>
@@ -441,8 +449,6 @@ function listEntries() {
         c.effect,
         c.fullName,
         c.contractPower?.description,
-        c.summary,
-        c.members,
         c.element,
         c.rarity,
         c.synergyTags,
@@ -457,7 +463,7 @@ function listEntries() {
       ? `<div class="gridcards">${filtered.map((c) => card(c)).join('')}</div>`
       : idx === 3
         ? `<div class="gridcards">${filtered.map((h) => `<button class="heroitem" ${data('heroInfo', items.indexOf(h))}>${portrait(h.art)}${h.codename}</button>`).join('')}</div>`
-        : `<div class="records">${filtered.map((x) => `<article><h3>${x.name}<small>${x.tier || '跨域协同'} · ${x.category || x.members.join(' × ')}</small></h3>${fmt(x.effect || x.summary)}</article>`).join('')}</div>`
+        : `<div class="records">${filtered.map((x) => `<article><h3>${x.name}<small>${x.tier} · ${x.category}</small></h3>${fmt(x.effect)}</article>`).join('')}</div>`
     : '<p class="empty">没有找到匹配的条目</p>'
 }
 function detail(n, side, usage) {
@@ -480,15 +486,11 @@ function detail(n, side, usage) {
       ${buffTable(f, catalog)}</section>`
     })
     .join('')
-  const bonds = catalog.rules.crossDomainBonds.filter((b) =>
-    b.members.some((m) => m.includes(c.name.split('·').at(-1))),
-  )
   const links = catalog.cards.filter(
     (x) =>
+      !x.retired &&
       x.n !== n &&
-      (c.skill.includes(x.name) ||
-        bonds.some((b) => b.members.some((m) => m.includes(x.name.split('·').at(-1)))) ||
-        (c.grade === '地' && x.grade === '天' && c.domain === x.domain)),
+      (c.skill.includes(x.name) || (c.grade === '地' && x.grade === '天' && c.domain === x.domain)),
   )
   return modal(
     '卡牌详情',
@@ -498,8 +500,8 @@ function detail(n, side, usage) {
     <div class="attributes">${c.grade ? fmt('器灵') + ' ' : ''}${stats(c.attack, c.defense)} ${c.grade ? '装备 ' + stats('+' + c.equip.attack, '+' + c.equip.defense) : ''}</div>
     ${usageMarks(usage)}${currentStats}<h4 class="skill-title">${c.grade ? '装备技能' : '角色技能'}<small>点击下划线词条查看说明</small></h4><p>${fmt(c.skill)}</p>
     ${c.spirit ? '<h4>' + fmt('器灵归手') + '</h4><p>' + fmt(c.spirit.returnSkill.replace('归手技：', '')) + '</p>' : ''}
+    ${n === 94 ? '<p>仅由黄金海克斯「百工造物主」获得。</p>' : ''}
     <p class="muted">公共库存 ${c.publicCopies}　储备 ${c.reserveCopies} ${c.buyCostGold != null ? '　买入 ' + c.buyCostGold + ' 金' : ''}${c.sellRefundGold != null ? '　卖出 ' + c.sellRefundGold + ' 金' : ''}</p>
-    ${bonds.length ? '<h4>跨域协同</h4>' + bonds.map((b) => '<p>' + fmt(b.summary) + '</p>').join('') : ''}
     <div class="row">${links.map((x) => btn('detail', x.name, x.n, 'tiny')).join('')}${btn('atlas', icon('cards', 17) + ' 进入图鉴', '', 'tiny')}${btn('cardLink', icon('copy', 16) + ' 卡牌链接', n, 'tiny')}</div>
   </article></div>`,
     'medium',
@@ -725,9 +727,11 @@ function panelContent(p) {
     case 'profile':
       return modal(
         '旅行者档案',
-        `<div class="avatarlist">${[122, 123, 124, 125, 126, 127, 79, 23, 35, 68, 90, 55].map((n) => `<button class="${(p.image ?? profile.avatar) === n ? 'chosen' : ''}" ${data('avatar', n)}>${avatar(n)}</button>`).join('')}</div>${account
-          ? `<p class="account-info">${esc(profile.name)} · @${esc(account.username)}<br><a href="/#profile">在 OpenPlayYard 修改昵称</a></p>`
-          : `<label>昵称<input id="name" maxlength="16" value="${esc(p.name ?? profile.name)}"></label>`}
+        `<div class="avatarlist">${[122, 123, 124, 125, 126, 127, 79, 23, 35, 68, 90, 55].map((n) => `<button class="${(p.image ?? profile.avatar) === n ? 'chosen' : ''}" ${data('avatar', n)}>${avatar(n)}</button>`).join('')}</div>${
+          account
+            ? `<p class="account-info">${esc(profile.name)} · @${esc(account.username)}<br><a href="/#profile">在 OpenPlayYard 修改昵称</a></p>`
+            : `<label>昵称<input id="name" maxlength="16" value="${esc(p.name ?? profile.name)}"></label>`
+        }
         ${btn('saveName', account ? '保存头像' : '保存档案', '', 'gold widebtn')}${platformButton()}`,
       )
     case 'join':
@@ -735,17 +739,13 @@ function panelContent(p) {
         '加入房间',
         `<p>输入房主分享的 6 位房间号</p><input id="code" autocomplete="off" maxlength="6" inputmode="numeric" placeholder="000000" value="${esc(p.arg)}">${btn('connect', '加入房间', '', 'gold widebtn')}`,
       )
-    case 'trailer': {
-      const base = esc(catalog.trailerBase || 'trailer')
-      const film = base + (i ? '/video.mp4' : '/teaser.mp4')
+    case 'tutorial':
       return modal(
-        '宙斯 9 攻，连破 3 张',
-        `<video controls playsinline autoplay ${pref.sound ? '' : 'muted'} poster="${base}/poster.jpg" src="${film}" aria-label="妖怪图鉴 · 雅典篇"></video>
-        <nav>${tab('cut', 0, i, '宣传片 · 1:11')}${tab('cut', 1, i, '实机解说 · 5:27')}</nav>
-        ${catalog.trailerBase ? `<a class="film-link" href="${film}" target="_blank" rel="noreferrer">打开视频原文件 ↗</a>` : ''}`,
+        '新手教程 · 从翻牌到夺冠',
+        `<video controls playsinline autoplay ${pref.sound ? '' : 'muted'} poster="tutorial/poster.jpg" src="tutorial/video.mp4" aria-label="雅典篇游戏教程"></video>
+        <nav aria-label="跳转章节">${tutorialChapters.map(([time, title]) => btn('seekTutorial', title, time, 'tiny')).join('')}</nav>`,
         'wide cinema',
       )
-    }
     case 'trial':
       return trial(p)
     case 'workshop':
@@ -847,7 +847,7 @@ function drawLayer(keep = false) {
   const oldFilm = $('#layer video')
   if (oldFilm) oldFilm.pause()
   layer.innerHTML = p ? panelContent(p) : ''
-  if (oldFilm || p?.type === 'trailer') quietForFilm(p?.type === 'trailer')
+  if (oldFilm || p?.type === 'tutorial') quietForFilm(p?.type === 'tutorial')
   document.body.classList.toggle('obscured', !!p)
   if (!p) return
   $('.modalbody').scrollTop = scroll || 0
@@ -872,19 +872,21 @@ async function click(act, arg, el) {
       return showKeyword(keywordDialog, arg)
     case 'dismissKeyword':
       return keywordDialog.close()
-    case 'cut':
-      if (p.type === 'trailer' && Number(p.arg) !== i) {
-        p.arg = i
-        drawLayer()
+    case 'seekTutorial': {
+      const film = layer.querySelector('video')
+      if (film) {
+        film.currentTime = i
+        film.play().catch(() => {})
       }
       return
+    }
     case 'retryRules':
       loadManual()
       drawLayer()
       return
     case 'profile':
     case 'join':
-    case 'trailer':
+    case 'tutorial':
     case 'trial':
     case 'quickInfo':
     case 'hexInfo':
@@ -1178,7 +1180,7 @@ async function setup() {
     nav('join', code)
   } else if (tab) await resume(tab)
   else render()
-  const linked = catalog.cards.find((c) => c.id === args.get('card'))
+  const linked = catalog.cards.find((c) => !c.retired && c.id === args.get('card'))
   if (linked) {
     nav('detail', linked.n)
     history.replaceState({}, '', gameRoot.pathname)

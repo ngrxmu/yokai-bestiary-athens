@@ -1,7 +1,10 @@
 // Shared by the editor and server. In a custom list the contract relic is
 // explicit so it, too, can start in the deck instead of the hand.
 export const trialGearLimit = (hex, deck = []) =>
-  3 + Number(deck.includes(44)) + [42, 67, 68].filter((n) => hex.includes(n)).length + 2 * Number(hex.includes(69))
+  3 +
+  Number(deck.includes(44)) +
+  [42, 67, 68].filter((n) => hex.includes(n)).length +
+  2 * Number(hex.includes(69))
 
 export function trialError(c, d) {
   if (!d || !Number.isInteger(d.hero) || !c.heroes[d.hero]) return '请选择契约者'
@@ -17,11 +20,12 @@ export function trialError(c, d) {
   }
   for (const n of new Set(deck)) {
     const card = c.cards[n]
+    if (card?.retired) return '该形态已停用，请通过百工造物主获得塔罗斯'
     if (card?.cardType !== '角色') return '角色牌库中含有无效卡牌'
     if (deck.filter((i) => i === n).length > card.perPlayerMax)
       return card.name + ' 最多 ' + card.perPlayerMax + ' 张'
   }
-  if (deck.filter((n) => n >= 91 && n <= 94).length > 1) return '塔罗斯的不同形态合计限 1 张'
+  if (deck.includes(94) !== hex.includes(48)) return '塔罗斯仅由海克斯「百工造物主」获得'
   if (deck.includes(96) && deck.includes(97)) return '普罗透斯的不同形态合计限 1 张'
   const sp = hex.includes(73) ? 3 : 2
   if (deck.filter((n) => c.cards[n].rarity === 'SP').length > sp) return 'SP 角色最多 ' + sp + ' 张'

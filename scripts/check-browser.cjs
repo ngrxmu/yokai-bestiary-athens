@@ -53,7 +53,7 @@ const assert = require('node:assert/strict')
       await page.locator('.handbook aside [data-do=chapter]').filter({ hasText: title }).click()
       return page.locator('.handbook article').innerText()
     }
-    assert.match(await chapter(host, '第二章'), /波塞冬[\s\S]*8\/9[\s\S]*8\/6/)
+    assert.match(await chapter(host, '第二章'), /克拉肯[\s\S]*6\/9[\s\S]*日神战车/)
     assert.match(await chapter(host, '第四章'), /本人翻牌与换防[\s\S]*牌库仅在需要翻牌/)
     assert.match(await chapter(host, '第五章'), /SSR 天命保底/)
     assert.match(await chapter(host, '附录 C'), /幻影双生镜/)
@@ -68,13 +68,13 @@ const assert = require('node:assert/strict')
     await tooltip.waitFor({ state: 'hidden' })
     await host.locator('[data-do=page][data-arg="3"]').click()
     await host.locator('[data-do=heroInfo][data-arg="3"]').click()
-    await host.locator('.detail [data-arg="方阵换防"]').first().click()
+    await host.locator('.detail [data-arg="换防"]').first().click()
     assert.equal(await host.locator('#term-title').innerText(), '换防')
     await action(host, 'dismissKeyword')
     await action(host, 'close')
     await action(host, 'close')
     const mobile = pageList[5]
-    if (await host.evaluate(async () => (await (await fetch('./catalog')).json()).trailer)) {
+    if (await host.evaluate(async () => (await (await fetch('./catalog')).json()).tutorial)) {
       for (const p of [host, mobile]) {
         assert.ok(
           await p.evaluate(
@@ -83,22 +83,26 @@ const assert = require('node:assert/strict')
               document.querySelector('.collection').getBoundingClientRect().left,
           ),
         )
-        await action(p, 'trailer')
-        for (const [index, seconds] of [71.2, 327.433].entries()) {
-          if (index) await p.locator('[data-do=cut]').nth(index).click()
-          const film = p.locator('.cinema video')
-          await wait(() => film.evaluate((v) => v.currentTime > 0 && !v.paused))
-          const duration = await film.evaluate((v) => {
-            v.currentTime = v.duration - 5
-            return v.duration
-          })
-          assert.ok(Math.abs(duration - seconds) < 0.1)
-          await wait(() => film.evaluate((v) => !v.seeking && v.readyState >= 2))
+        await action(p, 'tutorial')
+        const film = p.locator('.cinema video')
+        await wait(() => film.evaluate((v) => v.currentTime > 0 && !v.paused))
+        const duration = await film.evaluate((v) => v.duration)
+        assert.ok(Math.abs(duration - 559.33) < 0.2)
+        const chapters = p.locator('[data-do=seekTutorial]')
+        assert.equal(await chapters.count(), 7)
+        for (const j of [1, 2, 3, 4, 5, 6, 0]) {
+          const tab = chapters.nth(j)
+          const time = Number(await tab.getAttribute('data-arg'))
+          assert.ok(time >= 0 && time < duration)
+          await tab.click()
+          await wait(() =>
+            film.evaluate((v, t) => Math.abs(v.currentTime - t) < 1 && !v.seeking && v.readyState >= 2, time),
+          )
         }
         await p.keyboard.press('Escape')
         assert.equal(await p.locator('video').count(), 0)
       }
-      console.log('桌面与手机均可播放两版影片、跳转片尾和关闭播放器')
+      console.log('桌面与手机均可播放教程、跳转章节和关闭播放器')
     }
     await action(mobile, 'settings')
     assert.equal(await mobile.inputValue('#battleSpeed'), 'normal')
@@ -165,7 +169,7 @@ const assert = require('node:assert/strict')
     const opening = await state(trial)
     assert.deepEqual(
       opening.battle.sides.map((s) => s.deck),
-      [31, 18],
+      [5, 2].map((i) => quickDecks[i].deck.length + quickDecks[i].spirits.length),
     )
     assert.deepEqual(opening.me.deck, quickDecks[5].deck)
     for (const i of [5, 2]) {

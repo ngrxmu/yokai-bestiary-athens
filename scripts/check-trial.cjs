@@ -36,7 +36,7 @@ async function workshop(p) {
   await click(p, 'wsHand', 122, '.ws-pool')
   await click(p, 'wsTab', 2)
   await p.selectOption('#wsFilter', '黄金')
-  await p.fill('#wsSearch', '四季')
+  await p.fill('#wsSearch', '林间渡口')
   await click(p, 'wsHex', 25, '.ws-pool')
   await click(p, 'wsList')
   assert.equal(await p.locator('.ws-roster .ws-step b').innerText(), '2')
@@ -68,7 +68,7 @@ async function workshop(p) {
   assert.equal(state.trialDecks[1].deck.filter((n) => n === 81).length, 3)
   assert.deepEqual(
     state.battle.sides.map((s) => s.deck),
-    [3, 17],
+    [3, 30],
   )
   for (const id of [0, 1]) {
     await p.locator('.identity[data-player="' + id + '"]').click()
@@ -88,7 +88,10 @@ async function twins(p) {
   action(g, 0, { type: 'start', fill: true, rival: 5 })
   g.players[0].bot = true
   g.players[1].bot = false
-  const m = duelWithDecks({ deck: [68, 68, 68, 68], hex: [71, 16] }, { deck: [81, 52, 52, 16, 0], hex: [0] })
+  const m = duelWithDecks(
+    { deck: [68, 68, 68, 68], hex: [71, 16, 66, 62], gold: 10 },
+    { deck: [83, 52, 52, 16, 0], hex: [0] },
+  )
   for (const move of [
     'flip',
     'stand',
@@ -132,8 +135,8 @@ async function twins(p) {
   await choices.last().click()
   await click(p, 'option', 0, '.command:not(.extended)')
   await p.locator('.command [data-do=option], .pile.active').first().waitFor()
-  await p.locator('.pile.active [data-do=reveal]').click()
-  await p.locator('.optioncards .mini[data-card="81"]').waitFor()
+  await p.locator('.pile.active [data-do=reveal]').press('Enter')
+  await p.locator('.optioncards .mini[data-card="83"]').waitFor()
   assert.equal(m.state.prompt.label, '选择回到牌顶的卡牌')
   console.log('双金鹿选中未用副本并再次发动', p.viewportSize().width)
 }

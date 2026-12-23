@@ -213,15 +213,13 @@ const mime = {
   '.mp4': 'video/mp4',
 }
 const footage = new Map(
-  ['teaser.mp4', 'video.mp4', 'poster.jpg'].map((name) => [
-    '/trailer/' + name,
-    join(root, 'trailer', 'v3.3', 'output', name),
+  ['video.mp4', 'poster.jpg'].map((name) => [
+    '/tutorial/' + name,
+    join(root, 'tutorial', 'output', name),
   ]),
 )
 const localFilm = [...footage.values()].every((path) => existsSync(path))
-const trailerBase = process.env.TRAILER_BASE?.replace(/\/+$/, '')
-if (trailerBase && new URL(trailerBase).protocol !== 'https:') throw Error('TRAILER_BASE 需要 HTTPS')
-const catalogBody = JSON.stringify({ ...catalog, trailer: localFilm || !!trailerBase, trailerBase })
+const catalogBody = JSON.stringify({ ...catalog, tutorial: localFilm })
 const catalogTag = createHash('sha256').update(catalogBody).digest('hex')
 
 // Only static, seat-independent responses may be reused. Weak validators work
@@ -241,7 +239,7 @@ function staticFile(req, res, file, type, policy) {
   const { size, mtimeMs } = statSync(file)
   return cached(req, res, type, size + '-' + mtimeMs, () => readFileSync(file), policy)
 }
-// Serve only the published cuts. Seeking should never buffer the movie in
+// Serve only the tutorial and its poster. Seeking should never buffer the movie in
 // the room server or hold up ongoing matches.
 function streamFilm(req, res, file) {
   const { size } = statSync(file)

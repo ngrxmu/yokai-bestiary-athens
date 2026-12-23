@@ -12,7 +12,13 @@ function roomServer(t, platform = false) {
   let proc, url
   async function launch() {
     proc = spawn(process.execPath, [fileURLToPath(new URL('../server.mjs', import.meta.url))], {
-      env: { ...process.env, ROOMS_DIR: dir, HOST: '127.0.0.1', PORT: '0', OPENPLAYYARD_SSO: platform ? '1' : '0' },
+      env: {
+        ...process.env,
+        ROOMS_DIR: dir,
+        HOST: '127.0.0.1',
+        PORT: '0',
+        OPENPLAYYARD_SSO: platform ? '1' : '0',
+      },
       stdio: ['ignore', 'pipe', 'inherit'],
     })
     const [data] = await once(proc.stdout, 'data')
@@ -37,7 +43,16 @@ function roomServer(t, platform = false) {
     })
     return response.json()
   }
-  return { dir, launch, stop, get, post, get url() { return url } }
+  return {
+    dir,
+    launch,
+    stop,
+    get,
+    post,
+    get url() {
+      return url
+    },
+  }
 }
 
 test('HTTP 实机房间的独立席位、越权拒绝、重复操作与重启恢复', { timeout: 15000 }, async (t) => {
@@ -65,24 +80,24 @@ test('HTTP 实机房间的独立席位、越权拒绝、重复操作与重启恢
   assert.equal(noType.headers.get('cache-control'), 'no-store')
   const catalog = await (await fetch(url + '/catalog')).json()
   assert.equal(catalog.version, '4.0.0')
-  assert.equal(catalog.build, '4.0.0-r1')
-  assert.equal((await fetch(url + '/trailer/narration.wav')).status, 404)
-  if (catalog.trailer) {
-    for (const film of ['teaser', 'video']) {
-      const path = url + '/trailer/' + film + '.mp4'
-      const head = await fetch(path, { method: 'HEAD' })
-      assert.equal(head.headers.get('content-type'), 'video/mp4')
-      assert.equal(head.headers.get('accept-ranges'), 'bytes')
-      const size = Number(head.headers.get('content-length'))
-      const slice = (range) => fetch(path, { headers: { Range: 'bytes=' + range } })
-      const part = await slice('4-7')
-      assert.equal(part.status, 206)
-      assert.equal(part.headers.get('content-range'), 'bytes 4-7/' + size)
-      assert.equal(await part.text(), 'ftyp')
-      assert.equal((await (await slice('-16')).arrayBuffer()).byteLength, 16)
-      assert.equal((await (await slice(size - 8 + '-')).arrayBuffer()).byteLength, 8)
-      assert.equal((await slice(size + '-')).status, 416)
-    }
+  assert.equal(catalog.build, '4.0.0-r3')
+  for (const file of ['trailer/video.mp4', 'trailer/teaser.mp4', 'tutorial/narration.wav'])
+    assert.equal((await fetch(url + '/' + file)).status, 404)
+  assert.ok(catalog.tutorial)
+  {
+    const path = url + '/tutorial/video.mp4'
+    const head = await fetch(path, { method: 'HEAD' })
+    assert.equal(head.headers.get('content-type'), 'video/mp4')
+    assert.equal(head.headers.get('accept-ranges'), 'bytes')
+    const size = Number(head.headers.get('content-length'))
+    const slice = (range) => fetch(path, { headers: { Range: 'bytes=' + range } })
+    const part = await slice('4-7')
+    assert.equal(part.status, 206)
+    assert.equal(part.headers.get('content-range'), 'bytes 4-7/' + size)
+    assert.equal(await part.text(), 'ftyp')
+    assert.equal((await (await slice('-16')).arrayBuffer()).byteLength, 16)
+    assert.equal((await (await slice(size - 8 + '-')).arrayBuffer()).byteLength, 8)
+    assert.equal((await slice(size + '-')).status, 416)
   }
   assert.match((await post({ route: 'state', code: '654321' })).error, /旧版房间/)
   assert.equal(readFileSync(oldFile, 'utf8'), oldRoom)
@@ -143,8 +158,7 @@ test('HTTP 实机房间的独立席位、越权拒绝、重复操作与重启恢
   )
   const quick = await post({ ...trial, rival: 1 })
   assert.equal(quick.state.players[1].hero, 1)
-  for (const player of quick.state.players)
-    assert.deepEqual(player.hex, catalog.quickDecks[player.hero].hex)
+  for (const player of quick.state.players) assert.deepEqual(player.hex, catalog.quickDecks[player.hero].hex)
   const pr = quick.state.battle.prompt
   assert.equal(pr.kind, 'roll')
   const invalid = await post({

@@ -107,7 +107,7 @@ test('从零组牌，换契约者和专属神器时保留入库选择，双方�
 test('试炼允许独立指定人机牌组，结界上限和天级锻造数来自战斗配置', () => {
   const g = start(null, { ...deck, hex: [52, 61, 63], gold: 9999, barrierSlots: 90, forged: 10, bot: false })
   const [a, b] = g.matches[0].input
-  assert.equal(a.deck.length, 18)
+  assert.equal(a.deck.length, catalog.quickDecks[0].deck.length + catalog.quickDecks[0].spirits.length)
   assert.deepEqual(b.deck, deck.deck.concat(112))
   assert.equal(b.capacity, 9)
   assert.equal(b.forged, 2)
@@ -150,4 +150,16 @@ test('非法自定义输入在投骰前拒绝，联赛不能导入试炼构筑',
   const g = createGame('999999')
   seatPlayer(g, '房主', 0)
   assert.throws(() => action(g, 0, { type: 'start', fill: true, playerDeck: deck }), /快速对决/)
+})
+
+test('试炼随百工造物主添加和撤回塔罗斯，服务端拒绝单独携带和旧形态', () => {
+  const p = openWorkshop(catalog, 0, null, true)
+  assert.match(workshopAction(catalog, p, 'wsPlus', 94), /百工造物主/)
+  assert.equal(workshopAction(catalog, p, 'wsHex', 48), undefined)
+  assert.deepEqual(p.draft.deck, [94])
+  assert.equal(trialError(catalog, p.draft), '')
+  assert.match(trialError(catalog, { ...p.draft, deck: [] }), /百工造物主/)
+  assert.equal(workshopAction(catalog, p, 'wsHex', 48), undefined)
+  assert.deepEqual(p.draft.deck, [])
+  for (const n of [91, 92, 93, 94]) assert.throws(() => start({ ...p.draft, deck: [n] }), /百工造物主/)
 })
