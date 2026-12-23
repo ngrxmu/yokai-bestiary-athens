@@ -25,7 +25,7 @@
         "barrierSlots": 9,
         "hextechRerolls": {"R1": 1, "R3": 1, "R5": 2}
       },
-      "contractPower": {"name": "猫头鹰斥候", "type": "战前排阵", "description": "开战时检视己方牌顶3张，可将其中1张【潜航】，其余任意排序。"},
+      "contractPower": {"name": "猫头鹰斥候", "type": "战前排阵", "description": "开战时检视己方牌顶3张，可将其中1张【潜航】，其余任意排序，并使己方首张登场的角色获得+1/+1。"},
       "exclusiveArtifact": {
         "linkedArtifactId": "artifact_exclusive_01",
         "upgradedArtifactId": "artifact_exclusive_02",
@@ -34,10 +34,10 @@
         "cardType": "神器",
         "domain": "专属",
         "grade": "专属",
-        "equip": {"attack": 1, "defense": 1},
+        "equip": {"attack": 1, "defense": 2},
         "spirit": {"name": "雅典娜的猫头鹰·器灵", "attack": 3, "defense": 3, "returnSkill": "归手技：检视己方牌顶3张并任意排序。"},
         "skill": "装备时检视敌方牌顶2张，可将其中1张置底。",
-        "upgradeCondition": "累计赢得2场对战后，备战阶段自动觉醒为【神佑·胜利女神矛·专属】",
+        "upgradeCondition": "累计赢得2场对战或进入第3大轮后，备战阶段自动觉醒为【神佑·胜利女神矛·专属】",
         "upgradedForm": {
           "name": "神佑·胜利女神矛",
           "fullName": "神佑·胜利女神矛·专属",
@@ -60,7 +60,7 @@
         "barrierSlots": 9,
         "hextechRerolls": {"R1": 1, "R3": 1, "R5": 2}
       },
-      "contractPower": {"name": "星轨织命", "type": "顶底调度", "description": "检视己方牌库后，可交换牌顶和牌底各1张牌，触发【潜航】和【逆流】（每战限2次）。"},
+      "contractPower": {"name": "星轨织命", "type": "顶底调度", "description": "翻牌前或检视己方牌库后，可交换牌顶和牌底各1张牌，触发【潜航】和【逆流】（每战限2次）。"},
       "exclusiveArtifact": {
         "linkedArtifactId": null,
         "name": "命运纺锤",
@@ -96,8 +96,8 @@
         "domain": "专属",
         "grade": "专属",
         "equip": {"attack": 1, "defense": 0},
-        "spirit": {"name": "冥王隐身盔·器灵", "attack": 3, "defense": 4, "returnSkill": "归手技：可将己方牌顶1张牌【摆渡】。"},
-        "skill": "装备者守擂战败时改为【摆渡】。"
+        "spirit": {"name": "冥王隐身盔·器灵", "attack": 3, "defense": 4, "returnSkill": "归手技：可将己方牌顶1张牌【摆渡】（每战限1次）。"},
+        "skill": "装备者守擂战败时改为【摆渡】（每战限1次）。"
       }
     },
     {
@@ -121,9 +121,9 @@
         "cardType": "神器",
         "domain": "专属",
         "grade": "专属",
-        "equip": {"attack": 0, "defense": 2},
+        "equip": {"attack": 0, "defense": 1},
         "spirit": {"name": "斯巴达血盾·器灵", "attack": 4, "defense": 5, "returnSkill": "归手技：本战额外获得1次【换防】。"},
-        "skill": "装备者永久获得+0/+2，并获得【重装】。"
+        "skill": "装备者永久获得+0/+1，并获得【重装】。"
       }
     },
     {
@@ -139,7 +139,7 @@
         "barrierSlots": 9,
         "hextechRerolls": {"R1": 1, "R3": 1, "R5": 2}
       },
-      "contractPower": {"name": "暗盘点金竞拍", "type": "同名求购", "description": "每大轮及四强终极备战各限1次，可按原价从公共池购买1张已有的N、R或SR角色。"},
+      "contractPower": {"name": "暗盘点金竞拍", "type": "同名求购", "description": "每大轮及四强终极备战各限1次，可少花1金币（最低1金）从公共池购买1张已有的N、R或SR角色。"},
       "exclusiveArtifact": {
         "linkedArtifactId": null,
         "name": "黄金天平",
@@ -149,7 +149,7 @@
         "grade": "专属",
         "equip": {"attack": 1, "defense": 2},
         "spirit": {"name": "黄金天平·器灵", "attack": 4, "defense": 4, "returnSkill": "归手技：下一张己方角色获得+2/+2。"},
-        "skill": "装备时将敌方守擂者的攻防都降至两者中的较低值。"
+        "skill": "装备时令敌方守擂者防御力降低3点（最低为1），若其原防御高于攻击，额外降至不超过其攻击力。"
       }
     },
     {
@@ -165,7 +165,7 @@
         "barrierSlots": 9,
         "hextechRerolls": {"R1": 1, "R3": 1, "R5": 2}
       },
-      "contractPower": {"name": "神匠回炉术", "type": "神器回炉", "description": "翻牌前，可将1件失灵神器【铸灵】（每战限2次）。"},
+      "contractPower": {"name": "神匠回炉术", "type": "神器回炉", "description": "翻牌前，可将1件失灵神器【铸灵】（每战限1次）。"},
       "exclusiveArtifact": {
         "linkedArtifactId": null,
         "name": "锻造神锤",

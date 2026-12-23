@@ -68,10 +68,12 @@ heroes.forEach((h, i) => {
 })
 export const odds = shop.dCardMechanics.roundShopOdds
 export const barrierSlots = shop.gameFlowAndEconomy.barrierSlots
+export const maxLeagueDeckSize = shop.gameFlowAndEconomy.maxLeagueDeckSize
 export const catalog = {
   version: base.meta.version,
-  build: base.meta.version + '-r3',
+  build: base.meta.version + '-r4',
   barrierSlots,
+  maxLeagueDeckSize,
   customTrial: true,
   cards,
   heroes,

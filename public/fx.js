@@ -2,7 +2,14 @@ import { impactPlan, impactCanvas } from './impact.js'
 import { esc, icon } from './ui.js'
 import { battleNotice, battleSpeed, impactMs } from './combat-timing.js'
 import { read, write } from './storage.js'
-export const preferences = { sound: true, music: true, fx: true, volume: 40, battleSpeed: 'normal' }
+export const preferences = {
+  sound: true,
+  music: true,
+  fx: true,
+  autoStep: false,
+  volume: 40,
+  battleSpeed: 'normal',
+}
 export function loadPreferences() {
   Object.assign(preferences, read('athensSettings', {}))
   savePreferences()

@@ -18,8 +18,10 @@ const limits = {
   ],
   31: [['entry31', '登场']],
   42: [['lastWord', '遗言']],
+  33: [['krakenPull', '拖牌入结界', 2]],
   34: [['hydraReverse', '逆流技']],
   35: [
+    ['poseidonBounce', '攻擂掀台', 2],
     ['entry35', '登场'],
     ['reverse35', '逆流技'],
   ],
@@ -43,12 +45,17 @@ const limits = {
   76: [['hebe', '退场逆流', 2]],
   77: [['entry77', '效仿']],
   80: [['entry80', '登场']],
+  85: [['thanatos', '攻擂摆渡', 2]],
   86: [['lethe', '摆渡技']],
   87: [['minos', '摆渡技']],
   90: [['entry90', '登场洗回']],
   94: [['restart', '重启']],
   96: [['water', '化水']],
   99: [['entry99', '获金']],
+  102: [
+    ['helmGuard', '守擂摆渡'],
+    ['helmReturn', '归手摆渡'],
+  ],
   112: [['flash', '疾闪']],
   121: [['aegis', '双倍登场']],
   122: [['ruby', '退场回库']],
@@ -71,7 +78,6 @@ export function cardUsage(b, x, n = x.n) {
     rows.push({ label: shared ? shared + label : label, used, max })
   }
   for (const rule of limits[n] ?? []) add(rule)
-  if (n >= 111 && n <= 122 && p.hex.includes(68)) add(['armory', '神兵库充能'])
   if (x.passed) rows.push({ label: '传递', used: 1, max: 1 })
   return rows
 }
@@ -82,7 +88,7 @@ const contracts = [
   ['doctor', '冥河手术刀'],
   ['phalanx', '契约换防', 2],
   null,
-  ['smith', '铸灵', 2],
+  ['smith', '铸灵'],
 ]
 const augments = {
   1: [['sea', '战败潜航']],
@@ -93,6 +99,8 @@ const augments = {
   9: [['boat', '摆渡', 2]],
   10: [['trade', '贸易奖励']],
   13: [['purse', '获金', 2]],
+  15: [['ares', '攻擂加攻', 6]],
+  16: [['wall', '守擂加防', 6]],
   23: [['trap', '独占席位']],
   24: [['triad', '潜航', 2]],
   25: [['seasons', '逆流', 3]],
@@ -101,6 +109,7 @@ const augments = {
   28: [['jump', '跃出', 2]],
   29: [['altar', '逆流', 2]],
   31: [['lightningRun', '溢出追击', 2]],
+  37: [['maze', '大地加防', 3]],
   40: [['bribe', '佣兵', 2]],
   42: [['firstSpirit', '双倍归手']],
   43: [['recast', '铸灵', 2]],
@@ -109,8 +118,13 @@ const augments = {
   58: [['flood', '退场潜航', 4]],
   59: [['pantheon', '双倍登场', 3]],
   60: [['conveyor', '摆渡整席', 2]],
+  62: [['treasury', '国库强化', 6]],
+  63: [['fleece', '丰收强化', 8]],
+  64: [['demoFerry', '战败摆渡', 2]],
+  68: [['armory', '神兵库充能']],
   70: [['throne', '双倍登场', 2]],
   72: [['cut', '剪断命线', 2]],
+  76: [['furies', '沉默敌方', 2]],
 }
 export function sideUsage(p) {
   const status = ([key, label, max = 1]) => ({ label, used: p.used[key] || 0, max })

@@ -80,7 +80,7 @@ test('HTTP 实机房间的独立席位、越权拒绝、重复操作与重启恢
   assert.equal(noType.headers.get('cache-control'), 'no-store')
   const catalog = await (await fetch(url + '/catalog')).json()
   assert.equal(catalog.version, '4.0.0')
-  assert.equal(catalog.build, '4.0.0-r3')
+  assert.equal(catalog.build, '4.0.0-r4')
   for (const file of ['trailer/video.mp4', 'trailer/teaser.mp4', 'tutorial/narration.wav'])
     assert.equal((await fetch(url + '/' + file)).status, 404)
   assert.ok(catalog.tutorial)

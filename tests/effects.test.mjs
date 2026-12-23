@@ -16,7 +16,7 @@ function ready(right, left = { deck: [98, 0, 4] }) {
 const skip = ['equip', 1]
 test('锁伤、连续穿透及逐次结算 · 9 攻横穿 4、2、3 防，神矛积累2层雷荷', () => {
   const m = duel(
-    { hero: 4, deck: [63, 0, 88], hand: [114] },
+    { hero: 4, deck: [66, 0, 88], hand: [114] },
     { deck: [81, 81, 47, 23], hand: [111], hex: [13] },
   )
   play(m, 'flip', 'equip', 'stand')
@@ -38,7 +38,7 @@ test('锁伤、连续穿透及逐次结算 · 9 攻横穿 4、2、3 防，神矛
   const [q, p] = m.state.sides
   assert.deepEqual([p.field.role, p.field.kills, p.lightning, p.gold], ['守', 3, 2, 1])
   assert.deepEqual(ns(q.exit), [88])
-  assert.deepEqual(ns(q.bar), [63, 0])
+  assert.deepEqual(ns(q.bar), [66, 0])
   assert.deepEqual(ns(p.bar), [81, 81, 47])
   assert.equal(m.state.burns, 0)
   assert.deepEqual(replay(structuredClone(m)), m.state)
@@ -127,7 +127,7 @@ test('冥后被摆渡后立即加攻防，被三头犬焚毁后撤销，哈迪�
     assert.deepEqual(ns(p.exit), [n])
     assert.equal(q.field.n, 98)
     const [, after] = play(m, 'target')
-    assert.deepEqual([after.field.atk, after.field.def, after.field.max], [13, 4, 4])
+    assert.deepEqual([after.field.atk, after.field.def, after.field.max], [12, 4, 4])
     assert.deepEqual(ns(after.removed), [n])
     assert.deepEqual(ns(after.deck), [4])
   }
@@ -143,8 +143,10 @@ test('赫利俄斯放大己方光环，沉默时不享受自身翻倍', () => {
 test('双子星航线属于海克斯，不被复仇三女神的角色沉默取消', () => {
   const m = ready({ deck: [26, 4, 27], hex: [32] }, { deck: [98], hex: [76] })
   const p = m.state.sides[1]
-  assert.equal(p.field.silent, true)
+  assert.equal(p.field.silent, undefined)
   assert.deepEqual(ns(p.deck), [27, 4])
+  const sr = ready({ deck: [18, 4], hex: [32] }, { deck: [98], hex: [76] })
+  assert.equal(sr.state.sides[1].field.silent, true)
 })
 test('换防先驻场再逆流，新驻场的海螺精灵立即积累潮汐', () => {
   const m = ready({ hero: 3, deck: [26, 25] })
@@ -158,7 +160,7 @@ for (const c of cards.slice(100))
     const m = ready({ deck: [0], hand: [c.n], gold: 5 }, { deck: [4] })
     const [q, p] = play(m, 'equip')
     const f = p.field
-    const [a, d] = { 120: [1, 2], 124: [0, 2] }[c.n] || [0, 0]
+    const [a, d] = { 120: [1, 2], 124: [0, 1] }[c.n] || [0, 0]
     assert.equal(m.state.prompt.kind, 'attack')
     assert.deepEqual(f.gear, [c.n])
     assert.equal(p.hand.length, 0)
@@ -169,7 +171,7 @@ for (const c of cards.slice(100))
     assert.equal(!!f.immune, [104, 120].includes(c.n))
     assert.equal(!!f.lock, c.n === 114)
     assert.equal(!!q.field.stone, c.n === 119)
-    assert.equal(q.field.def, [103, 125].includes(c.n) ? 3 : 5)
+    assert.equal(q.field.def, { 103: 3, 125: 2 }[c.n] ?? 5)
     assert.equal(p.lightning, { 111: 2 }[c.n] || 0)
     assert.equal(p.tide, 0)
   })
@@ -237,14 +239,14 @@ test('海克斯逐项带入对战，消耗、逆流、驻场、攻守、胜负�
     [65, 4, 3, 5],
     [66, 4, 3, 5],
     [71, 23, 9, 9],
-    [74, 98, 6, 12],
+    [74, 98, 6, 11],
   ]) {
     const [m, p] = at(i, [n, n, n], { gold: 40, forged: 4 })
     const f = p.field
     assert.deepEqual([f.atk, f.def], [atk, def], '神谕 ' + i)
     if (i === 65) assert.equal(f.pierce, true)
     if (i === 37) assert.equal(f.heavy, 2)
-    if (i === 74) assert.equal(f.permanentDefense, 12)
+    if (i === 74) assert.equal(f.permanentDefense, 11)
   }
   for (const [i, n, to] of [
     [1, 26, 'deck'],
@@ -266,7 +268,8 @@ test('海克斯逐项带入对战，消耗、逆流、驻场、攻守、胜负�
   assert.equal(at(7)[1].exit[0].n, 81)
   assert.equal(at(54)[1].field.n, 81)
   assert.equal(at(70, [23])[1].field.atk, 8)
-  assert.deepEqual(ns(at(77)[0].state.sides[0].removed), [4, 0])
+  const wind = ready({ deck: [4, 26, 81], hex: [77] }, { deck: [98, 0, 4, 14, 15] })
+  assert.deepEqual(ns(wind.state.sides[0].removed), [98, 0, 15, 14])
 })
 
 test('78种海克斯逐一进入完整对战，结算和重放保持一致', () => {
@@ -337,10 +340,10 @@ test('塔纳托斯装备后才检查当前攻防，等于退场数不触发，�
   const [guard, attacker] = play(m, 'flip', 'stand')
   assert.deepEqual([guard.field.n, attacker.field.role, attacker.field.kills], [4, '攻', 0])
   assert.equal(m.state.prompt.kind, 'attack')
-  assert.deepEqual(battleView(m, 1).sides[1].field.usage, [])
+  assert.deepEqual(battleView(m, 1).sides[1].field.usage, [{ label: '攻擂摆渡', used: 1, max: 2 }])
 })
 test('守擂防御低于退场数时死神触发摆渡，勒忒可逆流自身，同一实体再次被摆渡时次数不重置', () => {
-  const m = ready({ deck: [85, 85, 85, 14, 0], hex: [7] }, { deck: [86, 34], hex: [62], gold: 10 })
+  const m = ready({ deck: [85, 85, 85, 14, 0], hex: [7] }, { deck: [86, 34], hex: [62], gold: 20 })
   play(m, 'attack', 'flip')
   assert.deepEqual(m.state.prompt.cards, [86])
   assert.equal(m.state.prompt.actor, 0)
@@ -383,7 +386,7 @@ test('米诺斯可摆渡敌方结界一张，骸骨兵由原所属方结算直�
   assert.deepEqual(battleView(m, 1).sides[1].exit[0].usage, [{ label: '摆渡技', used: 1, max: 1 }])
   assert.deepEqual(replay(structuredClone(m)), m.state)
 })
-test('三头犬攻擂混选两区至多三张，焚毁不触发摆渡，19 攻穿透后按归冥离场', () => {
+test('三头犬攻擂混选两区至多三张，焚毁不触发摆渡，16 攻穿透后按归冥离场', () => {
   const m = ready(
     { deck: [84, 81, 14, 0, 88, 4], hex: [7] },
     { ...wall, deck: [98, 34], hand: [119], contract: false },
@@ -394,13 +397,13 @@ test('三头犬攻擂混选两区至多三张，焚毁不触发摆渡，19 攻�
   assert.equal(skipped.field.atk, 7)
   const [q, p] = play(m, 'target', ['target', 2], 'target')
   assert.equal(m.state.prompt.kind, 'attack')
-  assert.deepEqual([p.field.atk, p.field.def, p.field.pierce, m.state.burns], [19, 3, true, 3])
+  assert.deepEqual([p.field.atk, p.field.def, p.field.pierce, m.state.burns], [16, 3, true, 3])
   assert.deepEqual(ns(p.removed), [81, 4, 14])
   assert.deepEqual(ns(p.bar), [0])
   assert.deepEqual(ns(p.exit), [84])
-  assert.equal(q.field.def, 11)
+  assert.equal(q.field.def, 9)
   step(m, 'attack')
-  assert.equal(m.state.overflow, 8)
+  assert.equal(m.state.overflow, 7)
   const [, after] = play(m, 'flip', 'stand')
   assert.deepEqual(ns(after.exit), [84, 88])
   assert.equal(m.state.prompt.kind, 'flip')
@@ -504,7 +507,7 @@ test('四季渡口与日月锻炉连续触发，回库后将失灵神器铸成�
 })
 test('两张金鹿共席，一张已用一张跳过，回顶时按实体选择且重放保持原次序', () => {
   const m = duel(
-    { deck: [68, 68, 68, 68], hex: [71, 16, 66, 62], gold: 10 },
+    { deck: [68, 68, 68, 68], hex: [71, 16, 66, 62], gold: 20 },
     { deck: [83, 52, 52, 16, 0], hex: [0] },
   )
   play(
@@ -621,4 +624,37 @@ test('冥王隐身盔只在守擂战败时摆渡，攻擂失败的装备者照�
   const [, attacker] = play(attack, 'equip', 'attack')
   assert.deepEqual(ns(attacker.exit), [])
   assert.deepEqual(ns(attacker.bar), [0])
+})
+test('回归：己方焚毁敌方牌正确触发己方不死鸟，不会误触发敌方不死鸟', () => {
+  const m = ready({ deck: [40, 0, 43], hex: [7] }, { deck: [98, 4, 43], hex: [7] })
+  const [enemy, burner] = m.state.sides
+  assert.deepEqual(ns(burner.deck), [43, 0])
+  assert.deepEqual(ns(burner.exit), [])
+  assert.deepEqual(ns(enemy.exit), [43])
+  assert.deepEqual(ns(enemy.removed), [4])
+})
+test('回归：赫利俄斯驻场光环增减不浪费 +6/+6 增幅上限', () => {
+  const m = duel({ deck: [98, 4], hex: [16, 66, 62], gold: 25 }, { deck: [0, 78, 14], hand: [110] })
+  play(m, 'flip', 'stand', 'flip', skip, 'attack', 'flip')
+  let f = m.state.sides[1].field
+  assert.deepEqual([f.atk, f.def, f.sunD], [3, 7, 1])
+  play(m, 'equip', 'target')
+  f = m.state.sides[1].field
+  assert.deepEqual([f.atk, f.def, f.sunA, f.sunD], [7, 7, 2, 1])
+})
+test('回归：黄金天平对高攻低防与高防低攻守擂者均有效降防', () => {
+  const highAtk = ready({ deck: [0], hand: [125] }, { deck: [88] })
+  play(highAtk, 'equip')
+  assert.equal(highAtk.state.sides[0].field.def, 1)
+  const highDef = ready({ deck: [0], hand: [125] }, { deck: [68] })
+  play(highDef, 'equip')
+  assert.equal(highDef.state.sides[0].field.def, 4)
+})
+test('回归：谜语斯芬克斯面对空库触发双倍登场的神力溢流，卡珊德拉可在翻牌前换顶底', () => {
+  const m = duel({ deck: [98] }, { deck: [64, 0], hex: [70] })
+  play(m, 'flip', 'stand', 'flip')
+  assert.equal(m.state.sides[1].field.atk, 4)
+  const c = duel({ deck: [98] }, { hero: 1, deck: [0, 32] })
+  play(c, 'flip', 'stand', ['choose', 1], 'flip')
+  assert.deepEqual([c.state.sides[1].field.n, c.state.sides[1].field.atk, c.state.sides[1].field.def], [32, 7, 5])
 })

@@ -176,7 +176,7 @@
       "tier": "白银",
       "category": "经济发育",
       "availableStages": [1],
-      "effect": "获得10金币。本轮不能买角色或手动刷新商店。",
+      "effect": "获得8金币。本轮不能买角色或手动刷新商店。",
       "synergyTags": ["经济发育"],
       "exclusiveWith": ["hex_silver_12"]
     },
@@ -206,7 +206,7 @@
       "tier": "白银",
       "category": "战力强化",
       "availableStages": [1],
-      "effect": "己方角色攻擂时获得+1/+0。",
+      "effect": "己方每战前6张攻擂角色获得+1/+0。",
       "synergyTags": ["战力强化"],
       "exclusiveWith": []
     },
@@ -216,7 +216,7 @@
       "tier": "白银",
       "category": "战力强化",
       "availableStages": [1],
-      "effect": "己方角色守擂时获得+0/+1。",
+      "effect": "己方每战前6张守擂角色获得+0/+1。",
       "synergyTags": ["战力强化"],
       "exclusiveWith": []
     },
@@ -426,7 +426,7 @@
       "tier": "黄金",
       "category": "战力强化",
       "availableStages": [2],
-      "effect": "己方大地角色获得【重装】，首次登场永久获得+0/+2。",
+      "effect": "己方大地角色获得【重装】，每战前3张登场的大地角色永久获得+0/+2。",
       "synergyTags": ["重装", "战力强化"],
       "exclusiveWith": []
     },
@@ -538,7 +538,7 @@
       "availableStages": [2],
       "effect": "获得1张SP青铜巨人·塔罗斯。",
       "synergyTags": ["SP联动"],
-      "exclusiveWith": []
+      "exclusiveWith": ["hex_prismatic_12"]
     },
     {
       "id": "hex_gold_26",
@@ -666,7 +666,7 @@
       "tier": "棱彩",
       "category": "牌组调度",
       "availableStages": [3],
-      "effect": "同神域2种非SSR、非SP角色可【共席】。",
+      "effect": "同神域2种N或R角色可【共席】。",
       "synergyTags": ["共席", "牌组调度"],
       "exclusiveWith": ["hex_prismatic_08"]
     },
@@ -676,7 +676,7 @@
       "tier": "棱彩",
       "category": "经济发育",
       "availableStages": [3],
-      "effect": "获得10金币。每持有5金币，己方角色登场时获得+1/+1（最多+2/+2）。",
+      "effect": "获得8金币。每持有10金币，己方每战前6张登场角色获得+1/+1（最多+2/+2）。",
       "synergyTags": ["经济发育"],
       "exclusiveWith": []
     },
@@ -686,7 +686,7 @@
       "tier": "棱彩",
       "category": "经济发育",
       "availableStages": [3],
-      "effect": "获得8金币。铸造过天级神器后，己方角色登场时获得+1/+1。",
+      "effect": "获得6金币。铸造过至少2件天级神器后，己方每战前8张登场角色获得+1/+1。",
       "synergyTags": ["经济发育"],
       "exclusiveWith": []
     },
@@ -696,9 +696,9 @@
       "tier": "棱彩",
       "category": "战力强化",
       "availableStages": [3],
-      "effect": "获得3枚【克隆泥偶】。开战时若没有SSR和SP，己方N和R角色获得+3/+3。",
-      "synergyTags": ["克隆泥偶", "战力强化"],
-      "exclusiveWith": []
+      "effect": "获得3枚【克隆泥偶】和6金币。开战时若没有SSR和SP，己方N和R角色获得+3/+3，且每战前2张战败的N或R角色改为【摆渡】。",
+      "synergyTags": ["克隆泥偶", "摆渡", "战力强化"],
+      "exclusiveWith": ["hex_gold_25"]
     },
     {
       "id": "hex_prismatic_13",
@@ -726,7 +726,7 @@
       "tier": "棱彩",
       "category": "神器联动",
       "availableStages": [3],
-      "effect": "非专属神器上限+1，角色可多装备1件神器。",
+      "effect": "非专属神器上限+1，随机获得1件地级神器，角色可多装备1件神器，双持时额外获得+1/+1。",
       "synergyTags": ["神器联动"],
       "exclusiveWith": []
     },
@@ -736,7 +736,7 @@
       "tier": "棱彩",
       "category": "神器联动",
       "availableStages": [3],
-      "effect": "非专属神器上限+1。从3件随机天级神器中选1件获得，每件天级神器每战首次失灵时自动【充能】。",
+      "effect": "非专属神器上限+1。从3件随机天级神器中选1件获得，每战首次天级神器失灵时自动【充能】。",
       "synergyTags": ["充能", "神器联动"],
       "exclusiveWith": []
     },
@@ -796,7 +796,7 @@
       "tier": "棱彩",
       "category": "SP联动",
       "availableStages": [3],
-      "effect": "获得1张阿特拉斯。己方SP首次登场永久获得+2/+3。",
+      "effect": "获得1张阿特拉斯。己方SP每次登场永久获得+2/+2。",
       "synergyTags": ["SP联动"],
       "exclusiveWith": []
     },
@@ -816,7 +816,7 @@
       "tier": "棱彩",
       "category": "敌方干扰",
       "availableStages": [3],
-      "effect": "每战第1和第5张登场的敌方角色本次【沉默】。",
+      "effect": "每战前2张登场的敌方SR、SSR或SP角色本次【沉默】。",
       "synergyTags": ["沉默", "敌方干扰"],
       "exclusiveWith": []
     },
@@ -826,7 +826,7 @@
       "tier": "棱彩",
       "category": "敌方干扰",
       "availableStages": [3],
-      "effect": "开战时【焚毁】敌方牌底2张牌。",
+      "effect": "开战时【焚毁】敌方牌顶2张牌和牌底2张牌。",
       "synergyTags": ["焚毁", "敌方干扰"],
       "exclusiveWith": []
     }

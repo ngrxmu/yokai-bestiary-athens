@@ -1,6 +1,7 @@
-"""Typeset the three cover compositions on the game's own Olympus and Zeus art."""
+"""Typeset the three cover compositions on the game's own Olympus, Zeus and Athena art."""
 
-from film import Image, ImageDraw, ImageFilter, np, label, base
+from film import Image, ImageDraw, np, label, base
+from PIL import ImageFilter
 
 
 def cover(w, h, name):
@@ -34,37 +35,37 @@ def cover(w, h, name):
         im.alpha_composite(card, pos)
 
     if tall:
-        lay(31, 780, 963, 700, -11)
-        lay(23, 392, 976, 887, 6)
+        lay(79, 770, 965, 690, -11)
+        lay(23, 392, 976, 875, 6)
     else:
-        lay(31, w * 0.853, h * 0.54, round(w * 0.36), -11)
-        lay(23, w * 0.667, h * 0.50, round(w * 0.51), 6)
+        lay(79, w * 0.87, h * 0.54, round(w * 0.35), -11)
+        lay(23, w * 0.695, h * 0.50, round(w * 0.49), 6)
     d = ImageDraw.Draw(im)
     gold = "#ffdc88"
     d.rounded_rectangle((25, 25, w - 25, h - 25), radius=18, outline="#b49152", width=3)
     if tall:
-        label(d, (540, 113), "雅 典 篇    /    新 手 教 程", 47, gold, "mm", True)
-        label(d, (540, 269), "牌库空了", 146, "#fffaeb", "mm", False, 4)
-        label(d, (540, 446), "还能赢吗？", 155, gold, "mm", False, 4)
+        label(d, (540, 113), "妖 怪 图 鉴  ·  雅 典 篇", 47, gold, "mm", True)
+        label(d, (540, 269), "从零上手", 146, "#fffaeb", "mm", False, 4)
+        label(d, (540, 446), "新手全教程", 148, gold, "mm", False, 4)
     else:
         x = round(0.061 * w)
         label(
             d,
             (x, int(h * 0.206)),
-            "雅 典 篇     /     新 手 教 程",
-            int(0.028 * w),
+            "妖 怪 图 鉴     /     雅 典 篇 新 手 教 程",
+            int(0.026 * w),
             gold,
             "lm",
             True,
         )
-        d.line((x, h * 0.27, w * 0.446, h * 0.27), "#d4aa5b", 3)
-        label(d, (x, h * 0.41), "牌库空了", round(w * 0.084), "#fffae8", "lm", False, 4)
-        label(d, (x, h * 0.62), "还能赢吗？", round(w * 0.09), gold, "lm", False, 4)
+        d.line((x, h * 0.27, w * 0.455, h * 0.27), "#d4aa5b", 3)
+        label(d, (x, h * 0.42), "从零上手", round(w * 0.082), "#fffae8", "lm", False, 4)
+        label(d, (x, h * 0.62), "擂台到夺冠", round(w * 0.082), gold, "lm", False, 4)
         label(
             d,
             (x, h * 0.821),
-            "翻牌攻守   ·   结界席位   ·   神器归手",
-            round(0.024 * w),
+            "核心攻守  ·  五区词条  ·  神器器灵  ·  六人联赛",
+            round(0.0195 * w),
             "#c6e8ff",
             "lm",
             True,

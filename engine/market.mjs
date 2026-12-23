@@ -14,6 +14,7 @@ import {
   heaven,
   high,
   isTalos,
+  maxLeagueDeckSize,
   tournament,
 } from './catalog.mjs'
 
@@ -161,7 +162,7 @@ function returnCopy(g, p, i) {
   if (pool === 'stock' || pool === 'reserve') g[pool][p.deck[i]]++
 }
 function awaken(g, p) {
-  if (p.hero === 0 && p.wins >= 2) {
+  if (p.hero === 0 && (p.wins >= 2 || g.round >= 3)) {
     const owl = p.gear.find((x) => x.n === 100)
     if (owl) owl.n = 101
   }
@@ -178,10 +179,14 @@ function oracle(g, p, i) {
   check(p.options.includes(i))
   p.hex.push(i)
   p.options = []
-  p.gold += { 11: 4, 12: 10, 35: 8, 62: 10, 63: 8 }[i] || 0
+  p.gold += { 11: 4, 12: 8, 35: 8, 62: 8, 63: 6, 64: 6 }[i] || 0
   if (i === 14) p.tickets += 5
   if (i === 12) p.patience = true
   if (i === 19 || i === 64) p.clones += i === 19 ? 2 : 3
+  if (i === 67) {
+    const pool = relics(g, p, earth)
+    if (pool.length) grantRelic(g, p, pick(pool))
+  }
   const gifts = {
     0: [14],
     1: [28],
@@ -273,6 +278,7 @@ export function prepare(g, p, rank) {
 function validBuild(p) {
   check(held(p) <= gearLimit(p), '神器超出上限，请先铸造或回收多余地级神器')
   check(p.overflow == null, '请先出售逆序选秀超限的同名牌')
+  check(deckSize(p) <= maxLeagueDeckSize, '出战牌库最多 ' + maxLeagueDeckSize + ' 张，请先出售多余角色或将器灵移回手牌')
 }
 export function market(g, p, a) {
   const { type, i, n } = a
@@ -361,7 +367,7 @@ export function market(g, p, a) {
         p.hero === 4 && !p.sought && ranks.slice(0, 3).includes(C[n].rarity) && g.stock[n] && canOwn(p, n),
         '求购次数已用或库存不足',
       )
-      pay(p, C[n].buyCostGold)
+      pay(p, Math.max(1, C[n].buyCostGold - 1))
       g.stock[n]--
       p.sought = true
       addCard(p, n)
@@ -382,6 +388,8 @@ export function market(g, p, a) {
     check(validDeck)
     const c = C[n]
     check(c.sellRefundGold != null, '该角色不可出售')
+    if (n === 44 && count(p, 44) === 1 && held(p) >= gearLimit(p) && !p.gear.some((x) => earth.includes(x.n)))
+      check(false, '请先保留火神以维持当前天级神器上限')
     p.gold += c.sellRefundGold
     returnCopy(g, p, i)
     p.deck.splice(i, 1)
@@ -443,9 +451,9 @@ export function market(g, p, a) {
 // condition or the treasury bonus. All purchases use the visible shop.
 function improveRoster(g, p) {
   if (g.round < 3 || p.patience) return
-  const budget = () => p.gold - (has(p, 62) ? 15 : g.playoff ? 3 : 8)
+  const budget = () => p.gold - (has(p, 62) ? 20 : g.playoff ? 3 : 8)
   const democracy = has(p, 64) && !p.deck.some(high)
-  for (let k = 0; k < (g.playoff ? 12 : 3) && budget() >= 4; k++) {
+  for (let k = 0; k < (g.playoff ? 12 : 4) && budget() >= 4; k++) {
     const replace = p.deck.findIndex(
       (n) => !isTalos(n) && count(p, n) === 1 && (C[n].rarity === 'N' || (!democracy && C[n].rarity === 'R')),
     )
@@ -487,7 +495,7 @@ export function botPrepare(g, p) {
     market(g, p, { type: 'sell', i, n: p.deck[i] })
   }
   if (!p.patience) {
-    for (let k = 0; k < (g.playoff ? 8 : 4); k++) {
+    for (let k = 0; k < (g.playoff ? 8 : 4) && deckSize(p) < maxLeagueDeckSize; k++) {
       const options = range(5).filter((i) => {
         const n = p.shop[i]?.n
         return (
@@ -515,9 +523,12 @@ export function botPrepare(g, p) {
   const strongest = (ok) =>
     p.deck.filter(ok).sort((a, b) => C[b].attack + C[b].defense - C[a].attack - C[a].defense)[0]
   const copy = strongest((n) => ['N', 'R'].includes(C[n].rarity))
-  while (p.clones && copy != null) market(g, p, { type: 'clone', i: p.deck.indexOf(copy), n: copy })
-  if (p.hero === 4 && !p.sought && !p.patience && g.round >= 2) {
-    const n = strongest((n) => C[n].rarity === 'SR' && g.stock[n] && canOwn(p, n) && price(p, n) <= p.gold)
+  while (p.clones && copy != null && deckSize(p) < maxLeagueDeckSize)
+    market(g, p, { type: 'clone', i: p.deck.indexOf(copy), n: copy })
+  if (p.hero === 4 && !p.sought && !p.patience && g.round >= 2 && deckSize(p) < maxLeagueDeckSize) {
+    const n = strongest(
+      (n) => C[n].rarity === 'SR' && g.stock[n] && canOwn(p, n) && Math.max(1, C[n].buyCostGold - 1) <= p.gold,
+    )
     if (n != null) market(g, p, { type: 'request', i: p.deck.indexOf(n), n })
   }
   if (has(p, 5)) {
@@ -526,7 +537,35 @@ export function botPrepare(g, p) {
   }
   if (p.hex.some((i) => [21, 42, 69].includes(i))) {
     for (const [i, item] of p.gear.entries()) {
-      if (!item.spirit && earth.includes(item.n)) market(g, p, { type: 'spirit', i, n: item.n })
+      if (!item.spirit && earth.includes(item.n) && deckSize(p) < maxLeagueDeckSize)
+        market(g, p, { type: 'spirit', i, n: item.n })
+    }
+  }
+  while (deckSize(p) > maxLeagueDeckSize) {
+    const sellable = range(p.deck.length)
+      .filter(
+        (i) =>
+          !isTalos(p.deck[i]) &&
+          C[p.deck[i]].sellRefundGold != null &&
+          !(
+            p.deck[i] === 44 &&
+            count(p, 44) === 1 &&
+            held(p) >= gearLimit(p) &&
+            !p.gear.some((x) => earth.includes(x.n))
+          ),
+      )
+      .sort(
+        (a, b) =>
+          (C[p.deck[a]].buyCostGold || 10) - (C[p.deck[b]].buyCostGold || 10) ||
+          count(p, p.deck[a]) - count(p, p.deck[b]),
+      )
+    if (sellable.length) {
+      const i = sellable[0]
+      market(g, p, { type: 'sell', i, n: p.deck[i] })
+    } else {
+      const sp = p.gear.findIndex((x) => x.spirit)
+      if (sp >= 0) market(g, p, { type: 'spirit', i: sp, n: p.gear[sp].n })
+      else break
     }
   }
   market(g, p, { type: 'ready' })

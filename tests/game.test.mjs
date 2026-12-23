@@ -258,7 +258,7 @@ test('装备、技能和神谕分项显示，受伤和回复只改变剩余防�
     f.buffs.map((r) => [r.source, r.atk, r.def]),
     [
       ['神谕 · 卫城重甲壁垒', 0, 1],
-      ['装备 · 泰坦岩心', 1, 3],
+      ['装备 · 泰坦岩心', 1, 2],
     ],
   )
   assert.deepEqual(
@@ -266,7 +266,7 @@ test('装备、技能和神谕分项显示，受伤和回复只改变剩余防�
     [['受伤 · 斯巴达重装兵', -3]],
   )
   verifyField(f)
-  assert.deepEqual([f.atk, f.def, f.max], [4, 6, 9])
+  assert.deepEqual([f.atk, f.def, f.max], [4, 5, 8])
   assert.deepEqual(battleView(m, 1).sides[0].field, f)
   const old = structuredClone(m)
   delete old.state.sides[0].field.buffs
@@ -341,7 +341,6 @@ test('莫比乌斯极简环可在牌库空时先回收退场牌，继续翻牌',
   startTurn(m)
   step(m, 'attack')
   step(m, 'choose', 1)
-  step(m, 'target')
   assert.equal(m.state.sides[1].deck.length, 1)
   assert.deepEqual(m.state.prompt.options, ['翻开卡牌'])
   step(m, 'flip')
@@ -426,7 +425,7 @@ test('重装只增加交战伤害，单次锁伤最多扣五防', () => {
   const m = scenario({ deck: [4], hand: [114] }, { deck: [63] })
   for (const kind of ['flip', 'equip', 'stand', 'flip']) step(m, kind)
   const f = m.state.sides[1].field
-  assert.deepEqual([f.atk, f.heavy], [4, 4])
+  assert.deepEqual([f.atk, f.heavy], [3, 3])
   step(m, 'attack')
   assert.equal(m.state.sides[0].field.def, 5)
 })
@@ -529,7 +528,7 @@ test('27 件器灵离场均归手，分别按卡面结算接力、直伤、雷�
     107: ['+0/+3'],
     109: ['+2/+2'],
     111: ['穿透'],
-    112: ['+3/+0'],
+    112: ['+3/+1'],
     121: ['双倍登场'],
     125: ['+2/+2'],
   }
@@ -696,12 +695,12 @@ test('实战示例 ② 信徒召回雷刃、接力独眼巨人、雷刃再次铸
   step(m, 'peek')
   assert.deepEqual(panel(), [39, 2, 2])
   step(m, 'equip')
-  assert.deepEqual(panel(), [39, 7, 2])
+  assert.deepEqual(panel(), [39, 7, 3])
   step(m, 'attack')
   assert.equal(m.state.sides[1].spent[0].n, 112)
   step(m, 'flip')
   step(m, 'target')
-  assert.deepEqual(panel(), [41, 6, 4])
+  assert.deepEqual(panel(), [41, 6, 5])
   step(m, 'attack')
   step(m, 'flip')
   assert.deepEqual(panel(), [112, 7, 4])

@@ -96,7 +96,21 @@ async function copyLink(url) {
 }
 const saved = () => read('athensResume')
 const current = () => panels.at(-1)
-let toastTimer
+let toastTimer, autoStepTimer
+function scheduleAutoStep() {
+  clearTimeout(autoStepTimer)
+  if (!pref.autoStep || !game || game.phase !== 'battle' || finishing) return
+  const b = game.battle,
+    pr = b?.prompt
+  if (!pr || pr.actor !== game.me.id) return
+  if (!['flip', 'stand', 'attack', 'roll'].includes(pr.kind)) return
+  if (pr.options?.length !== 1 || pr.options[0] === '确认无牌可翻') return
+  const step = b.step
+  autoStepTimer = setTimeout(() => {
+    if (!pref.autoStep || busy || game?.battle?.step !== step) return
+    move('move', { step, value: 0 })
+  }, 340)
+}
 function toast(msg) {
   $('#toast').textContent = msg
   $('#toast').classList.add('show')
@@ -248,6 +262,7 @@ function update(r) {
     if (lastMove) finishDuel(finishing)
   }
   if (p.notice && p.notice !== old?.me.notice) toast(p.notice)
+  scheduleAutoStep()
 }
 async function enter(route, mode = 'online', code = '', rival, playerDeck, rivalDeck) {
   if (busy) return
@@ -402,13 +417,13 @@ function modal(title, html, cls = '') {
 }
 const tab = (a, b, c, t) => `<button ${data(a, b)} class="tab ${b === c ? 'selected' : ''}">${t}</button>`
 const tutorialChapters = [
-  [0, '胜负'],
-  [60.83, '攻守'],
-  [139.36, '潜航逆流'],
-  [206.1, '摆渡退场'],
-  [263.6, '战斗词条'],
-  [352.76, '神器器灵'],
-  [449.9, '联赛'],
+  [0, '攻守胜负'],
+  [111.67, '五区顺序'],
+  [147.57, '牌库调度'],
+  [224.27, '结界退场'],
+  [286.17, '交战词条'],
+  [369.43, '神器器灵'],
+  [452.07, '六人联赛'],
 ]
 const book = ['角色卡', '神器', '神谕', '契约者']
 function atlas(p) {
@@ -774,6 +789,7 @@ function panelContent(p) {
           ['sound', '游戏声音'],
           ['music', '背景音乐'],
           ['fx', '动态特效'],
+          ['autoStep', '自动推进无抉择步骤'],
         ]
           .map(
             ([k, t]) =>

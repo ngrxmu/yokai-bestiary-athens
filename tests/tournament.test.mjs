@@ -129,7 +129,7 @@ for (const n of [4, 5, 6])
         assert.equal(p.history.length, k + 1)
         assert.equal(
           p.score,
-          p.history.reduce((acc, h, i) => acc + (h.won ? 5 * (1 + (i >> 1)) : 0), 0),
+          p.history.reduce((acc, h, i) => acc + (h.won ? 6 + 3 * (i >> 1) : 0), 0),
         )
       }
       const cash = g.players.map((p) => p.gold)
@@ -144,7 +144,7 @@ for (const n of [4, 5, 6])
         }
         for (const p of g.players) {
           const qualified = g.seeds.indexOf(p.id) < 4
-          assert.equal(p.gold, cash[p.id] + (qualified ? 50 : 0))
+          assert.equal(p.gold, cash[p.id] + (qualified ? 30 : 0))
           assert.equal(p.stage, qualified ? 'market' : 'spectator')
           if (!qualified) assert.throws(() => action(g, p.id, { type: 'refresh' }))
         }
@@ -156,7 +156,7 @@ for (const n of [4, 5, 6])
       }
     }
     const sum = g.players.reduce((a, p) => a + p.score, 0)
-    if (n !== 5) assert.equal(sum, n * 105)
+    if (n !== 5) assert.equal(sum, n * 81)
     assert.equal(g.playoff, 'shop')
     const [a, b, c, d] = g.seeds
     assert.deepEqual(g.pairs, [

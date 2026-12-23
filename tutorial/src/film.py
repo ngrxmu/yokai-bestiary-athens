@@ -1,10 +1,10 @@
-"""Render live UI sequences, tabletop motion diagrams and title shots into one timebase."""
+"""Render live UI sequences, structured rule diagrams and tabletop motion cards into 1080p30."""
 
 import sys, math, subprocess, json
 from pathlib import Path
 from functools import lru_cache
 import numpy as np, cv2
-from PIL import Image, ImageFont, ImageDraw, ImageFilter
+from PIL import Image, ImageFont, ImageDraw
 import imageio_ffmpeg
 from assets import base, song, hei
 
@@ -13,6 +13,8 @@ W, H = 1920, 1080
 gold = "#ffdf96"
 white = "#fff5dc"
 blue = "#8ee5ff"
+coral = "#ffac8c"
+muted = "#b6cae0"
 
 
 @lru_cache(None)
@@ -56,7 +58,7 @@ def place(out, img, x, y, scale=1, alpha=1):
     )
 
 
-@lru_cache(maxsize=12)
+@lru_cache(maxsize=16)
 def card(n):
     return cv2.imread(f"work/cards/{n}.png", -1)
 
@@ -67,7 +69,6 @@ def ease(t):
 
 def zoom(bg, z, px=0.5, py=0.5):
     h, w = bg.shape[:2]
-    a = max(w / W, h / H)
     k = max(W / w, H / h) * z
     return cv2.warpAffine(
         bg,
@@ -78,7 +79,7 @@ def zoom(bg, z, px=0.5, py=0.5):
     )
 
 
-@lru_cache(maxsize=10)
+@lru_cache(maxsize=12)
 def take(name):
     f = cv2.imread("work/takes/" + name + ".jpg")
     assert f is not None, name
@@ -103,38 +104,6 @@ def background():
     return Image.fromarray(np.uint8(raw[:, :, ::-1] * light[:, :, None] + [4, 12, 24]))
 
 
-focus = {
-    1: (165, 587, 397, 671),
-    2: (800, 408, 1120, 610),
-    3: (761, 315, 1162, 691),
-    4: (1480, 305, 1770, 696),
-    5: (90, 895, 1274, 1044),
-    11: (1030, 794, 1488, 917),
-    12: (398, 163, 1520, 434),
-    15: (795, 381, 1123, 620),
-    16: (1190, 558, 1500, 674),
-    18: (802, 417, 1129, 594),
-    21: (460, 570, 703, 673),
-    23: (63, 884, 1220, 1055),
-    24: (471, 865, 1054, 1049),
-    26: (1405, 119, 1650, 183),
-    29: (435, 552, 760, 697),
-    42: (555, 939, 925, 1030),
-    48: (1170, 554, 1494, 679),
-    54: (423, 866, 780, 1051),
-    56: (421, 855, 915, 1069),
-    60: (625, 857, 978, 1063),
-    61: (978, 915, 1142, 1002),
-    62: (469, 851, 1244, 1052),
-    63: (463, 856, 1060, 1062),
-    64: (412, 866, 889, 1061),
-    69: (78, 303, 950, 751),
-    72: (1468, 338, 1825, 530),
-    73: (1512, 964, 1846, 1061),
-    79: (530, 173, 691, 422),
-}
-
-
 def layer(bg, row, chapters):
     im = bg.copy()
     d = ImageDraw.Draw(im)
@@ -150,8 +119,11 @@ def layer(bg, row, chapters):
     label(d, (1831, 51), row["label"].split(" / ")[0], 38, white, "rm", True)
     d.line((91, 92, 1829, 92), "#866642", 2)
     d.line((91, 979, 1829, 979), "#866642", 2)
-    assert font(43, True).getlength(row["text"]) < 1820, row
-    label(d, (960, 1027), row["text"], 43, white, "mm", True, 2)
+    text = row["text"]
+    size = 43
+    while font(size, True).getlength(text) > 1800 and size > 32:
+        size -= 1
+    label(d, (960, 1027), text, size, white, "mm", True, 2)
     return cv2.cvtColor(np.asarray(im), cv2.COLOR_RGB2BGR)
 
 
@@ -178,24 +150,9 @@ def live(out, row, frame, rel, first):
         a[top:], (w, h), interpolation=cv2.INTER_AREA
     )
     cv2.rectangle(out, (x - 2, 101), (x + w + 1, 970), (105, 156, 205), 2, cv2.LINE_AA)
-    if row["id"] in focus and frame > 9:
-        x1, y1, x2, y2 = focus[row["id"]]
-        ratio = w / 1920
-        a, b, c, d = (
-            round(x + x1 * ratio),
-            round(103 + (y1 - top) * ratio),
-            round(x + x2 * ratio),
-            round(103 + (y2 - top) * ratio),
-        )
-        n = round(45 * ease((frame - 9) / 18) + 4 * math.sin(rel * 14))
-        for px, py, dx, dy in [
-            (a, b, 1, 1),
-            (a, d, 1, -1),
-            (c, b, -1, 1),
-            (c, d, -1, -1),
-        ]:
-            cv2.line(out, (px, py), (px + n * dx, py), (122, 225, 255), 5, cv2.LINE_AA)
-            cv2.line(out, (px, py), (px, py + n * dy), (122, 225, 255), 5, cv2.LINE_AA)
+
+
+DIAGRAM_KINDS = ("slots", "round", "zones", "flow", "copy", "craft")
 
 
 def prepare(sheet, row):
@@ -203,65 +160,119 @@ def prepare(sheet, row):
     title, a, b = row["label"].split(" / ")
     im = Image.fromarray(sheet[:, :, ::-1])
     d = ImageDraw.Draw(im)
-    if left in ("slots", "round"):
-        label(d, (960, 248), title, 94, gold)
-        label(d, (515, 823), a, 62, white, "mm", True)
-        label(d, (1405, 823), b, 62, blue, "mm", True)
-        d.line((830, 823, 1075, 823), "#ffc880", 3)
-        d.polygon([(1075, 812), (1075, 834), (1100, 823)], gold)
+    if left in DIAGRAM_KINDS:
+        label(d, (960, 215), title, 78, gold)
+        label(d, (515, 855), a, 46, white, "mm", True)
+        label(d, (1405, 855), b, 46, blue, "mm", True)
+        d.line((835, 855, 1070, 855), "#ffc880", 3)
+        d.polygon([(1070, 844), (1070, 866), (1095, 855)], gold)
     else:
-        label(d, (960, 385), a, 54, gold, "mm", True)
-        label(d, (960, 675), b, 56, blue, "mm", True)
+        label(d, (960, 385), a, 50, gold, "mm", True)
+        label(d, (960, 675), b, 52, blue, "mm", True)
         d.line((735, 528, 1185, 528), "#755735", 3)
     sheet[:] = np.asarray(im)[:, :, ::-1]
 
 
 @lru_cache(None)
-def chip(s, selected):
-    im = Image.new("RGBA", (250, 285))
+def chip(s, selected, sub="", w=250, h=285):
+    im = Image.new("RGBA", (w, h))
     d = ImageDraw.Draw(im)
     fill = ["#142437", "#22485b", "#8a342e"][selected]
-    stroke = ["#486580", gold, "#ffac8c"][selected]
+    stroke = ["#486580", gold, coral][selected]
     d.rounded_rectangle(
-        (10, 20, 240, 265), radius=19, fill=fill, outline=stroke, width=4
+        (8, 12, w - 8, h - 12), radius=19, fill=fill, outline=stroke, width=4
     )
-    d.line((60, 57, 190, 57), stroke, 3)
-    label(d, (125, 142), s, 68 if len(s) < 4 else 48, white, "mm", True)
-    d.line((60, 227, 190, 227), stroke, 3)
+    d.line((36, 44, w - 36, 44), stroke, 2)
+    title_size = 56 if len(s) < 4 else 42 if len(s) <= 5 else 34
+    if sub:
+        label(d, (w // 2, h // 2 - 28), s, title_size, gold if selected else white, "mm", True)
+        for idx, part in enumerate(sub.split("\n")):
+            label(d, (w // 2, h // 2 + 34 + idx * 38), part, 28, blue if selected else muted, "mm", True)
+    else:
+        label(d, (w // 2, h // 2), s, title_size, white, "mm", True)
+    d.line((36, h - 44, w - 36, h - 44), stroke, 2)
     return sprite(im)
 
 
 def motion(out, row, f, t):
     left, right = row["key"].split(":")
     particles(out, f / 30)
-    if left == "round":
+    if left == "zones":
+        nodes = [
+            ("牌库", "顶翻牌\n底潜航"),
+            ("擂台", "攻守交战\n触发技能"),
+            ("结界区", "固定 9 席\n提供驻场"),
+            ("退场区", "摆渡/归冥\n冥响回春"),
+            ("手牌失灵", "装备/充能\n铸灵回库"),
+        ]
+        for j, (name, sub) in enumerate(nodes):
+            u = ease((t - 0.06 * j) * 6)
+            x = 240 + j * 360
+            if j < len(nodes) - 1:
+                cv2.arrowedLine(
+                    out, (x + 150, 520), (x + 210, 520), (139, 219, 249), 4, cv2.LINE_AA, tipLength=0.28
+                )
+            place(out, chip(name, int(u > 0.7), sub, 290, 320), x, 520 + 36 * (1 - u), 0.96 + 0.04 * u)
+    elif left == "flow":
+        steps = [
+            ("① 翻牌前", "手术刀\n铸灵/救场"),
+            ("② 翻牌换防", "翻开角色\n可选换防"),
+            ("③ 状态光环", "沉默接力\n光环神谕"),
+            ("④ 登场技", "抉择/天雷\n双倍登场"),
+            ("⑤ 装备神器", "手牌装入\n触发装备技"),
+            ("⑥ 攻擂时", "波塞冬掀台\n死神/三头犬"),
+            ("⑦ 交战离场", "重装穿透\n遗言进结界"),
+        ]
+        for j, (name, sub) in enumerate(steps):
+            u = ease((t - 0.045 * j) * 7)
+            x = 195 + j * 255
+            if j < len(steps) - 1:
+                cv2.arrowedLine(
+                    out, (x + 112, 520), (x + 142, 520), (139, 219, 249), 4, cv2.LINE_AA, tipLength=0.35
+                )
+            place(out, chip(name, int(u > 0.68), sub, 224, 300), x, 520 + 30 * (1 - u), 0.95 + 0.05 * u)
+    elif left == "copy":
+        items = [
+            ("双倍登场", "同一登场技\n结算 2 次"),
+            ("效仿", "只借登场技\n留自身攻防"),
+            ("拟态", "换名域技能\n留基础攻防"),
+            ("重塑", "连基础攻防\n完全替换"),
+        ]
+        for j, (name, sub) in enumerate(items):
+            u = ease((t - 0.14 * j) * 5.5)
+            x = 345 + j * 410
+            place(out, chip(name, int(u > 0.7), sub, 340, 330), x, 520 + 35 * (1 - u), 0.96 + 0.04 * u)
+    elif left == "craft":
+        items = [
+            ("角色买价", "N2 / R3\nSR4 / SSR6"),
+            ("同名与晋升", "限 4/4/3/2\n凡人 1 金升 R"),
+            ("天级铸造", "2 地级 + 8 金\n非专属限 3 件"),
+            ("牌库上限", "联赛最多\n30 张出战"),
+        ]
+        for j, (name, sub) in enumerate(items):
+            u = ease((t - 0.14 * j) * 5.5)
+            x = 345 + j * 410
+            place(out, chip(name, int(u > 0.7), sub, 340, 330), x, 520 + 35 * (1 - u), 0.96 + 0.04 * u)
+    elif left == "round":
         items = {
-            "6": ["R" + str(i + 1) for i in range(6)],
-            "30": ["+" + str(i * 5) for i in range(1, 7)],
-            "4": ["R1", "R2", "R3", "R4", "R5", "R6"],
-            "1": ["1 vs 4", "2 vs 3"],
-            "2": ["半决赛", "决赛", "冠军"],
+            "21": ["+6", "+9", "+12", "+15", "+18", "+21"],
+            "4": ["R1", "R2 选SR", "R3", "R4 选SSR", "R5", "R6"],
+            "1": ["1 vs 4", "2 vs 3", "高种子排顶"],
         }[right]
         for j, s in enumerate(items):
             u = ease((t - 0.5 * j / len(items)) * 8)
-            x = 960 + (j - (len(items) - 1) / 2) * (255 if len(items) == 6 else 413)
+            x = 960 + (j - (len(items) - 1) / 2) * (270 if len(items) == 6 else 440)
             on = right != "4" or j in [1, 3]
-            if right == "2" and j < 2:
+            if right == "1" and j < 2:
                 cv2.arrowedLine(
-                    out,
-                    (round(x + 155), 517),
-                    (round(x + 245), 517),
-                    (139, 219, 249),
-                    5,
-                    cv2.LINE_AA,
-                    tipLength=0.24,
+                    out, (round(x + 170), 520), (round(x + 255), 520), (139, 219, 249), 5, cv2.LINE_AA, tipLength=0.24
                 )
             place(
                 out,
-                chip(s, int(on and u > 0.75)),
+                chip(s, int(on and u > 0.72), "", 240 if len(items) == 6 else 340, 285),
                 x,
-                517 + 40 * (1 - u),
-                0.93 + 0.1 * u if len(items) == 6 else 1.24,
+                520 + 38 * (1 - u),
+                0.93 + 0.08 * u if len(items) == 6 else 1.05,
             )
     elif left == "slots":
         for i in range(10):

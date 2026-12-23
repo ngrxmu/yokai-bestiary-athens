@@ -160,7 +160,7 @@ test('个人上限约束商店、求购与军制晋升，克隆与赠牌出售�
   assert.equal(p.gold, gold)
   assert.deepEqual([g.stock[0], g.stock[4]], [n, r - 1])
   play('request', { i: 1, n: 4 })
-  assert.equal(p.gold, gold - 3)
+  assert.equal(p.gold, gold - 2)
   assert.throws(() => play('request', { i: 1, n: 4 }))
   own(4)
   own(4)
@@ -263,7 +263,7 @@ test('开选阶级、追赶刷新和互斥项，刷新后三选不重样', () =>
   }
 })
 test('78 枚神谕逐项领取，校验即时货币、指定卡、随机神域、神器、泥偶和券', () => {
-  const gold = { 11: 4, 12: 10, 35: 8, 62: 10, 63: 8 }
+  const gold = { 11: 4, 12: 8, 35: 8, 62: 8, 63: 6, 64: 6 }
   const cardsGiven = {
     0: [14],
     1: [28],
@@ -296,7 +296,7 @@ test('78 枚神谕逐项领取，校验即时货币、指定卡、随机神域�
     assert.equal(p.capacity, 9)
     assert.equal(p.reward.length, { 20: 3, 46: 3, 47: 2, 68: 3, 70: 3, 73: 4, 75: 2 }[i] || 0, h.name)
     while (p.reward.length) play('reward', { n: p.reward[0] })
-    assert.equal(p.gear.length, { 20: 1, 68: 1 }[i] || 0, h.name)
+    assert.equal(p.gear.length, { 20: 1, 67: 1, 68: 1 }[i] || 0, h.name)
     if (cardsGiven[i]) assert.deepEqual(p.deck, cardsGiven[i], h.name)
     else if (i === 5)
       assert.ok(
@@ -390,7 +390,31 @@ test('复利在领取后仅 R2 至 R6 生效，中场与四强不重复计息', 
   g.playoff = true
   const before = p.gold
   prepare(g, p, 0)
-  assert.equal(p.gold - before, 50)
+  assert.equal(p.gold - before, 30)
+})
+test('联赛出战牌库上限 30 张，百工造物主与民主制互斥，亚历克斯第 3 轮自动觉醒', () => {
+  const { g, p, play, own } = prep(0, 3)
+  assert.equal(p.gear.length, 0)
+  p.gear = [{ n: 100, spirit: false }]
+  p.wins = 0
+  prepare(g, p, 0)
+  assert.equal(p.gear[0].n, 101)
+  p.hex = [48]
+  g.round = 5
+  g.tier = '棱彩'
+  prepare(g, p, 0)
+  while (true) {
+    assert.ok(!p.options.includes(64))
+    if (!p.reroll) break
+    play('redraft')
+  }
+  p.stage = 'market'
+  p.options = []
+  for (let k = 0; k < 31; k++) p.deck.push(k % 20)
+  assert.throws(() => play('ready'), /最多 30 张/)
+  p.deck.pop()
+  play('ready')
+  assert.ok(p.ready)
 })
 test('塔罗斯秘库空时按赠牌发放，无法出售换金', () => {
   const { g, p, play } = prep(0, 3)

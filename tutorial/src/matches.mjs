@@ -83,16 +83,6 @@ battle({ deck: [63] }, { deck: [36, 13, 0], hand: [107] })(
   ['attack', 0, 'spent'],
   ['flip', 0, 'charge'],
 )
-battle({ deck: [98] }, { deck: [25, 28, 31, 32, 0] })(
-  'flip',
-  'stand',
-  'flip',
-  'attack',
-  'flip',
-  ['target', 0, 'shell'],
-  'attack',
-  'flip',
-)
 let seed = 2334
 Math.random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
 const g = createGame('100003')
