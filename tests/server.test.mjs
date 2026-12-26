@@ -321,4 +321,29 @@ test('OpenPlayYard 纯真人终局自动上报 athens 胜率且排除含 AI 对�
   await post({ route: 'action', code, token: r1.token, revision: 1, move: { type: 'chat', text: 'gg2' } }, p1)
   await new Promise((r) => setTimeout(r, 80))
   assert.equal(reports.length, 1)
+
+  // Match with 2 humans + 4 AI bots (fill: true) MUST still report both humans
+  const m1 = await post({ route: 'create' }, p1)
+  const mCode = m1.state.code
+  const m2 = await post({ route: 'join', code: mCode }, p2)
+  await post({ route: 'action', code: mCode, token: m2.token, revision: 0, move: { type: 'ready' } }, p2)
+  await post({ route: 'action', code: mCode, token: m1.token, revision: 0, move: { type: 'start', fill: true } }, p1)
+  await stop()
+
+  const mSnapPath = join(dir, mCode + '.json')
+  const mSnap = JSON.parse(readFileSync(mSnapPath, 'utf8'))
+  mSnap.game.phase = 'end'
+  mSnap.game.champion = 0
+  mSnap.game.placements = [0, 1, 2, 3, 4, 5]
+  mSnap.game.players.forEach((pl, idx) => { pl.stage = 'end'; pl.score = 12 - idx })
+  mSnap.statsRecorded = false
+  writeFileSync(mSnapPath, JSON.stringify(mSnap))
+
+  await launch()
+  await post({ route: 'action', code: mCode, token: m1.token, revision: 1, move: { type: 'chat', text: 'gg-ai' } }, p1)
+  for (let i = 0; i < 20 && reports.length < 2; i++) await new Promise((r) => setTimeout(r, 40))
+  assert.equal(reports.length, 2)
+  assert.equal(reports[1].game_slug, 'athens')
+  assert.equal(reports[1].has_ai, true)
+  assert.equal(reports[1].players.length, 2)
 })

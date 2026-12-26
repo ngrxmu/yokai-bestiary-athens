@@ -44,10 +44,15 @@ function reportOpenPlayYardMatch(payload) {
         timeout: 2500,
       },
       (res) => {
+        if (res.statusCode && (res.statusCode < 200 || res.statusCode >= 300)) {
+          console.warn('[athens-opy] match report HTTP', res.statusCode)
+        }
         res.resume()
       },
     )
-    req.on('error', () => {})
+    req.on('error', (err) => {
+      console.warn('[athens-opy] match report failed:', err?.message || err)
+    })
     req.on('timeout', () => req.destroy())
     req.write(body)
     req.end()
@@ -59,19 +64,26 @@ function reportOpenPlayYardMatch(payload) {
 function reportAthensMatchIfEligible(room) {
   const g = room?.game
   if (!g || g.phase !== 'end' || g.mode !== 'online') return
-  if (!room.accounts || room.aiParticipated || g.players.some((p) => p.bot)) return
-  if (g.players.length < 2) return
-  const players = g.players.map((p) => ({
-    user_id: String(room.accounts[p.id] || ''),
-    is_winner: p.id === g.champion,
-    score: Number(p.score) || 0,
-    is_bot: Boolean(p.bot),
-  }))
-  if (!players.every((p) => !p.is_bot && /^\d+$/.test(p.user_id))) return
+  const accounts = room.initialAccounts || room.accounts
+  if (!accounts) return
+  const hasAi = Boolean(room.aiParticipated) || g.players.some((p) => p.bot)
+  const players = []
+  for (const p of g.players) {
+    const uid = String(accounts[p.id] || '').trim()
+    if (/^\d+$/.test(uid)) {
+      players.push({
+        user_id: uid,
+        is_winner: p.id === g.champion,
+        score: Number(p.score) || 0,
+        is_bot: false,
+      })
+    }
+  }
+  if (players.length < 2) return
   reportOpenPlayYardMatch({
     match_id: `athens:${g.code}:${room.createdAt || room.updated || Date.now()}`,
     game_slug: 'athens',
-    has_ai: false,
+    has_ai: hasAi,
     players,
   })
 }
@@ -262,6 +274,7 @@ function handle(res, a, user) {
         p.revision++
         if (a.move.type === 'start') {
           room.aiParticipated = g.players.some((pl) => pl.bot)
+          if (room.accounts) room.initialAccounts = { ...room.accounts }
         }
         if (a.move.type === 'leave') {
           if (phaseBefore !== 'lobby') room.aiParticipated = true
