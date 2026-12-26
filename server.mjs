@@ -1,4 +1,5 @@
-import { createServer } from 'node:http'
+import { createServer, request as httpRequest } from 'node:http'
+import { request as httpsRequest } from 'node:https'
 import { createHash, randomBytes, randomInt } from 'node:crypto'
 import {
   createReadStream,
@@ -22,6 +23,58 @@ const port = Number(process.env.PORT || 4173)
 const platform = process.env.OPENPLAYYARD_SSO === '1'
 // Only the local gateway can supply verified OpenPlayYard headers.
 const host = platform ? '127.0.0.1' : process.env.HOST || '0.0.0.0'
+
+function reportOpenPlayYardMatch(payload) {
+  const endpoint = process.env.OPY_INTERNAL_URL || 'http://127.0.0.1:8080/api/internal/match-result'
+  if (!endpoint || process.env.OPY_DISABLE_REPORT === '1') return
+  try {
+    const url = new URL(endpoint)
+    const reqFn = url.protocol === 'https:' ? httpsRequest : httpRequest
+    const body = JSON.stringify(payload)
+    const req = reqFn(
+      {
+        hostname: url.hostname,
+        port: url.port || (url.protocol === 'https:' ? 443 : 80),
+        path: url.pathname + url.search,
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Length': Buffer.byteLength(body),
+        },
+        timeout: 2500,
+      },
+      (res) => {
+        res.resume()
+      },
+    )
+    req.on('error', () => {})
+    req.on('timeout', () => req.destroy())
+    req.write(body)
+    req.end()
+  } catch {
+    // Non-blocking best-effort stats report
+  }
+}
+
+function reportAthensMatchIfEligible(room) {
+  const g = room?.game
+  if (!g || g.phase !== 'end' || g.mode !== 'online') return
+  if (!room.accounts || room.aiParticipated || g.players.some((p) => p.bot)) return
+  if (g.players.length < 2) return
+  const players = g.players.map((p) => ({
+    user_id: String(room.accounts[p.id] || ''),
+    is_winner: p.id === g.champion,
+    score: Number(p.score) || 0,
+    is_bot: Boolean(p.bot),
+  }))
+  if (!players.every((p) => !p.is_bot && /^\d+$/.test(p.user_id))) return
+  reportOpenPlayYardMatch({
+    match_id: `athens:${g.code}:${room.createdAt || room.updated || Date.now()}`,
+    game_slug: 'athens',
+    has_ai: false,
+    players,
+  })
+}
 const lan = Object.values(networkInterfaces())
   .flat()
   .find((info) => info.family === 'IPv4' && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(info.address))
@@ -39,6 +92,10 @@ function save(room) {
     rooms.delete(g.code)
     if (existsSync(file(g.code))) unlinkSync(file(g.code))
     return
+  }
+  if (g.phase === 'end' && !room.statsRecorded) {
+    room.statsRecorded = true
+    reportAthensMatchIfEligible(room)
   }
   g.version++
   room.updated = Date.now()
@@ -131,8 +188,18 @@ function handle(res, a, user) {
     do code = String(randomInt(100000, 1000000))
     while (rooms.has(code))
     const mode = ['quick', 'solo'].includes(a.mode) ? a.mode : 'online'
-    room = { game: createGame(code, mode), tokens: {}, chat: [] }
-    if (user) room.accounts = {}
+    room = {
+      game: createGame(code, mode),
+      tokens: {},
+      chat: [],
+      createdAt: Date.now(),
+      aiParticipated: false,
+      statsRecorded: false,
+    }
+    if (user) {
+      room.accounts = {}
+      room.usernames = {}
+    }
   } else {
     check(typeof a.code === 'string' && rooms.has(a.code), '找不到房间，请核对房间号')
     room = rooms.get(a.code)
@@ -152,8 +219,12 @@ function handle(res, a, user) {
     id = seatPlayer(g, name.trim(), a.hero).id
     token = randomBytes(24).toString('hex')
     room.tokens[id] = token
-    if (user) room.accounts[id] = user.id
-    if (g.mode !== 'online')
+    if (user) {
+      room.accounts[id] = user.id
+      room.usernames = room.usernames || {}
+      room.usernames[id] = user.username
+    }
+    if (g.mode !== 'online') {
       action(g, id, {
         type: 'start',
         fill: true,
@@ -161,6 +232,8 @@ function handle(res, a, user) {
         playerDeck: a.playerDeck,
         rivalDeck: a.rivalDeck,
       })
+      room.aiParticipated = g.players.some((pl) => pl.bot)
+    }
     save(room)
   } else {
     // A second device joining by room code recovers the same seat, even after kickoff.
@@ -170,6 +243,10 @@ function handle(res, a, user) {
     const p = g.players.find((p) => p.id === id)
     const renamed = user && p.name !== user.nickname
     if (renamed) p.name = user.nickname
+    if (user) {
+      room.usernames = room.usernames || {}
+      room.usernames[id] = user.username
+    }
     if (a.route === 'action') {
       if (a.move.type === 'chat') {
         const content = String(a.move.text ?? '')
@@ -180,11 +257,19 @@ function handle(res, a, user) {
         if (room.chat.length > 60) room.chat.shift()
       } else {
         check(a.revision === p.revision, '操作已更新，请重新选择')
+        const phaseBefore = g.phase
         action(g, id, a.move)
         p.revision++
+        if (a.move.type === 'start') {
+          room.aiParticipated = g.players.some((pl) => pl.bot)
+        }
         if (a.move.type === 'leave') {
+          if (phaseBefore !== 'lobby') room.aiParticipated = true
           delete room.tokens[id]
-          if (user) delete room.accounts[id]
+          if (user) {
+            delete room.accounts[id]
+            delete room.usernames?.[id]
+          }
           online.delete(token)
           save(room)
           return json(res, { left: true })
@@ -203,6 +288,11 @@ function handle(res, a, user) {
     .join(',')
   if (a.route === 'state' && g.version === a.version && live === a.live) return json(res, { same: true })
   const state = view(g, id)
+  if (room.usernames) {
+    for (const pl of state.players) {
+      pl.opyUsername = pl.bot ? '' : room.usernames[pl.id] || ''
+    }
+  }
   json(res, { state, token, live, chat: room.chat })
 }
 const mime = {

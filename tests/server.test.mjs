@@ -6,8 +6,9 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
+import { createServer } from 'node:http'
 
-function roomServer(t, platform = false) {
+function roomServer(t, platform = false, extraEnv = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'athens-test-'))
   let proc, url
   async function launch() {
@@ -18,6 +19,7 @@ function roomServer(t, platform = false) {
         HOST: '127.0.0.1',
         PORT: '0',
         OPENPLAYYARD_SSO: platform ? '1' : '0',
+        ...extraEnv,
       },
       stdio: ['ignore', 'pipe', 'inherit'],
     })
@@ -226,7 +228,9 @@ test('OpenPlayYard 账号绑定、昵称同步、重连、换号隔离和席位�
   assert.notEqual(second.state.me.id, room.state.me.id)
   assert.notEqual(second.token, room.token)
   assert.equal(second.state.players.length, 2)
-  assert.doesNotMatch(JSON.stringify(second), /accounts|player101|player202/)
+  assert.doesNotMatch(JSON.stringify(second), /"accounts"|"101"|"202"/)
+  assert.equal(second.state.players.find((p) => p.id === room.state.me.id).opyUsername, 'player101')
+  assert.equal(second.state.players.find((p) => p.id === second.state.me.id).opyUsername, 'player202')
   const key = { code, token: room.token }
   const send = (headers, token, type, extra = {}) =>
     post({ route: 'action', code, token, revision: 0, move: { type, ...extra } }, headers)
@@ -256,4 +260,65 @@ test('OpenPlayYard 账号绑定、昵称同步、重连、换号隔离和席位�
   assert.deepEqual((await me(renamed)).resume, trialKey)
   assert.ok((await post({ route: 'join', code: trialKey.code }, guest)).error)
   assert.equal((await post({ route: 'join', code: trialKey.code }, renamed)).token, trial.token)
+})
+
+test('OpenPlayYard 纯真人终局自动上报 athens 胜率且排除含 AI 对局', { timeout: 15000 }, async (t) => {
+  const reports = []
+  const collector = createServer((req, res) => {
+    let body = ''
+    req.setEncoding('utf8')
+    req.on('data', (c) => { body += c })
+    req.on('end', () => {
+      try { reports.push(JSON.parse(body)) } catch {}
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end('{"ok":true}')
+    })
+  })
+  await new Promise((r) => collector.listen(0, '127.0.0.1', r))
+  t.after(() => new Promise((r) => collector.close(r)))
+  const opyUrl = `http://127.0.0.1:${collector.address().port}/api/internal/match-result`
+
+  const { dir, launch, post, stop } = roomServer(t, true, { OPY_INTERNAL_URL: opyUrl })
+  await launch()
+  const p1 = identity(101, '甲')
+  const p2 = identity(102, '乙')
+  const p3 = identity(103, '丙')
+  const p4 = identity(104, '丁')
+  const r1 = await post({ route: 'create' }, p1)
+  const code = r1.state.code
+  const r2 = await post({ route: 'join', code }, p2)
+  const r3 = await post({ route: 'join', code }, p3)
+  const r4 = await post({ route: 'join', code }, p4)
+  for (const [r, h] of [[r2, p2], [r3, p3], [r4, p4]]) {
+    await post({ route: 'action', code, token: r.token, revision: 0, move: { type: 'ready' } }, h)
+  }
+  await post({ route: 'action', code, token: r1.token, revision: 0, move: { type: 'start', compact: true } }, p1)
+  await stop()
+
+  // Simulate an active pure-human match finishing cleanly on reload + final save
+  const snapPath = join(dir, code + '.json')
+  const snap = JSON.parse(readFileSync(snapPath, 'utf8'))
+  snap.game.phase = 'end'
+  snap.game.champion = 0
+  snap.game.placements = [0, 1, 2, 3]
+  snap.game.players.forEach((pl, idx) => { pl.stage = 'end'; pl.score = 10 - idx })
+  snap.statsRecorded = false
+  writeFileSync(snapPath, JSON.stringify(snap))
+
+  await launch()
+  // Trigger a chat save on the finished room -> reports exactly once
+  const after = await post({ route: 'action', code, token: r1.token, revision: 1, move: { type: 'chat', text: 'gg' } }, p1)
+  assert.equal(after.state.phase, 'end')
+  for (let i = 0; i < 20 && reports.length === 0; i++) await new Promise((r) => setTimeout(r, 40))
+  assert.equal(reports.length, 1)
+  assert.equal(reports[0].game_slug, 'athens')
+  assert.equal(reports[0].has_ai, false)
+  assert.equal(reports[0].players.length, 4)
+  assert.equal(reports[0].players.find((x) => x.user_id === '101').is_winner, true)
+  assert.equal(reports[0].players.filter((x) => x.is_winner).length, 1)
+
+  // Second save does NOT double-report
+  await post({ route: 'action', code, token: r1.token, revision: 1, move: { type: 'chat', text: 'gg2' } }, p1)
+  await new Promise((r) => setTimeout(r, 80))
+  assert.equal(reports.length, 1)
 })

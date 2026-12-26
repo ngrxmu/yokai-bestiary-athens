@@ -52,9 +52,13 @@ function lobby(g, c, live) {
   <div class="roster">${c.heroes
     .map((h, i) => {
       const x = g.players.find((o) => o.hero === i)
+      const statsAttr =
+        x && !x.bot && x.opyUsername
+          ? ` <span class="opy-ps-clickable" data-opy-username="${esc(x.opyUsername)}" data-opy-name="${esc(x.name)}" title="点击查看 ${esc(x.name)} 的各游戏胜率" style="margin-left:4px;font-size:12px">📊</span>`
+          : ''
       return `<div class="hero ${i === p.hero ? 'mine' : x ? 'taken' : ''}">
       <button class="heroimg" ${data('hero', i)}>${portrait(h.art)}<b>${h.codename}</b><small>${h.name}</small>${i === p.hero ? '<em>我的契约</em>' : ''}</button>
-      <button class="owner" ${data('heroInfo', i)}>${x ? (g.host === x.id ? icon('crown', 17) : x.ready ? icon('check', 17) : '') + (live.split(',').includes(String(x.id)) ? '' : '离线 · ') + esc(x.name) : '查看契约 ' + icon('next', 13)}</button></div>`
+      <button class="owner" ${data('heroInfo', i)}>${x ? (g.host === x.id ? icon('crown', 17) : x.ready ? icon('check', 17) : '') + (live.split(',').includes(String(x.id)) ? '' : '离线 · ') + esc(x.name) : '查看契约 ' + icon('next', 13)}</button>${statsAttr}</div>`
     })
     .join('')}</div>
   <div class="herodesc paper">${heroData(c.heroes[p.hero])}</div>
@@ -512,7 +516,11 @@ function rankList(g, c) {
   return `${progress}<div class="ranking">${g.ranking
     .map((id, i) => {
       const p = player(g, id)
-      return `<div class="rankline ${g.me.id === id ? 'mine' : ''}"><em>${i + 1}</em>${avatar(122 + p.hero)}<span>${esc(p.name)}${p.bot ? '<small> 人机</small>' : ''}</span>${g.phase === 'end' ? '<small>' + c.titles[i].title + '</small>' : `<div class="passives">${perks(p, c)}</div>`}
+      const statsPill =
+        !p.bot && p.opyUsername
+          ? ` <span class="opy-ps-clickable" data-opy-username="${esc(p.opyUsername)}" data-opy-name="${esc(p.name)}" title="点击查看 ${esc(p.name)} 的 OpenPlayYard 各游戏胜率">📊</span>`
+          : ''
+      return `<div class="rankline ${g.me.id === id ? 'mine' : ''}"><em>${i + 1}</em>${avatar(122 + p.hero)}<span>${esc(p.name)}${p.bot ? '<small> 人机</small>' : ''}${statsPill}</span>${g.phase === 'end' ? '<small>' + c.titles[i].title + '</small>' : `<div class="passives">${perks(p, c)}</div>`}
       <small>${p.wins} 胜 ${p.played - p.wins} 负 ${!g.playoff && p.streak >= 4 ? '· 悬赏' : ''}</small><b>${p.score} VP</b></div>`
     })
     .join('')}</div>`
